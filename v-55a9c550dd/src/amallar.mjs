@@ -993,6 +993,8 @@ export function davomatOy(s, menId, oy) {
 export function oyinYoq() { throw new Error('O\'yin faqat Telegram ilovasida (serverda) ishlaydi'); }
 export function osonYoq() { throw new Error('Oson qoldig\'i faqat Telegram ilovasida (serverda) ishlaydi'); }
 export function firmaYoq() { throw new Error('Firma prayslari faqat Telegram ilovasida (serverda) ishlaydi'); }
+// 02.12: Raqobatchilar narxi — bot narxlari serverda (Claude yozadi), sinov rejimida yo'q.
+export function raqobatYoq() { throw new Error('Raqobatchilar narxi faqat Telegram ilovasida (serverda) ishlaydi'); }
 export function dorilarExcel() { throw new Error('Sinov rejimida bot yo\'q — Excel faqat ilovada'); }
 
 // 13.11: Reimbursatsiya puli (SQL reimb_hisobot / reimb_narxlar / reimb_yukla) — sinov rejimida shu telefon xotirasida (saqlanmaydi).

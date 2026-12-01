@@ -112,6 +112,17 @@ export const ISHLAR = {
   reimbHisobot: [(S, men, dan, gacha) => A.reimbHisobot(S, dan, gacha), (dan, gacha) => ['reimb_hisobot', [m(dan), m(gacha)]]],
   reimbNarxlar: [(S, men, dan, gacha) => A.reimbNarxlar(S, dan, gacha), (dan, gacha) => ['reimb_narxlar', [m(dan), m(gacha)]]],
   reimbExcel: [() => A.dorilarExcel(), (dan, gacha) => ['reimb_excel', [m(dan), m(gacha)]]],
+  // 02.12 (20261202000000_raqobat_narx): Raqobatchilar narxi — faqat direktor, faqat serverda (raqobat.mjs).
+  raqobatRoyxat: [() => A.raqobatYoq(), () => ['raqobat_royxat', []]],
+  raqobatTafsilot: [() => A.raqobatYoq(), (id) => ['raqobat_tafsilot', [id]]],
+  raqobatMoslash: [() => A.raqobatYoq(), (matn) => ['raqobat_moslash', [String(matn || '').slice(0, 20000)]]],
+  raqobatQosh: [() => A.raqobatYoq(), (gl) => ['raqobat_qosh', [JSON.stringify((gl || []).map(String).slice(0, 150))]]],
+  raqobatOlibTashla: [() => A.raqobatYoq(), (id) => ['raqobat_olib_tashla', [id]]],
+  raqobatSozla: [() => A.raqobatYoq(), (id, q, t) => ['raqobat_sozla', [id, String(q || '').trim(), String(t || '').trim()]]],
+  raqobatNarxQosh: [() => A.raqobatYoq(), (id, dx, narx, izoh, manzil) => ['raqobat_narx_qosh',
+    [id, m(String(dx || '').trim()), p(narx), String(izoh || '').trim().slice(0, 300), String(manzil || '').trim().slice(0, 300), '']]],
+  raqobatNarxBekor: [() => A.raqobatYoq(), (id) => ['raqobat_narx_bekor', [id]]],
+  raqobatDorixonaSozla: [() => A.raqobatYoq(), (nom, rasmiy, izoh) => ['raqobat_dorixona_sozla', [m(nom), String(rasmiy || '').trim().slice(0, 200), String(izoh || '').trim().slice(0, 300)]]],
   // 07.11 tun: bir martalik yuklash havolasi (Telegram downloadFile) — tur: 'dorilar_excel', args: o'sha amal argumentlari.
   faylHavola: [() => A.dorilarExcel(), (tur, args) => ['fayl_havola', [m(tur), JSON.stringify(args || [])]]],
   punktRoyxatExcel: [() => A.punktRoyxatExcel(), (p, kun) => ['punkt_royxat_excel', [p, m(kun)]]],

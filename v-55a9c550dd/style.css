@@ -2246,3 +2246,82 @@ button.rb-ikkinchi { min-height: 50px; background: transparent; color: var(--acc
 .rb-tasdiq-s { margin: 0; font-size: 15px; font-weight: 600; color: var(--ink); }
 button.rb-xavf { background: var(--red); color: #FFFFFF; }
 @media (prefers-reduced-motion: reduce) { .rb-seg > button:active, .rb-davr > button:active { opacity: 1; } }
+
+/* 02.12: «Kelgan dorilar» qo'ng'iroqchasi — sarlavhada o'ngda, hamma sahifada; qizil raqam — sanash kerak (direktorda: ochiq). */
+.kirim-qongiroq { position: relative; overflow: visible; }
+.kirim-qongiroq:not(.bor) { color: var(--muted); }
+.kirim-qongiroq .qongiroq-son { position: absolute; top: -4px; right: -4px; min-width: 20px; height: 20px; padding: 0 5px; border-radius: 10px;
+  background: #C62828; color: #FFFFFF; font-size: 12px; font-weight: 700; line-height: 20px; text-align: center; pointer-events: none;
+  box-shadow: 0 0 0 2px var(--bg); }
+.kirim-qongiroq .qongiroq-son[hidden] { display: none; }
+/* Tor ekranda (≤ 380 px) sarlavha nomi qisqarmasin: chapdagi bezak harf yashiriladi (qo'ng'iroqcha doim o'ngda qoladi). */
+@media (max-width: 380px) { .top:has(.kirim-qongiroq) > .avatar { display: none; } }
+/* 1-audit (02.12): qo'ng'iroqcha o'z klassi bilan (🔍 .yh-qidir bilan aralashmasin); tor ekranda sarlavha kesilmasin — o'raladi;
+   eski ko'rinishda ichki sahifada (Orqaga bor) Lotin/Kirill tugmasi yashiriladi (yangi ko'rinishdagidek). */
+.kirim-qongiroq { width: 44px; height: 44px; min-height: 44px; flex: none; padding: 0; border-radius: 22px; background: var(--fill); color: var(--accent);
+  box-shadow: none; display: flex; align-items: center; justify-content: center; transition: opacity 120ms ease-out, transform 120ms ease-out; }
+.kirim-qongiroq .ikon { width: 22px; height: 22px; }
+.kirim-qongiroq:active { opacity: .65; transform: scale(.97); }
+@media (prefers-reduced-motion: reduce) { .kirim-qongiroq:active { transform: none; } }
+.top:not(.yh):has(> .orqa-eski):has(.kirim-qongiroq) .yozuv-tugma { display: none; }   /* 2-audit: klass bo'yicha (kirillda aria-label o'zgaradi) */
+@media (max-width: 380px) {
+  /* 2-audit: so'z o'rtasidan bo'linmasin — ichki sahifada 🔍 yashiriladi (u Bosh sahifada qoladi), oraliq va shrift kichikroq. */
+  .top:has(.kirim-qongiroq) { gap: 8px; }
+  .top.yh:has(.yh-orqa):has(.kirim-qongiroq) .yh-qidir { display: none; }
+  .top:has(.kirim-qongiroq) .t h1, .top.yh:has(.kirim-qongiroq) .t h1, html.matn-katta .top:has(.kirim-qongiroq) .t h1,
+  html.matn-katta .top.yh:has(.kirim-qongiroq) .t h1 { font-size: 22px; line-height: 1.15; white-space: normal; overflow: hidden; text-overflow: clip; overflow-wrap: normal; }
+}
+
+/* 02.12: Raqobatchilar narxi (raqobat.mjs) — ro'yxat, holat belgilari, dori oynasi. Ranglar — mavjud tokenlar (kontrast ≥ 4,5:1). */
+.ys-k.yashil b { color: var(--kirim); }
+.ys-k[aria-pressed="true"] { box-shadow: inset 0 0 0 2px var(--accent); }
+.rq-amallar { display: flex; flex-direction: column; gap: 10px; }
+.rq-amallar > button { width: 100%; min-height: 50px; }
+.rq-sanoq { margin: 0; text-align: center; font-size: 14px; }
+.rq-bosh p { margin: 0 0 8px; line-height: 1.45; }
+.rq-filtr { display: flex; justify-content: space-between; align-items: center; gap: 10px; font-size: 14px; color: var(--muted); }
+.rq-filtr .link { min-height: 44px; }
+.rq-royxat { gap: 0; padding-top: 4px; padding-bottom: 4px; }
+.rq-dori, .rq-dxq { display: flex; flex-direction: column; align-items: stretch; gap: 4px; width: 100%; min-height: 44px; padding: 12px 0; text-align: left;
+  background: transparent; color: var(--ink); box-shadow: none; border-radius: 0; border-top: .5px solid var(--sep); font-weight: 400; }
+.rq-dori:first-child, .rq-dxq:first-of-type { border-top: 0; }
+.rq-dori:active, .rq-dxq:active { opacity: .6; transform: none; }
+.rq-q1, .rq-q2 { display: flex; justify-content: space-between; align-items: baseline; gap: 10px; }
+.rq-q2 { flex-wrap: wrap; font-size: 15px; font-variant-numeric: tabular-nums; }
+.rq-q3 { display: flex; flex-wrap: wrap; align-items: center; gap: 4px 6px; font-size: 13px; }
+.rq-nom { min-width: 0; font-weight: 600; overflow-wrap: anywhere; }
+.rq-min { color: var(--ink); }
+.rq-narx { flex: none; font-variant-numeric: tabular-nums; }
+.rq-dx { display: flex; flex-direction: column; min-width: 0; overflow-wrap: anywhere; }
+.rq-dx-n { font-weight: 600; }
+.rq-rasmiy { font-size: 13px; color: var(--muted); overflow-wrap: anywhere; }
+.rq-chip { flex: none; display: inline-flex; align-items: center; padding: 2px 8px; border-radius: 999px; font-size: 13px; font-weight: 600; line-height: 1.4; }
+.rq-chip.qimmat { background: var(--red-bg); color: var(--red); }
+.rq-chip.arzon, .rq-chip.teng { background: var(--kirim-bg); color: var(--kirim); }
+.rq-chip.kul { background: var(--fill); color: var(--ink); }
+.rq-chip.biz { background: var(--accent); color: #FFFFFF; }
+.rq-qolda { display: inline-flex; padding: 1px 6px; border-radius: 6px; background: var(--warn-bg); color: var(--warn); font-size: 12px; font-weight: 600; }
+.rq-tafsilot { display: flex; flex-direction: column; gap: 10px; }
+.rq-biz { font-size: 16px; }
+.rq-s { margin: 6px 0 0; font-size: 15px; font-weight: 600; color: var(--muted); }
+.rq-dxlar, .rq-qlar { display: flex; flex-direction: column; }
+.rq-dxq.biz .rq-dx-n { color: var(--accent); }
+.rq-tarix summary { min-height: 44px; display: flex; align-items: center; font-weight: 600; }
+.rq-tq { display: flex; flex-direction: column; gap: 2px; padding: 8px 0; border-top: .5px solid var(--sep); font-size: 14px; }
+.rq-qq { display: flex; justify-content: space-between; align-items: center; gap: 10px; padding: 8px 0; border-top: .5px solid var(--sep); font-size: 14px; }
+.rq-qq.bekor > span:first-child { text-decoration: line-through; color: var(--muted); }
+.rq-ochir, .rq-qosh { flex: none; min-height: 44px; }
+button.rq-xavf { color: var(--red); box-shadow: inset 0 0 0 1.5px var(--red); background: transparent; }
+.rq-izoh { margin: 0; font-size: 13px; overflow-wrap: anywhere; }
+.rq-natija, .rq-moslash { display: flex; flex-direction: column; gap: 8px; }
+.rq-nz { display: flex; justify-content: space-between; align-items: center; gap: 10px; padding: 8px 0; border-top: .5px solid var(--sep); }
+.rq-mq { display: flex; flex-direction: column; gap: 6px; padding: 10px 0; border-top: .5px solid var(--sep); }
+.rq-tanlang { font-size: 13px; font-weight: 600; color: var(--warn); }
+.rq-mq.yoq > b { color: var(--muted); }
+@media (prefers-reduced-motion: reduce) { .rq-dori:active, .rq-dxq:active { opacity: 1; } }
+/* Audit 1 (02.12): uzun matn sig'sin, yangilash xatosi, muvaffaqiyatsiz tekshiruv qatori. */
+.rq-qq > span { min-width: 0; overflow-wrap: anywhere; }
+.rq-eski { display: flex; justify-content: space-between; align-items: center; gap: 10px; }
+.rq-eski .link { flex: none; min-height: 44px; }
+.rq-q3.ogoh { color: var(--warn); }
+.rq-tq .rq-q1 { justify-content: flex-start; }

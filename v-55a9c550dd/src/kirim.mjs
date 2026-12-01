@@ -4,6 +4,8 @@
 // Oson'da faollashtirilgan ko'chirish (kirim omboridan ham) → filial xodimlariga bot xabari va shu karta: xodim Oson kassasida
 // sinxronizatsiya qiladi, sanaydi, «Hammasi joyida» yoki «Farq bor» (qaysi dori, nechta keldi); farqni direktor «Hal qilindi» bilan yopadi.
 import { h, input, kartaSarlavha, sana, sheet, tasdiqlash, vaqt, yopishSorovYangila, yordam, faolmi, faolQaytganda } from './ui.mjs';
+import { ikon } from './ikon.mjs';
+import { kirill, KIRILL } from './kirill.mjs';
 
 const YANGILASH = 60000;
 const KARTADA = 6;
@@ -46,6 +48,7 @@ function yukla(ctx, chiz, majbur = false) {
       S.okVaqt = Date.now();
       const imzo = JSON.stringify(j), ozgardi = imzo !== S.imzo || !!S.xato;
       S.j = j; S.imzo = imzo; S.xato = null;
+      if (ozgardi) qongiroqYangila();
       return ozgardi;
     })
     .catch((e) => { S.xato = (e && e.message) || 'Ro\'yxat olinmadi'; return 'xato'; })
@@ -66,8 +69,10 @@ function kuzat(ctx, chiz) {
   S.taymer = setTimeout(() => {
     S.taymer = 0;
     if (typeof document === 'undefined' || !document.querySelector('[data-kirim-karta]')) return;
-    if (!document.hidden && faolmi()) yukla(ctx, chiz, true);   // audit 10.11: jim telefon so'rov yubormaydi
-    kuzat(ctx, chiz);
+    // 02.12: oxirgi chizgan joy (Bosh kartasi yoki boshqa sahifadagi qo'ng'iroqcha) — eski sahifani qayta chizmasin.
+    const [c, z] = kuzatOxirgi || [ctx, chiz];
+    if (!document.hidden && faolmi()) yukla(c, z, true);   // audit 10.11: jim telefon so'rov yubormaydi
+    kuzat(c, z);
   }, YANGILASH);
   if (S.taymer && typeof S.taymer.unref === 'function') S.taymer.unref();
 }
@@ -79,9 +84,91 @@ function yangila(ctx, chiz, r) {
   if (r && typeof r === 'object' && r.id && S.j && Array.isArray(S.j.qatorlar)) {
     S.j.qatorlar = S.j.qatorlar.map((z) => (z.id === r.id ? r : z));
     S.imzo = '';
+    qongiroqYangila();
     if (chiz) chiz();
   }
   yukla(ctx, chiz, true);
+}
+
+// Audit 11.11 (2-audit): Oson ko'chirishlari 3 soatdan ko'p o'qilmagan (yoki hech o'qilmagan) — yangi kelgan dorilar hali
+// ro'yxatda bo'lmasligi mumkin. Ro'yxat bo'sh bo'lsa ham direktorga ko'rinadi (aynan shunda yangi kelganlar yo'qoladi).
+function hujjatEski() {
+  const hv = S.j && S.j.hujjatVaqt;
+  return hv === null || (typeof hv === 'number' && Date.now() - hv > 3 * 3600e3);
+}
+function ogohEl() {
+  const hv = S.j && S.j.hujjatVaqt;
+  return h('div', { class: 'msg warn' }, hv
+    ? '⚠ Oson ko\'chirishlari ' + sana(hv) + ' ' + vaqt(hv) + ' dan beri o\'qilmagan — yangi kelgan dorilar hali bu ro\'yxatda bo\'lmasligi mumkin.'
+    : '⚠ Oson ko\'chirishlari hali o\'qilmagan — aptekadagi kompyuterda Oson admin ochiq va kirilganini tekshiring.');
+}
+const direktormi = (ctx) => !!((S.j && S.j.direktor) || (ctx && ctx.x && ctx.x.rol === 'direktor'));
+
+// ---------- Sarlavhadagi qo'ng'iroqcha (02.12) ----------
+// Egasi: "Kelgan dorilarni sanashni alohida qo'ng'iroqcha qo'shib ber — tepada o'ng yoki chap tarafda"; kimda: xodimlar va
+// direktor; Bosh sahifadagi karta qoladi. Hamma sahifada; qizil raqam — xodimda sanash kutilayotgan ko'chirishlar, direktorda
+// ochiqlari (sanash kutilmoqda + farq). Raqam o'zi yangilanadi (sahifa qayta chizilmaydi — ochiq forma buzilmasin).
+const qongiroqSon = (dir) => (S.j && Array.isArray(S.j.qatorlar)
+  ? S.j.qatorlar.filter((k) => (dir ? ochiq(k) : k.holat === 'kutilmoqda')).length : 0);
+function qongiroqHolat(el) {
+  const dir = el.getAttribute('data-dir') === '1', n = qongiroqSon(dir);
+  const b = el.querySelector('.qongiroq-son');
+  if (b) { b.textContent = n > 99 ? '99+' : String(n); b.hidden = !n; }
+  el.classList.toggle('bor', n > 0);
+  // 1-audit: ro'yxat hali olinmagan (yoki xato) — neytral; direktorda 0 — «ochiq ko'chirish yo'q»; kirill rejimida — kirillcha
+  // (kirill kuzatuvchisi atribut o'zgarishini ko'rmaydi).
+  const lbl = 'Kelgan dorilar' + (!S.j ? '' : n ? ': ' + n + ' ta ' + (dir ? 'ochiq (sanash yoki farq)' : 'sanash kerak')
+    : dir ? ' — ochiq ko\'chirish yo\'q' : ' — hozir sanash kerak emas');
+  el.setAttribute('aria-label', typeof document !== 'undefined' && document.documentElement.classList.contains(KIRILL) ? kirill(lbl) : lbl);
+}
+export function qongiroqYangila() {
+  if (typeof document === 'undefined') return;
+  document.querySelectorAll('.kirim-qongiroq').forEach(qongiroqHolat);
+}
+// chiz — sahifani qayta chizish; faqat Bosh kartasi (yoki uning yashirin belgisi) ekranda bo'lsa chaqiriladi.
+export function kirimQongiroq(ctx, chiz) {
+  if (!ctx || !ctx.server) return null;
+  const dir = direktormi(ctx);
+  const sahifa = () => {
+    qongiroqYangila();
+    if (chiz && typeof document !== 'undefined' && document.querySelector('[data-kirim-karta]:not(.kirim-qongiroq)')) chiz();
+  };
+  yukla(ctx, sahifa);
+  kuzat(ctx, sahifa);
+  const b = h('button', { type: 'button', class: 'kirim-qongiroq', 'data-kirim-karta': '', 'data-dir': dir ? '1' : '0',
+    onclick: () => qongiroqOyna(ctx, sahifa) }, ikon('qongiroq'), h('span', { class: 'qongiroq-son', 'aria-hidden': 'true', hidden: true }));
+  qongiroqHolat(b);
+  return b;
+}
+let qongiroqKutadi = false;   // 1-audit: birinchi yuklash paytida ikki marta bosish — ikkita oyna ochilmasin
+function qongiroqOyna(ctx, chiz) {
+  if (!S.j && !S.xato) {
+    if (qongiroqKutadi) return;
+    qongiroqKutadi = true;
+    if (ctx.toast) ctx.toast('Kelgan dorilar yuklanmoqda…');
+    const p = yukla(ctx, chiz, true);
+    const tugadi = () => { qongiroqKutadi = false; if (S.j || S.xato) qongiroqOyna(ctx, chiz); };
+    if (p && typeof p.then === 'function') p.then(tugadi, tugadi); else qongiroqKutadi = false;
+    return;
+  }
+  const dir = direktormi(ctx);
+  const rows = S.j ? S.j.qatorlar.filter((k) => (dir ? ochiq(k) : true))
+    .sort((a, b) => (ochiq(b) ? 1 : 0) - (ochiq(a) ? 1 : 0)) : [];
+  const koP = new Set(rows.map((k) => k.f)).size > 1 || dir;
+  sheet('Kelgan dorilar', (box, close) => {
+    if (!S.j) { box.append(h('div', { class: 'msg warn' }, 'Ro\'yxat olinmadi: ' + S.xato)); return; }
+    if (S.xato && S.okVaqt) box.append(h('div', { class: 'muted' }, 'Yangilanmadi (' + S.xato + ') — ro\'yxat ' + vaqt(S.okVaqt) + ' holatida.'));
+    // Kartadagidek: bo'sh ro'yxatda Oson o'qilmagani haqidagi ogohlantirish — faqat direktorga (xodimga texnik xabar kerak emas).
+    if (hujjatEski() && (dir || rows.length)) box.append(ogohEl());
+    if (!dir && rows.some((k) => k.holat === 'kutilmoqda')) box.append(h('div', { class: 'kirim-sinx' }, '1) ' + SINX + ' 2) Kerakli ko\'chirishni ochib, kelgan dorilarni sanang.'));
+    if (!rows.length) {
+      box.append(h('div', { class: 'muted' }, dir
+        ? 'Hozir ochiq ko\'chirish yo\'q: hammasi sanalgan, farqlar hal qilingan.'
+        : 'Hozir sanaladigan dori yo\'q. Oson\'da filialingizga dori ko\'chirilsa, shu yerda chiqadi va qo\'ng\'iroqchada raqam paydo bo\'ladi.'));
+      return;
+    }
+    rows.forEach((z) => box.append(kirimQator(ctx, chiz, z, koP, close)));
+  });
 }
 
 // ---------- Asosiy ekran kartasi ----------
@@ -98,13 +185,7 @@ export function kirimKarta(ctx, chiz) {
     return h('div', { 'data-kirim-karta': '', hidden: true });
   }
   const rows = S.j.qatorlar.filter((k) => (dir ? ochiq(k) : true));
-  // Audit 11.11 (2-audit): Oson ko'chirishlari 3 soatdan ko'p o'qilmagan (yoki hech o'qilmagan) — yangi kelgan dorilar hali
-  // ro'yxatda bo'lmasligi mumkin. Ro'yxat bo'sh bo'lsa ham direktorga ko'rinadi (aynan shunda yangi kelganlar yo'qoladi).
-  const hv = S.j.hujjatVaqt;
-  const eskiHujjat = hv === null || (typeof hv === 'number' && Date.now() - hv > 3 * 3600e3);
-  const ogohEl = () => h('div', { class: 'msg warn' }, hv
-    ? '⚠ Oson ko\'chirishlari ' + sana(hv) + ' ' + vaqt(hv) + ' dan beri o\'qilmagan — yangi kelgan dorilar hali bu ro\'yxatda bo\'lmasligi mumkin.'
-    : '⚠ Oson ko\'chirishlari hali o\'qilmagan — aptekadagi kompyuterda Oson admin ochiq va kirilganini tekshiring.');
+  const eskiHujjat = hujjatEski();
   if (!rows.length) {
     if (eskiHujjat && dir) return h('section', { class: 'card list kirim-karta', 'data-kirim-karta': '' }, kartaSarlavha('📦 Kelgan dorilar'), ogohEl());
     return h('div', { 'data-kirim-karta': '', hidden: true });

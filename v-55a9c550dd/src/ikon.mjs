@@ -61,7 +61,9 @@ export const IKON = {
   // 13.11: Reimbursatsiya puli — Excel yuklab olish, DMED faylini yuklash, «shaxsiy ma'lumot olib tashlandi».
   yuklab: { t: ['M12 4v11', 'M7.5 10.5 12 15l4.5-4.5', 'M5 19h14'] },
   yukla: { t: ['M12 15V4', 'M7.5 8.5 12 4l4.5 4.5', 'M5 19h14'] },
-  qalqon: { a: ['M12 3l7 3v5c0 4.5-3 8.2-7 10-4-1.8-7-5.5-7-10V6z'], i: ['M9 12l2 2 4-4'] }
+  qalqon: { a: ['M12 3l7 3v5c0 4.5-3 8.2-7 10-4-1.8-7-5.5-7-10V6z'], i: ['M9 12l2 2 4-4'] },
+  // 02.12: «Kelgan dorilar» qo'ng'iroqchasi (sarlavhada).
+  qongiroq: { a: ['M10 5a2 2 0 1 1 4 0a7 7 0 0 1 4 6v3a4 4 0 0 0 2 3H4a4 4 0 0 0 2-3v-3a7 7 0 0 1 4-6'], t: ['M9 17v1a3 3 0 0 0 6 0v-1'] }
 };
 
 // Ikonka (svg). tol — to'ldirilgan ko'rinish (CSS .tol: asosiy shakl rangli, ichki chiziqlar oq).
