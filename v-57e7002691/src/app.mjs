@@ -21,7 +21,7 @@ import { narxXodimKarta } from './nazorat.mjs';
 import { bronKarta, bronYuklanganmi } from './bron.mjs';
 import { sorovKarta } from './filial-sorov.mjs';
 import { otkazmaKarta, otkazmaSorashOch, otkazmaYuklanganmi } from './kassa.mjs';
-import { kirimKarta, kirimYuklanganmi, kirimQongiroq } from './kirim.mjs';
+import { kirimQongiroq } from './kirim.mjs';
 import { keldiHolat, keldiKarta, keldiOch } from './keldi.mjs';
 import { inventarOrqaga, inventarView } from './inventar.mjs';
 import { oyinBanner, oyinBosh, oyinView } from './oyin.mjs';
@@ -383,7 +383,7 @@ function boshView(m, x) {
   // 10.11 tun: «Kartaga tushdimi?» — mijoz o'tkazmasini direktorga so'rash (kassa.mjs).
   if (SERVER) { const ok = otkazmaKarta(ctx, () => { if (tab === 'bosh') rerender(); }); if (ok) m.append(ok); }
   // 10.11 kunduz: Oson'da filialga ko'chirilgan dorilar — sanab tasdiqlash (kirim.mjs).
-  if (SERVER) { const kk = kirimKarta(ctx, () => { if (tab === 'bosh') rerender(); }); if (kk) m.append(kk); }
+  // 02.12 (egasi: "asosiy ekranning pastidan olib tashla, faqat qo'ng'iroqchadan"): «Kelgan dorilar» — faqat sarlavhadagi 🔔.
   // 11.11: «Yangi kelgan dorilar» — faqat ma'lumot (keldi.mjs): amal kartalaridan keyin; «Qidiruv» o'chiq bo'lsa — yo'q.
   if (SERVER && fy('x_qidiruv')) m.append(keldiKarta(ctx, () => { if (tab === 'bosh') rerender(); }));
   const sk = shtrixKarta(S);
@@ -664,7 +664,7 @@ function xBosh(m, x) {
   // Amal kartalari — faqat ishi bo'lsa.
   const fil = (id) => filialOf(id).nom || id;
   // Yashirin belgilar (hidden, joy olmaydi) ham qo'yiladi — kartalarning 30–60 s kuzatuvi shu belgidan Bosh ochiqligini biladi.
-  if (SERVER) { const kk = kirimKarta(ctx, qayta); if (kk) m.append(kk); }   // Oson'da filialga ko'chirilgan dorilar — sanash
+  // 02.12: «Kelgan dorilar» kartasi olib tashlandi — faqat sarlavhadagi 🔔 (egasi: "faqat qo'ng'iroqchadan ko'rish mumkin bo'lsin").
   // O'tkazma: bugungi so'rov bo'lsa yoki ro'yxat olinmagan bo'lsa (xato) — karta; aks holda faqat «Tez»dagi tugma.
   if (SERVER) {
     const ok = otkazmaKarta(ctx, qayta);
@@ -693,7 +693,7 @@ function xBosh(m, x) {
 
   // Joy sakramasin: kech kartalar birinchi marta kelguncha (≤ 3 s) — pastki qism o'rnida yengil belgi.
   if (!boshBirinchi) boshBirinchi = Date.now();
-  const kutish = SERVER && Date.now() - boshBirinchi < 3000 && !(kirimYuklanganmi() && otkazmaYuklanganmi() && (!fy('x_bron') || bronYuklanganmi()));
+  const kutish = SERVER && Date.now() - boshBirinchi < 3000 && !(otkazmaYuklanganmi() && (!fy('x_bron') || bronYuklanganmi()));
   if (kutish) {
     if (!kutishTaymer) kutishTaymer = setTimeout(() => { kutishTaymer = 0; qayta(); }, 3000 - (Date.now() - boshBirinchi) + 20);
     m.append(h('div', { class: 'yx-kutish muted' }, 'Yuklanmoqda…'));   // ovozli e'lonsiz (har chizishda qayta o'qilmasin)

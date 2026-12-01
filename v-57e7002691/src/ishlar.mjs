@@ -31,6 +31,11 @@ export const ISHLAR = {
   // Natija {id, punktId, punktNom, eskiPunktId, osonEdi, oraldiEdi[, takror]}.
   bemorKochir: [(S, men, id, punktId, sabab, eski) => A.bemorKochir(S, id, punktId, sabab, eski, men.ism),
     (id, punktId, sabab, eski) => ['bemor_kochir', [id, punktId, String(sabab || '').slice(0, 200), eski || null]]],
+  // 02.12: aslida berilgan dori (har MNN — Oson dorisi va soni) + ixtiyoriy O'raldi belgisi; qidiruv — asosiy filial Oson'idan.
+  aslidaYoz: [(S, men, id, qatorlar, oraldi) => A.aslidaYoz(S, id, qatorlar, oraldi, men.ism),
+    (id, qatorlar, oraldi) => ['aslida_yoz', [id, JSON.stringify(qatorlar || []), !!oraldi]]],
+  aslidaQidir: [() => A.aslidaQidir(), (s) => ['aslida_qidir', [m(s)]]],
+  aslidaTakliflar: [(S) => A.aslidaTakliflar(S), () => ['aslida_takliflar', []]],
   bemorOson: [(S, men, id, o) => A.bemorOson(S, id, o, men.ism), (id, o) => ['bemor_oson', [id, !!o]]],
   osonToplam: [(S, men, p, kun, o, n) => A.osonToplam(S, p, kun, o, n, men.ism), (p, kun, o, n) => ['oson_toplam', [p, m(kun), !!o, n]]],
   osonMijozlar: [(S, men, idlar) => A.osonMijozlar(S, idlar, men.ism), (idlar) => ['oson_mijozlar', [JSON.stringify(idlar)]]],
@@ -112,6 +117,17 @@ export const ISHLAR = {
   reimbHisobot: [(S, men, dan, gacha) => A.reimbHisobot(S, dan, gacha), (dan, gacha) => ['reimb_hisobot', [m(dan), m(gacha)]]],
   reimbNarxlar: [(S, men, dan, gacha) => A.reimbNarxlar(S, dan, gacha), (dan, gacha) => ['reimb_narxlar', [m(dan), m(gacha)]]],
   reimbExcel: [() => A.dorilarExcel(), (dan, gacha) => ['reimb_excel', [m(dan), m(gacha)]]],
+  // 02.12 (20261202000000_raqobat_narx): Raqobatchilar narxi — faqat direktor, faqat serverda (raqobat.mjs).
+  raqobatRoyxat: [() => A.raqobatYoq(), () => ['raqobat_royxat', []]],
+  raqobatTafsilot: [() => A.raqobatYoq(), (id) => ['raqobat_tafsilot', [id]]],
+  raqobatMoslash: [() => A.raqobatYoq(), (matn) => ['raqobat_moslash', [String(matn || '').slice(0, 20000)]]],
+  raqobatQosh: [() => A.raqobatYoq(), (gl) => ['raqobat_qosh', [JSON.stringify((gl || []).map(String).slice(0, 150))]]],
+  raqobatOlibTashla: [() => A.raqobatYoq(), (id) => ['raqobat_olib_tashla', [id]]],
+  raqobatSozla: [() => A.raqobatYoq(), (id, q, t) => ['raqobat_sozla', [id, String(q || '').trim(), String(t || '').trim()]]],
+  raqobatNarxQosh: [() => A.raqobatYoq(), (id, dx, narx, izoh, manzil) => ['raqobat_narx_qosh',
+    [id, m(String(dx || '').trim()), p(narx), String(izoh || '').trim().slice(0, 300), String(manzil || '').trim().slice(0, 300), '']]],
+  raqobatNarxBekor: [() => A.raqobatYoq(), (id) => ['raqobat_narx_bekor', [id]]],
+  raqobatDorixonaSozla: [() => A.raqobatYoq(), (nom, rasmiy, izoh) => ['raqobat_dorixona_sozla', [m(nom), String(rasmiy || '').trim().slice(0, 200), String(izoh || '').trim().slice(0, 300)]]],
   // 07.11 tun: bir martalik yuklash havolasi (Telegram downloadFile) — tur: 'dorilar_excel', args: o'sha amal argumentlari.
   faylHavola: [() => A.dorilarExcel(), (tur, args) => ['fayl_havola', [m(tur), JSON.stringify(args || [])]]],
   punktRoyxatExcel: [() => A.punktRoyxatExcel(), (p, kun) => ['punkt_royxat_excel', [p, m(kun)]]],

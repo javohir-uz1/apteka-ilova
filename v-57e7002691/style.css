@@ -2271,3 +2271,93 @@ button.rb-xavf { background: var(--red); color: #FFFFFF; }
   .top:has(.kirim-qongiroq) .t h1, .top.yh:has(.kirim-qongiroq) .t h1, html.matn-katta .top:has(.kirim-qongiroq) .t h1,
   html.matn-katta .top.yh:has(.kirim-qongiroq) .t h1 { font-size: 22px; line-height: 1.15; white-space: normal; overflow: hidden; text-overflow: clip; overflow-wrap: normal; }
 }
+
+/* 02.12: Raqobatchilar narxi (raqobat.mjs) — ro'yxat, holat belgilari, dori oynasi. Ranglar — mavjud tokenlar (kontrast ≥ 4,5:1). */
+.ys-k.yashil b { color: var(--kirim); }
+.ys-k[aria-pressed="true"] { box-shadow: inset 0 0 0 2px var(--accent); }
+.rq-amallar { display: flex; flex-direction: column; gap: 10px; }
+.rq-amallar > button { width: 100%; min-height: 50px; }
+.rq-sanoq { margin: 0; text-align: center; font-size: 14px; }
+.rq-bosh p { margin: 0 0 8px; line-height: 1.45; }
+.rq-filtr { display: flex; justify-content: space-between; align-items: center; gap: 10px; font-size: 14px; color: var(--muted); }
+.rq-filtr .link { min-height: 44px; }
+.rq-royxat { gap: 0; padding-top: 4px; padding-bottom: 4px; }
+.rq-dori, .rq-dxq { display: flex; flex-direction: column; align-items: stretch; gap: 4px; width: 100%; min-height: 44px; padding: 12px 0; text-align: left;
+  background: transparent; color: var(--ink); box-shadow: none; border-radius: 0; border-top: .5px solid var(--sep); font-weight: 400; }
+.rq-dori:first-child, .rq-dxq:first-of-type { border-top: 0; }
+.rq-dori:active, .rq-dxq:active { opacity: .6; transform: none; }
+.rq-q1, .rq-q2 { display: flex; justify-content: space-between; align-items: baseline; gap: 10px; }
+.rq-q2 { flex-wrap: wrap; font-size: 15px; font-variant-numeric: tabular-nums; }
+.rq-q3 { display: flex; flex-wrap: wrap; align-items: center; gap: 4px 6px; font-size: 13px; }
+.rq-nom { min-width: 0; font-weight: 600; overflow-wrap: anywhere; }
+.rq-min { color: var(--ink); }
+.rq-narx { flex: none; font-variant-numeric: tabular-nums; }
+.rq-dx { display: flex; flex-direction: column; min-width: 0; overflow-wrap: anywhere; }
+.rq-dx-n { font-weight: 600; }
+.rq-rasmiy { font-size: 13px; color: var(--muted); overflow-wrap: anywhere; }
+.rq-chip { flex: none; display: inline-flex; align-items: center; padding: 2px 8px; border-radius: 999px; font-size: 13px; font-weight: 600; line-height: 1.4; }
+.rq-chip.qimmat { background: var(--red-bg); color: var(--red); }
+.rq-chip.arzon, .rq-chip.teng { background: var(--kirim-bg); color: var(--kirim); }
+.rq-chip.kul { background: var(--fill); color: var(--ink); }
+.rq-chip.biz { background: var(--accent); color: #FFFFFF; }
+.rq-qolda { display: inline-flex; padding: 1px 6px; border-radius: 6px; background: var(--warn-bg); color: var(--warn); font-size: 12px; font-weight: 600; }
+.rq-tafsilot { display: flex; flex-direction: column; gap: 10px; }
+.rq-biz { font-size: 16px; }
+.rq-s { margin: 6px 0 0; font-size: 15px; font-weight: 600; color: var(--muted); }
+.rq-dxlar, .rq-qlar { display: flex; flex-direction: column; }
+.rq-dxq.biz .rq-dx-n { color: var(--accent); }
+.rq-tarix summary { min-height: 44px; display: flex; align-items: center; font-weight: 600; }
+.rq-tq { display: flex; flex-direction: column; gap: 2px; padding: 8px 0; border-top: .5px solid var(--sep); font-size: 14px; }
+.rq-qq { display: flex; justify-content: space-between; align-items: center; gap: 10px; padding: 8px 0; border-top: .5px solid var(--sep); font-size: 14px; }
+.rq-qq.bekor > span:first-child { text-decoration: line-through; color: var(--muted); }
+.rq-ochir, .rq-qosh { flex: none; min-height: 44px; }
+button.rq-xavf { color: var(--red); box-shadow: inset 0 0 0 1.5px var(--red); background: transparent; }
+.rq-izoh { margin: 0; font-size: 13px; overflow-wrap: anywhere; }
+.rq-natija, .rq-moslash { display: flex; flex-direction: column; gap: 8px; }
+.rq-nz { display: flex; justify-content: space-between; align-items: center; gap: 10px; padding: 8px 0; border-top: .5px solid var(--sep); }
+.rq-mq { display: flex; flex-direction: column; gap: 6px; padding: 10px 0; border-top: .5px solid var(--sep); }
+.rq-tanlang { font-size: 13px; font-weight: 600; color: var(--warn); }
+.rq-mq.yoq > b { color: var(--muted); }
+@media (prefers-reduced-motion: reduce) { .rq-dori:active, .rq-dxq:active { opacity: 1; } }
+/* Audit 1 (02.12): uzun matn sig'sin, yangilash xatosi, muvaffaqiyatsiz tekshiruv qatori. */
+.rq-qq > span { min-width: 0; overflow-wrap: anywhere; }
+.rq-eski { display: flex; justify-content: space-between; align-items: center; gap: 10px; }
+.rq-eski .link { flex: none; min-height: 44px; }
+.rq-q3.ogoh { color: var(--warn); }
+.rq-tq .rq-q1 { justify-content: flex-start; }
+/* Aslida berilgan dori (02.12): o'rash / «Berildi» oynasi — har MNN qatori, tayyor tanlov «shumi?», quti|dona; Oson jadvalida MNN
+   ostida berilgan dorilar va «aniqlanmagan». */
+.jadval-son { flex: none; white-space: nowrap; }
+.aslida-jq { display: flex; justify-content: space-between; align-items: baseline; gap: 10px; padding: 2px 0 6px 14px; font-size: 14px; }
+.aslida-jq > span { min-width: 0; overflow-wrap: anywhere; }
+.aslida-jq.aniqlanmagan { color: var(--warn); }
+.aslida-yoq { color: var(--warn); font-weight: 600; }
+.aslida-bel { display: flex; flex-direction: column; gap: 2px; padding-left: 12px; color: var(--accent); font-size: 14px; font-weight: 600; overflow-wrap: anywhere; }
+.aslida-ogoh { padding-left: 12px; color: var(--warn); font-size: 13px; font-weight: 600; }
+.aslida-tugmalar { flex-wrap: wrap; align-self: flex-start; }
+.aslida-yoriq { margin: 0; font-size: 14px; }
+.aslida-q { display: flex; flex-direction: column; gap: 8px; padding: 12px 0; border-top: .5px solid var(--sep); }
+.aslida-mnn { font-size: 15px; overflow-wrap: anywhere; }
+.aslida-tanlov { font-size: 16px; font-weight: 600; overflow-wrap: anywhere; }
+.aslida-shumi { color: var(--accent); }
+.aslida-son { display: flex; align-items: center; flex-wrap: wrap; gap: 8px; }
+.aslida-son-i { width: 96px; min-height: 44px; font-size: 17px; text-align: center; }
+button.aslida-birlik { min-height: 44px; min-width: 64px; padding: 0 14px; background: var(--fill); color: var(--ink); box-shadow: none; }
+button.aslida-birlik[aria-pressed="true"] { background: var(--accent); color: #FFFFFF; }
+.aslida-son .link, .aslida-qidiruv .link { min-height: 44px; }
+.aslida-izoh { font-size: 13px; }
+.aslida-qidiruv { display: flex; flex-direction: column; gap: 6px; }
+.aslida-qidir { min-height: 44px; font-size: 16px; }
+.aslida-natija { display: flex; flex-direction: column; gap: 4px; }
+button.aslida-variant { display: flex; flex-direction: column; align-items: flex-start; gap: 2px; min-height: 44px; height: auto; padding: 8px 12px;
+  text-align: left; font-weight: 400; background: var(--fill-2); color: var(--ink); box-shadow: none; overflow-wrap: anywhere; }
+button.aslida-variant > span:first-child { font-weight: 600; }
+.aslida-yoq-forma { display: flex; gap: 8px; align-items: center; }
+.aslida-yoq-forma[hidden] { display: none; }
+.aslida-yoq-forma > input { flex: 1; min-width: 0; }
+.aslida-tasdiq { margin-top: 8px; }
+button.aslida-berildi { align-self: flex-start; }
+.aslida-ozgart { align-self: flex-start; min-height: 44px; }
+@media (prefers-reduced-motion: reduce) { button.aslida-variant:active { opacity: 1; } }
+/* Audit 1 (02.12): DMED soni o'zgargan yozuv — qayta kiritish kerak. */
+.aslida-bel .aslida-eski { color: var(--warn); }

@@ -703,6 +703,54 @@ export function bemorKochir(s, id, punktId, sabab, eski, kim) {
     sabab: String(sabab || '').trim().slice(0, 200) || null, vaqt: Date.now() });
   return javob(old, false);
 }
+// 02.12: aslida berilgan dori (SQL aslida_yoz): har MNN — bitta dori (Oson dorisi g yoki «Oson'da yo'q» + nom), soni, birlik
+// quti|dona; o'zgarmagan qator qayta yozilmaydi; Oson'dan chiqarilgan bemorni faqat direktor o'zgartiradi; oxirgi tanlov — MNN
+// bo'yicha (rs(s).tanlov). Sinov rejimida Oson yo'q — nom, zavod va dona ilova yuborganidan olinadi. oraldi — O'raldi belgisi ham.
+export function aslidaYoz(s, id, qatorlar, oraldi, kim) {
+  if (!Array.isArray(qatorlar) || !qatorlar.length || qatorlar.length > 30) throw new Error('Dorilar ro\'yxati noto\'g\'ri — oynani qayta oching');
+  const mnnlar = qatorlar.map((q) => String((q && q.mnn) || '').trim());
+  if (new Set(mnnlar).size !== mnnlar.length) throw new Error('Bitta modda uchun bitta dori tanlanadi — oynani qayta oching');
+  const r = rs(s);
+  const b = r.bemorlar.find((z) => z.id === id && (z.holat === 'berildi' || z.holat === 'olindi'));
+  if (!b) throw new Error('Berilgan bemor topilmadi — ro\'yxatni yangilang');
+  const toza = qatorlar.map((q) => {
+    const mnn = String(q.mnn || '').trim(), mnnNom = String(q.mnnNom || mnn).trim().slice(0, 200);
+    if (!mnn || mnn.length > 200) throw new Error('Modda nomi noto\'g\'ri');
+    if (q.birlik !== 'quti' && q.birlik !== 'dona') throw new Error('Birlikni tanlang: quti yoki dona');
+    const soni = Math.round(Number(q.soni) * 1000) / 1000;
+    if (!(soni > 0 && soni < 1e6)) throw new Error(mnnNom + ': sonini yozing');
+    // Audit 1: dona — butun son; modda — shu bemorning hozirgi dorilaridan (SQL bilan bir xil).
+    if (q.birlik === 'dona' && !Number.isInteger(soni)) throw new Error(mnnNom + ': dona — butun son bo\'lsin');
+    if (!bemorModdasi(b, mnnNom)) throw new Error(mnnNom + ': bu modda bemorning dorilari ichida yo\'q — ro\'yxatni yangilang');
+    const g = q.g ? String(q.g) : null;
+    const nom = String(q.nom || '').replace(/\s+/g, ' ').trim();
+    if (!g && q.yoq !== true) throw new Error(mnnNom + ': qaysi dori berilganini tanlang');
+    if (nom.length < 2 || nom.length > 300) throw new Error(mnnNom + ': berilgan dori nomini yozing');
+    const z = { mnn, mnnNom, nom, soni, birlik: q.birlik };
+    if (Number.isFinite(Number(q.dmed)) && q.dmed != null) z.dmed = Number(q.dmed);
+    if (g) { z.g = g; if (q.ishlab) z.ishlab = String(q.ishlab).slice(0, 300); if (Number(q.dona) >= 1) z.dona = Number(q.dona); } else z.yoq = true;
+    return z;
+  });
+  const eski = new Map((b.aslida || []).map((a) => [a.mnn, a]));
+  const ozgargan = toza.filter((q) => { const e = eski.get(q.mnn); return !e || (e.g || null) !== (q.g || null) || e.nom !== q.nom || e.soni !== q.soni || e.birlik !== q.birlik || (e.dmed ?? null) !== (q.dmed ?? null); });
+  if (ozgargan.length && b.oson && !sinovDirektor(s, kim)) throw new Error('Bemor Oson\'dan chiqarilgan — berilgan dorini faqat direktor o\'zgartiradi');
+  const t = Date.now();
+  ozgargan.forEach((q) => {
+    eski.set(q.mnn, { ...q, ...(kim ? { kim } : {}), vaqt: t });
+    if (!q.g) return;   // audit 1: «Oson'da yo'q» nomi — faqat shu bemorda
+    r.tanlov = (r.tanlov || []).filter((x) => x.mnn !== q.mnn);
+    const { mnn, g, nom, ishlab, dona } = q;
+    r.tanlov.push(JSON.parse(JSON.stringify({ mnn, g, nom, ishlab, dona })));
+  });
+  if (eski.size) b.aslida = [...eski.values()].sort((a, c) => (a.mnn < c.mnn ? -1 : a.mnn > c.mnn ? 1 : 0));
+  if (oraldi && !b.oraldi) { b.oraldi = t; if (kim) b.oraldiKim = kim; }
+  return { yozildi: ozgargan.length, aslida: b.aslida || null };
+}
+export const aslidaQidir = () => [];
+export const aslidaTakliflar = (s) => JSON.parse(JSON.stringify(rs(s).tanlov || []));
+// Dori nomi ilovadagidek (retsept.mjs doriNomi): xpn, bo'lmasa «Modda nomi yo'q»; berilmagan dori kirmaydi.
+const bemorModdasi = (b, nom) => (Array.isArray(b.dorilar) ? b.dorilar : []).some((d) => d && typeof d === 'object' && d.berilmadi !== true
+  && (d.xpn && String(d.xpn).trim().length > 1 ? String(d.xpn).trim() : 'Modda nomi yo\'q').toLowerCase() === String(nom).toLowerCase());
 // Oson Apteka'dan chiqarildi (SQL bemor_oson): birinchi qo'ygan va vaqt saqlanadi.
 export function bemorOson(s, id, belgi, kim) {
   const b = rs(s).bemorlar.find((z) => z.id === id && (z.holat === 'berildi' || z.holat === 'olindi'));
@@ -741,7 +789,7 @@ export function osonToplam(s, punktId, kun, belgi, soni, kim) {
 }
 // Qadoqlash va Oson ekrani uchun yengil holat (SQL qadoq_holat): berilgan bemorlar, JSHSHIR va kodlarsiz.
 export const qadoqHolat = (s) => JSON.parse(JSON.stringify(rs(s).bemorlar.filter((b) => b.holat === 'berildi' || b.holat === 'olindi')
-  .map((b) => ({ id: b.id, holat: b.holat, dorilar: b.dorilar, oraldi: b.oraldi, oraldiKim: b.oraldiKim, oson: b.oson, osonKim: b.osonKim, berdi: b.berdi, qolda: b.qolda }))));
+  .map((b) => ({ id: b.id, holat: b.holat, dorilar: b.dorilar, oraldi: b.oraldi, oraldiKim: b.oraldiKim, oson: b.oson, osonKim: b.osonKim, berdi: b.berdi, qolda: b.qolda, aslida: b.aslida }))));
 
 // ---- Defektura (SQL: defektura_yoz, defektura_holat, defektura_ochir) ----
 export function defekturaYoz(s, xodimId, nom, izoh) {
@@ -993,6 +1041,8 @@ export function davomatOy(s, menId, oy) {
 export function oyinYoq() { throw new Error('O\'yin faqat Telegram ilovasida (serverda) ishlaydi'); }
 export function osonYoq() { throw new Error('Oson qoldig\'i faqat Telegram ilovasida (serverda) ishlaydi'); }
 export function firmaYoq() { throw new Error('Firma prayslari faqat Telegram ilovasida (serverda) ishlaydi'); }
+// 02.12: Raqobatchilar narxi — bot narxlari serverda (Claude yozadi), sinov rejimida yo'q.
+export function raqobatYoq() { throw new Error('Raqobatchilar narxi faqat Telegram ilovasida (serverda) ishlaydi'); }
 export function dorilarExcel() { throw new Error('Sinov rejimida bot yo\'q — Excel faqat ilovada'); }
 
 // 13.11: Reimbursatsiya puli (SQL reimb_hisobot / reimb_narxlar / reimb_yukla) — sinov rejimida shu telefon xotirasida (saqlanmaydi).
@@ -1192,7 +1242,7 @@ export function bemorHolat(s, id, holat, sabab, kim) {
   }
   if (qayt && ber(b.holat)) {
     if ((b.oraldi || b.oson) && !sinovDirektor(s, kim)) throw new Error('Bu bemor ' + (b.oson ? 'Oson\'dan chiqarilgan' : 'o\'ralgan') + ' — qaytarishni faqat direktor qiladi');
-    ['dorilar', 'oraldi', 'oraldiKim', 'oson', 'osonKim'].forEach((k) => delete b[k]);
+    ['dorilar', 'oraldi', 'oraldiKim', 'oson', 'osonKim', 'aslida'].forEach((k) => delete b[k]);   // 02.12: aslida — SQL trigger «almashdi»
   }
   const eski = b.holat;
   Object.assign(b, { holat, sabab: holat === 'ochilmadi' ? String(sabab).trim().slice(0, 200) : undefined, holatTs: Date.now() });
