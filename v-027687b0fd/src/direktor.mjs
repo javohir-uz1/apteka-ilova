@@ -27,19 +27,21 @@ import { inventarOrqaga, inventarView } from './inventar.mjs';
 import { chiqarishView } from './chiqarish.mjs';
 import { kassaView, narxFarqSoni, narxView } from './nazorat.mjs';
 import { kassaKun, kassaKunJami, kassaKunXato, kassaNazoratView, kassaYangila, naqdFarqSoz, otkazmaKarta } from './kassa.mjs';
-import { kirimKarta } from './kirim.mjs';
+import { kirimQongiroq } from './kirim.mjs';
 import { keldiKarta, keldiOyna } from './keldi.mjs';
 import { funksiyalarView, ochiqSoni } from './funksiya.mjs';
 import { auditView } from './audit.mjs';
 import { harakatOyna, sorovKarta, sorovOyna } from './filial-sorov.mjs';
 import { hisobKarta, qisqaSana } from './taminot-hisob.mjs';
 import { taDorilarKarta, tahlilTa, tahlilView } from './taminot-tahlil.mjs';
+import { reimbView } from './reimb.mjs';
 
 // Sahifalar nomi (sarlavha va global qidiruv — 07.11 tun, `globalQidir`).
 export const SAHIFA_NOM = { bosh: 'Direktor paneli', daftar: 'Kunlik daftar', smena: 'Savdo', tamin: 'Ta\'minotchilar', more: 'Bo\'limlar',
   qarz: 'Mijozlar qarzi', oylik: 'Oyliklar', stat: 'Statistika', oqim: 'Kirim va chiqim', xulosa: 'Kechki xulosa', sozlama: 'Sozlamalar', xabar: 'Bot xabarlari',
   uy: 'Uy puli', defektura: 'Defektura', prays: 'Prays-list', shtrix: 'Shtrix-kodlar', retsept: 'Retseptlar', punktlar: 'Punktlar', oyin: 'Bilimdon o\'yini', davomat: 'Davomat', firmalar: 'Firma prayslari', qoldiq: 'Oson qoldig\'i', pul: 'Pul nazorati', buyurtma: 'Aqlli buyurtma', kochirish: 'Ko\'chirish', inventar: 'Inventar', narx: 'Narx farqi', kassa: 'Kassa ↔ Oson', kassaNazorat: 'Kassa nazorati',
-  hamyon: 'Hamyonlar', funksiyalar: 'Funksiyalar', chiqarish: 'Hisobdan chiqarilganlar', audit: 'O\'zgarishlar tarixi', xodimlar: 'Xodimlar ro\'yxati', taTahlil: 'Ta\'minotchilar tahlili' };
+  hamyon: 'Hamyonlar', funksiyalar: 'Funksiyalar', chiqarish: 'Hisobdan chiqarilganlar', audit: 'O\'zgarishlar tarixi', xodimlar: 'Xodimlar ro\'yxati', taTahlil: 'Ta\'minotchilar tahlili',
+  reimb: 'Reimbursatsiya puli' };
 
 let tab = 'bosh';
 // Yangi ko'rinish (07.11, variant A): pastki menyuda 4 bo'lim; ichki sahifalar — eski ekranlar (tab/sub), menyusiz, «orqaga» bilan.
@@ -197,7 +199,7 @@ export function renderDirektor(root, ctx) {
   }
   // Retsept punkti ichida o'zining «‹ Retseptlar» tugmasi bor — ikkita qaytish chiqmasin (audit 05.11 qoidasi).
   const back = !orqaga ? null : yangi ? (tab === 'retsept' && retseptIchida() ? null : orqagaTugma(orqaga))
-    : h('button', { class: 's', 'aria-label': 'Orqaga', style: 'width:44px;flex:none;padding:0;font-size:22px', onclick: orqaga }, '‹');
+    : h('button', { class: 's orqa-eski', 'aria-label': 'Orqaga', style: 'width:44px;flex:none;padding:0;font-size:22px', onclick: orqaga }, '‹');
   // 07.11 tun: yangi ko'rinishda sarlavhada 🔍 — bo'lim, xodim, ta'minotchi yoki dori nomi bilan qidirish (globalQidiruvOyna).
   const qidirTugma = yangi ? h('button', { type: 'button', class: 'yh-qidir', 'aria-label': 'Qidirish: bo\'lim, xodim, ta\'minotchi, dori',
     onclick: () => {
@@ -211,6 +213,7 @@ export function renderDirektor(root, ctx) {
     } }, ikon('qidir')) : null;
   root.append(h('header', { class: 'top' + (yangi ? ' yh' : '') }, back || h('span', { class: 'avatar', 'aria-hidden': 'true' }, 'D'),
     h('div', { class: 't' }, h('h1', {}, title), h('span', {}, kunNomi() + ' · Direktor')),
+    ctx.server ? kirimQongiroq(ctx.retseptCtx(), () => ctx.rerender()) : null,   // 02.12: Kelgan dorilar — hamma sahifada
     qidirTugma, yozuvTugma(ctx.rerender, x.id)));
   const m = h('main', { class: yangi ? (ildiz ? 'y-ildiz' : 'y-ichki') : null });
   root.append(m);
@@ -264,7 +267,7 @@ export function renderDirektor(root, ctx) {
       ['tamin', 'Ta\'minot', '', () => go('tamin')]]));
     // 07.11 kech (foydalanuvchi: "dori so'rovi asosiy ekranda ajralib ko'rinsin"): tez tugmalar ostida — filiallararo so'rovlar.
     if (ctx.server) { const ok = otkazmaKarta(ctx.retseptCtx(), () => ctx.rerender()); if (ok) m.append(ok); }
-    if (ctx.server) { const kk = kirimKarta(ctx.retseptCtx(), () => ctx.rerender()); if (kk) m.append(kk); }
+    // 02.12: «Kelgan dorilar» kartasi olib tashlandi — faqat sarlavhadagi 🔔 (egasi).
     if (ctx.server) m.append(sorovKarta(ctx.retseptCtx(), () => ctx.rerender(), { direktor: true }));
     // Bajarish kerak: pul qabuli, savdo tasdig'i, qarz ruxsati, ta'minotchi yozuvi, buyurtma kutayotgan dori.
     const ishlar = boshIshlar(ctx, go, bugun).map((i) => ishQator(i));
@@ -569,7 +572,7 @@ export function renderDirektor(root, ctx) {
         ctx.server ? { l: 'Hisobdan chiqarilganlar', n: 'Muddati o\'tgan, singan, firmaga qaytarilgan', onclick: () => go('qoldiq', 'chiqarish') } : null,
         q('shtrix', 'Shtrix-kodlar', (S.shtrixlar || []).length ? (S.shtrixlar || []).length + ' ta · shprits, sistema…' : 'Shprits, sistema — xodimlar skanerga tutadi')] },
       // Reimbursatsiya alohida guruh: punktlarni qo'shish/ulash va ular yuborgan retseptlar.
-      { nom: 'Reimbursatsiya', qatorlar: [q('punktlar', 'Punktlar', 'Qo\'shish, botga ulash havolasi'), { l: 'Retseptlar', n: 'Punktlar yuborgan ro\'yxatlar, qadoqlash', onclick: () => { retseptBosh(); go('retsept'); } }] },
+      { nom: 'Reimbursatsiya', qatorlar: [q('reimb', 'Reimbursatsiya puli', 'DMED faylidan: dorilar, summa, narxlar, Excel'), q('punktlar', 'Punktlar', 'Qo\'shish, botga ulash havolasi'), { l: 'Retseptlar', n: 'Punktlar yuborgan ro\'yxatlar, qadoqlash', onclick: () => { retseptBosh(); go('retsept'); } }] },
       { nom: 'Hisobot', qatorlar: [q('oqim', 'Kirim va chiqim', 'Doira diagramma: savdo va chiqimlar'), q('stat', 'Statistika', 'Oyma-oy, filiallar'), q('xulosa', 'Kechki xulosa va ertalabki hisobot', S.sozlama.xulosaVaqti + ' da Telegram\'ga' + (ctx.server ? ' · ertalab — kechagi savdo' : '')),
         q('xabar', 'Bot xabarlari', S.xabarlar.length + ' ta')] },
       // «Bilimdon» o'yini (29.10): direktor ochadi va kuzatadi, xodimlar o'z panelida javob beradi.
@@ -732,6 +735,7 @@ export function renderDirektor(root, ctx) {
   if (tab === 'qoldiq' && sub === 'chiqarish') chiqarishView(m, { ...ctx.retseptCtx(), rerender: ctx.rerender }, fil);
   if (sub === 'punktlar') punktlarView(m, ctx.retseptCtx());
   if (sub === 'defektura') defekturaDirektor(m, ctx, fil, () => go('more', 'firmalar'));
+  if (tab === 'more' && sub === 'reimb') reimbView(m, { ...ctx.retseptCtx(), rerender: ctx.rerender, firma: ctx.firma });   // 13.11: DMED faylidan
   if (sub === 'firmalar') firmaPrayslarView(m, { ...ctx.retseptCtx(), rerender: ctx.rerender, firma: ctx.firma });
   if (sub === 'prays') m.append(praysQidiruv(ctx));
   if (sub === 'shtrix') shtrixDirektor(m, ctx);
@@ -986,6 +990,7 @@ const KATALOG = [
   ['shtrix', ['more', 'shtrix'], 'shtrix', 'Ombor · nazorat', 'shprits sistema barkod'],
   ['retsept', ['retsept'], 'retsept', 'Ombor · reimbursatsiya', 'punkt dmed qadoqlash partiya oson'],
   ['punktlar', ['more', 'punktlar'], 'punkt', 'Ombor · reimbursatsiya', 'punkt havola'],
+  ['reimb', ['more', 'reimb'], 'pul', 'Ombor · reimbursatsiya', 'reimbursatsiya pul dmed excel summa jami narx solishtir qimmat arzon mnn'],
   ['davomat', ['more', 'davomat'], 'davomat', 'Xodimlar', 'keldi kelmadi'],
   ['oyin', ['more', 'oyin'], 'oyin', 'Xodimlar', 'bilimdon test oyin'],
   ['funksiyalar', ['more', 'funksiyalar'], 'sozlama', 'Xodimlar', 'yoqish ochirish imkoniyat'],
@@ -1115,7 +1120,7 @@ function bugunView(m, ctx, go, bugun) {
   // 07.11 kech: filiallararo dori so'rovlari — tugmalar ostida, ajralib turadi (filial-sorov.mjs).
   // 10.11 tun: «Kartaga tushdimi?» — xodim so'rovlari (Tushdi / Tushmadi), kassa.mjs.
   if (ctx.server) { const ok = otkazmaKarta(ctx.retseptCtx(), () => ctx.rerender()); if (ok) m.append(ok); }
-  if (ctx.server) { const kk = kirimKarta(ctx.retseptCtx(), () => ctx.rerender()); if (kk) m.append(kk); }
+  // 02.12: «Kelgan dorilar» kartasi olib tashlandi — faqat sarlavhadagi 🔔 (egasi).
   if (ctx.server) m.append(sorovKarta(ctx.retseptCtx(), () => ctx.rerender(), { direktor: true }));
   if (ctx.server) m.append(keldiKarta(ctx.retseptCtx(), () => ctx.rerender()));   // 11.11: «Yangi kelgan dorilar» — amal kartalaridan keyin (keldi.mjs)
   const dq = diqqatQatorlari(ctx, go, bugun);
@@ -1150,7 +1155,8 @@ function pulBolim(m, ctx, go, bugun) {
       { ikon: 'stat', rang: 'kok', l: 'Statistika', izoh: 'Oyma-oy, filiallar', onclick: () => go('more', 'stat') },
       ctx.server ? { ikon: 'nazorat', rang: 'binafsha', l: 'Pul nazorati', izoh: 'Muddat, muzlagan pul, kam foyda', onclick: () => go('qoldiq', 'pul') } : null,
       ctx.server ? { ikon: 'kassa', rang: 'binafsha', l: 'Kassa nazorati', izoh: 'Naqd farqi, o\'tkazmalar, xodim qoldig\'i', onclick: () => go('qoldiq', 'kassaNazorat') } : null,
-      ctx.server ? { ikon: 'kassa', rang: 'binafsha', l: 'Kassa ↔ Oson', izoh: 'Kiritilgan savdo va Oson sotuvi', onclick: () => go('qoldiq', 'kassa') } : null] }]));
+      ctx.server ? { ikon: 'kassa', rang: 'binafsha', l: 'Kassa ↔ Oson', izoh: 'Kiritilgan savdo va Oson sotuvi', onclick: () => go('qoldiq', 'kassa') } : null,
+      ctx.server ? { ikon: 'pul', rang: 'yashil', l: 'Reimbursatsiya puli', izoh: 'DMED faylidan: dorilar, summa, narxlar, Excel', onclick: () => go('more', 'reimb') } : null] }]));
 }
 
 // Hamyonlar (ichki sahifa): seyf, bugun kirdi / chiqdi, amallar (eski Bosh sahifadagi pul bloklari).
@@ -1214,6 +1220,7 @@ function omborBolim(m, ctx, go, fil) {
       { ikon: 'shtrix', rang: 'kul', l: 'Shtrix-kodlar', izoh: (S.shtrixlar || []).length ? (S.shtrixlar || []).length + ' ta · shprits, sistema…' : 'Shprits, sistema — xodimlar skanerga tutadi', onclick: () => go('more', 'shtrix') }] },
     { nom: 'Reimbursatsiya', qatorlar: [
       { ikon: 'retsept', rang: 'yashil', l: 'Retseptlar va partiyalar', izoh: 'Punkt ro\'yxatlari, qadoqlash, Oson', onclick: () => { retseptBosh(); go('retsept'); } },
+      { ikon: 'pul', rang: 'yashil', l: 'Reimbursatsiya puli', izoh: 'DMED faylidan: dorilar, summa, narxlar, Excel', onclick: () => go('more', 'reimb') },
       { ikon: 'punkt', rang: 'kok', l: 'Punktlar', izoh: 'Qo\'shish, botga ulash havolasi', onclick: () => go('more', 'punktlar') }] }]));
 }
 
