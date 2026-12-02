@@ -483,6 +483,8 @@ function qadoqQosh(list) {
     if (!z || kutilmoqda.has(y.id)) return;
     ['holat', 'oraldi', 'oraldiKim', 'oson', 'osonKim', 'berdi', 'qolda'].forEach((k) => { if (z[k] !== y[k]) { if (y[k] == null) delete z[k]; else z[k] = y[k]; ozgardi = true; } });
     if (JSON.stringify(z.dorilar || null) !== JSON.stringify(y.dorilar || null)) { z.dorilar = y.dorilar; ozgardi = true; }
+    // 02.12: aslida berilgan dori — boshqa telefonda tanlangani ham.
+    if (JSON.stringify(z.aslida || null) !== JSON.stringify(y.aslida || null)) { if (y.aslida == null) delete z.aslida; else z.aslida = y.aslida; ozgardi = true; }
   });
   if (list.some((y) => !byId.has(y.id)) || R.bemorlar.some((z) => (z.holat === 'berildi' || z.holat === 'olindi') && !ids.has(z.id))) yukla(jonliCtx);
   return ozgardi;
@@ -706,10 +708,19 @@ function orashView(m, ctx, tp) {
           : z.holat === 'olindi' ? h('span', { style: 'color:var(--info);font-weight:600' }, 'Olib ketildi') : qrBemor(z) ? h('span', { class: 'muted' }, 'QR retsept') : null),
       ...(dorilar.length ? dorilar.map((d) => h('div', { style: 'padding-left:12px', 'data-asl': '' }, '• ' + doriMatni(d)))
         : [h('div', { class: 'muted', style: 'padding-left:12px' }, 'Dorilar ro\'yxati kelmagan (kengaytma eski yoki qo\'lda belgilangan)')]),
+      aslidaBelgi(z),
+      // 02.12: Oson'dan chiqariladigan dori bo'lsa — «O'raldi» aslida berilgan dori oynasini ochadi (bitta «O'radim» — dori + belgi).
+      z.oraldi && osonDori(z) && !aslidaToliq(z) && !aslidaEskirgan(z) ? h('div', { class: 'aslida-ogoh' }, 'Qaysi dori berilgani kiritilmagan') : null,
+      // Audit 1: Oson'dan chiqarilgan — xodimga o'zgartirish tugmasi yo'q (server rad etadi), qisqa izoh.
+      osonDori(z) && aslidaQulf(z, ctx) && (z.oraldi || !aslidaToliq(z)) ? h('div', { class: 'muted aslida-izoh', role: 'note' }, QULF_MATN) : null,
       z.oraldi
-        ? h('button', { class: 's', style: 'align-self:flex-start', 'aria-pressed': 'true',
-          onclick: () => tasdiqlash('"O\'raldi" belgisi olib tashlansinmi?' + (z.oraldiKim ? ' (' + z.oraldiKim + ' qo\'ygan)' : '')).then((ha) => ha && belgila(z, false)) }, 'Belgini olib tashlash')
-        : h('button', { class: 'p s', style: 'align-self:flex-start', 'aria-pressed': 'false', onclick: () => belgila(z, true) }, 'O\'raldi')));
+        ? h('div', { class: 'row aslida-tugmalar' },
+          osonDori(z) && !aslidaQulf(z, ctx) ? h('button', { type: 'button', class: aslidaToliq(z) ? 's' : 'p s', onclick: () => aslidaOyna(ctx, z, { oraldi: true, tugma: 'Saqlash' }) },
+            aslidaToliq(z) ? 'Berilgan dorini o\'zgartirish' : 'Berilgan dorini kiritish') : null,
+          h('button', { class: 's', 'aria-pressed': 'true',
+            onclick: () => tasdiqlash('"O\'raldi" belgisi olib tashlansinmi?' + (z.oraldiKim ? ' (' + z.oraldiKim + ' qo\'ygan)' : '')).then((ha) => ha && belgila(z, false)) }, 'Belgini olib tashlash'))
+        : h('button', { class: 'p s', style: 'align-self:flex-start', 'aria-pressed': 'false',
+          onclick: () => (osonDori(z) && !aslidaQulf(z, ctx) ? aslidaOyna(ctx, z, { oraldi: true, tugma: 'O\'radim' }) : belgila(z, true)) }, 'O\'raldi')));
   });
   m.append(card);
 }
@@ -720,14 +731,313 @@ function orashView(m, ctx, tp) {
 // jonli (har 5 s, qadoq_holat), kim va qachon chiqargani bilan.
 // Dorilar jami: [[modda va doza, soni]] — alifbo bo'yicha. Rus va o'zbek nomi bitta qatorda (H.xpnGuruh, 03.11: avval
 // «Метформин 500 mg» va «Metformin 500 mg» ikki qator bo'lib, son bo'linib ko'rinardi).
-function doriJami(bemorlar) {
+// 02.12: jadval aslida berilgan dori bilan (egasi tanlagan «b» varianti) — har MNN ostida aslida berilgan Oson dorilari va qutisi,
+// hali kiritilmaganlari (yoki DMED soni o'zgargani) «dori kiritilmagan — N dona». Natija: [{ mnn, nom, soni, mahsulot: [{ nom, ishlab,
+// yoq, son }], aniq }]. Tartib — lotin kalit bo'yicha (kirill nomi lotinchadan oldin chiqib, «Метформин 1000» «Metformin 500» dan
+// uzoqda turardi).
+export function osonJadval(bemorlar) {
   const j = new Map();
-  bemorlar.forEach((z) => (Array.isArray(z.dorilar) ? z.dorilar : []).filter(chiqarDori).forEach((d) => {
-    const nom = doriNomi(d), k = H.xpnGuruh(nom), e = j.get(k);
-    j.set(k, { nom: H.xpnAfzal(e && e.nom, nom), soni: (e ? e.soni : 0) + (Number(d.soni) || 0) });
+  (bemorlar || []).forEach((z) => {
+    aslidaHolat(z).forEach(({ q, a }) => {
+      let e = j.get(q.mnn);
+      if (!e) j.set(q.mnn, e = { mnn: q.mnn, nom: q.mnnNom, soni: 0, mahsulot: new Map(), aniq: 0 });
+      e.nom = H.xpnAfzal(e.nom, q.mnnNom);
+      e.soni += q.dmed;
+      if (!a) { e.aniq += q.dmed; return; }
+      const k = a.g ? 'g:' + a.g : 'y:' + String(a.nom).toLowerCase();
+      let p = e.mahsulot.get(k);
+      if (!p) e.mahsulot.set(k, p = { nom: a.nom, ishlab: a.ishlab || '', yoq: !!a.yoq, dona: Number(a.dona) || 0, q: 0, d: 0 });
+      if (a.birlik === 'quti') p.q += Number(a.soni) || 0; else p.d += Number(a.soni) || 0;
+    });
+  });
+  return [...j.values()].sort((a, b) => a.mnn.localeCompare(b.mnn, 'en', { numeric: true })).map((e) => ({
+    mnn: e.mnn, nom: e.nom, soni: Math.round(e.soni * 1000) / 1000, aniq: Math.round(e.aniq * 1000) / 1000,
+    mahsulot: [...e.mahsulot.values()].sort((a, b) => String(a.nom).localeCompare(String(b.nom))).map((p) => ({ nom: p.nom, ishlab: p.ishlab, yoq: p.yoq, son: mahsulotSon(p) }))
   }));
-  // Tartib — lotin kalit bo'yicha (kirill nomi lotinchadan oldin chiqib, «Метформин 1000» «Metformin 500» dan uzoqda turardi).
-  return [...j.entries()].sort((a, b) => a[0].localeCompare(b[0], 'en', { numeric: true })).map(([, e]) => [e.nom, e.soni]);
+}
+// Bir dorining jami: qutidagi dona ma'lum bo'lsa — hammasi dona'ga, so'ng «N quti M dona»; aks holda «N quti M dona» alohida.
+function mahsulotSon(p) {
+  let q = p.q, d = p.d;
+  if (p.dona > 0) {
+    const jami = Math.round((q * p.dona + d) * 1000) / 1000;
+    q = Math.floor(jami / p.dona + 1e-9);
+    d = Math.round((jami - q * p.dona) * 1000) / 1000;
+  }
+  return [q ? sonDona(q) + ' quti' : '', d ? sonDona(d) + ' dona' : ''].filter(Boolean).join(' ') || '0';
+}
+// Audit 1: zavod — « · » bilan (ichma-ich qavs emas).
+const mahsulotNomi = (p) => p.nom + (p.ishlab ? ' · ' + p.ishlab : '');
+const mahsulotEl = (p) => h('span', { 'data-asl': '' }, mahsulotNomi(p));
+const KIRITILMAGAN = 'dori kiritilmagan';
+// Ekranda katta son guruhlab: 1740 → «1 740» (bo'linmas bo'shliq; nusxa matni o'zgarmaydi — u sonDona bilan).
+const sonGuruh = (n) => { const [b, k] = sonDona(n).split(','); return b.replace(/\B(?=(\d{3})+(?!\d))/g, ' ') + (k ? ',' + k : ''); };
+// Jadval (ekran; egasi tanlagan «Jadval A», 02.12): har MNN — oq karta: MNN va «DMED: N dona»; ostida berilgan dorilar (urg'u chizig'i,
+// quti qalin) va kiritilmagani (sariq chiziq, «dori kiritilmagan — N dona»).
+function jadvalKartalar(jadval) {
+  return jadval.map((e) => h('div', { class: 'oj-karta' },
+    h('div', { class: 'oj-bosh' }, h('b', { 'data-asl': '' }, e.nom), h('span', { class: 'oj-dmed' }, 'DMED: ' + sonGuruh(e.soni) + ' dona')),
+    ...e.mahsulot.map((p) => h('div', { class: 'oj-q' }, h('span', { class: 'oj-nom' }, mahsulotEl(p),
+      p.yoq ? h('span', { class: 'aslida-yoq' }, ' · Oson\'da yo\'q') : null), h('b', { class: 'oj-son' }, p.son))),
+    e.aniq ? h('div', { class: 'oj-q kiritilmagan' }, h('span', { class: 'oj-nom' }, KIRITILMAGAN), h('span', { class: 'oj-son' }, sonGuruh(e.aniq) + ' dona')) : null));
+}
+// Jadval tepasida: nechta bemorda (mijozda) qaysi dori berilgani hali kiritilmagan (DMED soni o'zgargani ham).
+function kiritilmaganBanner(list, soz) {
+  const n = (list || []).filter((z) => osonDori(z) && !aslidaToliq(z)).length;
+  return n ? h('div', { class: 'oj-banner', role: 'status' }, n + ' ta ' + soz + 'da qaysi dori berilgani kiritilmagan') : null;
+}
+// Nusxa matni — ekrandagi tuzilish bilan bir xil; MNN qatorida — DMED donasi.
+export function jadvalNusxa(jadval) {
+  return jadval.map((e) => [e.nom + ' — ' + sonDona(e.soni) + ' dona (DMED)',
+    ...e.mahsulot.map((p) => '  → ' + mahsulotNomi(p) + (p.yoq ? ' · Oson\'da yo\'q' : '') + ' — ' + p.son),
+    ...(e.aniq ? ['  → ' + KIRITILMAGAN + ' — ' + sonDona(e.aniq) + ' dona'] : [])].join('\n')).join('\n');
+}
+
+// ---- Aslida berilgan dori (02.12; egasi: "DMED'ga savdo nomi ketadi, bemorga boshqa dori beriladi — Oson uchun aslida nima
+// berilgani kerak"). O'rashda («O'raldi») va aptekadagi mijozga — bemorning har MNN qatori uchun Oson'dagi dori va soni.
+// Oxirgi tanlov (server, MNN bo'yicha, hamma xodim uchun) — keyingi bemorda tayyor turadi («oldingi bemordagidek»); bitta «O'radim».
+// Bemorning Oson'dan chiqariladigan dorilari MNN bo'yicha (bitta MNN — bitta dori): [{ mnn, mnnNom, dmed }].
+export function aslidaMnnlar(z) {
+  const j = new Map();
+  (Array.isArray(z && z.dorilar) ? z.dorilar : []).filter(chiqarDori).forEach((d) => {
+    const nom = doriNomi(d), k = H.xpnGuruh(nom).slice(0, 200) || nom.slice(0, 200), e = j.get(k);
+    j.set(k, { mnn: k, mnnNom: H.xpnAfzal(e && e.mnnNom, nom).slice(0, 200), dmed: Math.round(((e ? e.dmed : 0) + (Number(d.soni) || 0)) * 1000) / 1000 });
+  });
+  return [...j.values()].sort((a, b) => a.mnn.localeCompare(b.mnn, 'en', { numeric: true }));
+}
+// Har MNN: hozirgi dori (q), amaldagi yozuv (a — DMED soni o'zgarmagan bo'lsa) va eskirgan yozuv (DMED soni o'zgargan — qayta kiritish
+// kerak; audit 1). Bemorning hozirgi dorilarida yo'q MNN yozuvi ko'rinmaydi.
+export function aslidaHolat(z) {
+  const asl = new Map((Array.isArray(z && z.aslida) ? z.aslida : []).map((a) => [a.mnn, a]));
+  return aslidaMnnlar(z).map((q) => {
+    const x = asl.get(q.mnn);
+    const eski = !!x && x.dmed != null && Math.abs(Number(x.dmed) - q.dmed) > 1e-9;
+    return { q, a: x && !eski ? x : null, eski: eski ? x : null };
+  });
+}
+// Son avtomatik: DMED donasi ÷ qutidagi dona — butun chiqsa quti, aks holda dona (Oson kabi; dona — butun son). birlik berilsa — o'sha.
+export function avtoSon(dmed, dona, birlik) {
+  const n = Number(dmed) || 0, d = Number(dona) || 0;
+  if (birlik === 'dona') return { soni: n ? Math.ceil(n - 1e-9) : null, birlik: 'dona' };
+  if (birlik === 'quti') return { soni: d > 0 && n > 0 ? Math.round(n / d * 1000) / 1000 : null, birlik: 'quti' };
+  if (d > 0 && n > 0 && n % d === 0) return { soni: n / d, birlik: 'quti' };
+  return { soni: n ? Math.ceil(n - 1e-9) : null, birlik: 'dona' };
+}
+// Birlik almashganda (audit 1): xodim sonni o'zi yozgan bo'lsa — o'sha son qutidagi dona bilan aylantiriladi (dona noma'lum — son
+// qoladi); yozmagan bo'lsa — DMED bo'yicha avtomatik.
+export function birlikAlmash(q, birlik) {
+  if (!q.qoldaSon || !(q.soni > 0)) return avtoSon(q.dmed, q.dori && q.dori.dona, birlik);
+  const d = Number(q.dori && q.dori.dona) || 0;
+  if (!d) return { soni: q.soni, birlik };
+  return birlik === 'dona' ? { soni: Math.round(q.soni * d), birlik } : { soni: Math.round(q.soni / d * 1000) / 1000, birlik };
+}
+// Doza (audit 1): MNN dozasi tanlangan dori nomidagi dozalardan birortasiga teng bo'lmasa — ogohlantirish (bloklanmaydi).
+const DOZA_RE = /(\d+(?:[.,]\d+)?)\s*(mkg|мкг|mcg|mg|мг|me|ме|iu|g|г|%)(?![a-zа-яё])/gi;
+const DOZA_B = { mkg: 'mkg', мкг: 'mkg', mcg: 'mkg', mg: 'mg', мг: 'mg', me: 'ME', ме: 'ME', iu: 'ME', g: 'g', г: 'g', '%': '%' };
+const dozalar = (t) => [...String(t || '').matchAll(DOZA_RE)].map((m) => {
+  const n = Number(m[1].replace(',', '.')), b = DOZA_B[m[2].toLowerCase()];
+  return b === 'g' ? { n: n * 1000, b: 'mg', k: sonDona(n) + ' g' } : { n, b, k: sonDona(n) + ' ' + b };
+});
+export function dozaFarq(mnnNom, nom) {
+  const [k] = dozalar(mnnNom), bor = dozalar(nom);
+  if (!k || !bor.length || bor.some((x) => x.b === k.b && Math.abs(x.n - k.n) < 1e-9)) return null;
+  return { bor: bor[0].k, kerak: k.k };
+}
+// Qidiruvga oldindan: modda nomi dozasiz («Ацетилсалициловая кислота 75 mg» → «Ацетилсалициловая кислота»).
+export const moddaSozi = (mnnNom) => String(mnnNom || '').replace(/\s*\d.*$/, '').trim();
+const osonDori = (z) => aslidaMnnlar(z).length > 0;
+// Bemorning hamma MNN qatori kiritilganmi (DMED soni o'zgargani — kiritilmagan hisoblanadi).
+export const aslidaToliq = (z) => aslidaHolat(z).every((x) => x.a);
+const aslidaEskirgan = (z) => aslidaHolat(z).some((x) => x.eski);
+// Oson'dan chiqarilgan bemor — dorini faqat direktor o'zgartiradi (server ham rad etadi; audit 1: xodimga tugma chiqmaydi).
+const aslidaQulf = (z, ctx) => !!z.oson && !direktormi(ctx);
+const QULF_MATN = 'Oson\'dan chiqarilgan — berilgan dorini faqat direktor o\'zgartiradi';
+// Forma qatorlari: saqlangani → o'sha; bo'lmasa oxirgi tanlov (taklif: «oldingi bemordagidek»), soni avtomatik; bo'lmasa — qidirish kerak.
+// DMED soni o'zgargan yozuv — dori o'sha, son yangidan (eskirgan: true).
+export function aslidaBoshlangich(z, tanlov) {
+  const tl = new Map((Array.isArray(tanlov) ? tanlov : []).filter((t) => t && t.g).map((t) => [t.mnn, t]));
+  return aslidaHolat(z).map(({ q, a, eski }) => {
+    const dori = (x) => ({ g: x.g || null, nom: x.nom, ishlab: x.ishlab || '', dona: x.dona || null, yoq: !!x.yoq });
+    if (a) return { ...q, dori: dori(a), soni: Number(a.soni), birlik: a.birlik, taklif: false, saqlangan: true };
+    if (eski) return { ...q, dori: dori(eski), ...avtoSon(q.dmed, eski.dona), taklif: false, eskirgan: true };
+    const t = tl.get(q.mnn);
+    if (t) return { ...q, dori: dori(t), ...avtoSon(q.dmed, t.dona), taklif: true };
+    return { ...q, dori: null, soni: null, birlik: 'dona', taklif: false };
+  });
+}
+// Ro'yxatdagi bemor ostida: aslida berilgan dorilar (faqat hozirgi dorilari bo'yicha; dori nomi — data-asl).
+const aslidaBelgi = (z) => {
+  const qs = aslidaHolat(z).filter((x) => x.a || x.eski);
+  return qs.length ? h('div', { class: 'aslida-bel' }, ...qs.map(({ a, eski }) => {
+    const x = a || eski;
+    return h('div', { class: eski ? 'aslida-eski' : null }, '→ ', mahsulotEl(x), ' — ' + sonDona(x.soni) + ' ' + (x.birlik === 'quti' ? 'quti' : 'dona'),
+      x.yoq ? ' · Oson\'da yo\'q' : '', eski ? ' · DMED soni o\'zgardi — qayta kiriting' : '');
+  })) : null;
+};
+
+/// Bir nechta qism « · » bilan (bo'sh qismlarsiz).
+const nuqtali = (xs) => xs.filter(Boolean).flatMap((x, n) => (n ? [' · ', x] : [x]));
+// Oyna sarlavhasi (egasi tanlagan «Forma A», 02.12): tepada kichik kulrang — punkt (yoki «Aptekadagi mijozlar»), bemor raqami va ismi
+// (nomlar data-asl), ostida «Qaysi dori berildi?».
+function aslidaSarlavha(z) {
+  const ichki = !!(R && z.punktId && z.punktId === R.ichki);
+  const pn = ichki ? MIJOZ_NOM : asl((((R && R.punktlar) || []).find((p) => p.id === z.punktId) || {}).nom || 'Punkt');
+  return [h('span', { class: 'aslida-sar-k' }, ...nuqtali([pn, !ichki && z.n ? z.n + '-bemor' : null,
+    h('span', { class: 'aslida-ism', 'data-asl': '' }, z.ism || (ichki ? 'Mijoz' : 'Bemor'))])),
+  h('span', { class: 'aslida-sar-t' }, 'Qaysi dori berildi?')];
+}
+// Forma (oyna): hamma MNN birdaniga, tayyor tanlov bilan; bitta tugma. o: { oraldi, tugma }.
+// Ko'rinish — «Forma A»: har MNN oq karta (MNN · DMED soni), tanlangan dori yashil plashkada («Boshqa» — qidiruv), son − / + va
+// quti | dona; oldingi tanlovi yo'q dori — sariq hoshiya va qidiruv; pastda yopishgan bitta katta tugma.
+function aslidaOyna(ctx, z, o) {
+  const qs = aslidaBoshlangich(z, R && R.tanlov);
+  sheet(aslidaSarlavha(z), (box, close) => {
+    box.classList.add('aslida-oyna');
+    const qEl = new Map();
+    const xatoEl = new Map();
+    const chizQ = (q) => { const yangi = qatorEl(q); const eski = qEl.get(q.mnn); qEl.set(q.mnn, yangi); if (eski) eski.replaceWith(yangi); return yangi; };
+    const tanla = (q, dori) => { q.dori = dori; q.taklif = false; q.qidir = false; q.tegildi = true; q.qoldaSon = false; q.eskirgan = false; Object.assign(q, avtoSon(q.dmed, dori.dona)); chizQ(q); };
+    function qidiruvEl(q) {
+      const nat = h('div', { class: 'aslida-natija', 'aria-live': 'polite' });
+      let avlod = 0, taymer = null;
+      const i = h('input', { type: 'search', class: 'aslida-qidir', autocomplete: 'off', placeholder: 'Nomi yoki shtrix-kod' });
+      i.value = q.soz != null ? q.soz : moddaSozi(q.mnnNom);
+      const qidir = () => {
+        const soz = String(i.value).trim(), a = ++avlod;
+        q.soz = i.value;
+        if (soz.length < 2) { nat.textContent = ''; return; }
+        nat.textContent = 'Qidirilmoqda…';
+        Promise.resolve().then(() => ctx.oqi('aslidaQidir', soz)).then((r) => {
+          if (a !== avlod) return;
+          const list = Array.isArray(r) ? r : [];
+          nat.textContent = '';
+          if (!list.length) nat.append(h('div', { class: 'muted' }, 'Topilmadi. Boshqacha yozing yoki pastdagi «Oson\'da yo\'q»ni bosing.'));
+          // Oson qoldig'i (quti) tanlangan dori plashkasida «bizda N quti» bo'lib ko'rinadi — serverga yuborilmaydi.
+          list.slice(0, 12).forEach((d) => nat.append(h('button', { type: 'button', class: 'aslida-variant',
+            onclick: () => tanla(q, { g: d.g, nom: d.nom, ishlab: d.ishlab || '', dona: d.dona || null, b: d.b || null, yoq: false, qoldiq: Number(d.soni) || 0 }) },
+          h('span', { class: 'aslida-v-nom', 'data-asl': '' }, d.nom),
+          h('span', { class: 'aslida-v-iz' }, ...nuqtali([d.ishlab ? asl(d.ishlab) : null, 'bizda ' + sonDona(d.soni || 0) + ' quti',
+            d.dona ? 'qutida ' + d.dona + ' dona' : null, d.mnn ? 'modda bo\'yicha' : null])))));
+        }, (e) => { if (a === avlod) nat.textContent = 'Qidirib bo\'lmadi: ' + ((e && e.message) || 'internet'); });
+      };
+      i.addEventListener('input', () => { q.tegildi = true; clearTimeout(taymer); taymer = setTimeout(qidir, 350); });
+      if (String(i.value).trim().length >= 2) qidir();
+      const yoqNom = h('input', { type: 'text', class: 'aslida-qidir', autocomplete: 'off', 'aria-label': 'Berilgan dori nomi', placeholder: 'Masalan: Эналаприл 10 мг · Синтез' });
+      const yoqQism = h('div', { class: 'aslida-yoq-forma', hidden: true }, yoqNom,
+        h('button', { type: 'button', class: 's', onclick: () => {
+          const nom = String(yoqNom.value).replace(/\s+/g, ' ').trim();
+          if (nom.length < 2) { xatoEl.get(q.mnn).textContent = 'Berilgan dori nomini yozing'; yoqNom.focus(); return; }
+          tanla(q, { g: null, nom, ishlab: '', dona: null, yoq: true });
+        } }, 'Tayyor'));
+      return h('div', { class: 'aslida-qidiruv' },
+        h('label', { class: 'aslida-qlabel' }, q.dori ? 'Boshqa dorini tanlang' : 'Bu dori birinchi marta — tanlang', i), nat,
+        h('button', { type: 'button', class: 'link', onclick: () => { yoqQism.hidden = false; yoqNom.focus(); } }, 'Oson\'da yo\'q — nomini yozaman'), yoqQism,
+        q.dori ? h('button', { type: 'button', class: 'link', onclick: () => { q.qidir = false; chizQ(q); } }, 'Bekor — oldingi tanlov') : null);
+    }
+    function qatorEl(q) {
+      const xato = h('div', { class: 'err', role: 'alert' });
+      xatoEl.set(q.mnn, xato);
+      const el = h('div', { class: 'aslida-q' + (q.dori ? '' : ' tanlanmagan') },
+        h('div', { class: 'aslida-mnn' }, h('b', { 'data-asl': '' }, q.mnnNom), h('span', { class: 'aslida-dmed' }, 'DMED: ' + sonGuruh(q.dmed) + ' dona')));
+      if (!q.dori || q.qidir) { el.append(qidiruvEl(q), xato); return el; }
+      const son = h('input', { type: 'text', inputmode: 'decimal', class: 'aslida-son-i', autocomplete: 'off', 'aria-label': q.mnnNom + ' — soni',
+        value: q.soni == null ? '' : sonDona(q.soni) });
+      // − / + — hozirgi birlikda bittaga (quti yoki dona); 0 va manfiyga tushmaydi. Qo'lda yozilgan son kabi (birlik almashsa aylantiriladi).
+      // − chegarada disabled emas, aria-disabled (fokus tugmada qoladi), bosish e'tiborsiz.
+      const kamYoq = () => !(q.soni > 1);
+      const kam = h('button', { type: 'button', class: 'aslida-qadam', 'aria-label': q.mnnNom + ' — kamaytirish', 'aria-disabled': kamYoq() ? 'true' : 'false' }, '−');
+      const kop = h('button', { type: 'button', class: 'aslida-qadam', 'aria-label': q.mnnNom + ' — ko\'paytirish' }, '+');
+      const sonQoy = (v) => { q.soni = v; q.qoldaSon = true; q.tegildi = true; xato.textContent = ''; kam.setAttribute('aria-disabled', kamYoq() ? 'true' : 'false'); };
+      son.addEventListener('input', () => {
+        const v = Number(String(son.value).replace(',', '.').trim());
+        sonQoy(son.value.trim() && Number.isFinite(v) ? v : null);
+      });
+      const qadam = (d) => {
+        const v = Math.round(((q.soni > 0 ? q.soni : 0) + d) * 1000) / 1000;
+        if (!(v > 0 && v < 1e6)) return;
+        son.value = sonDona(v); sonQoy(v);
+      };
+      kam.addEventListener('click', () => { if (!kamYoq()) qadam(-1); });
+      kop.addEventListener('click', () => qadam(1));
+      const birlik = (b, l) => h('button', { type: 'button', class: 'aslida-birlik', 'aria-pressed': q.birlik === b ? 'true' : 'false',
+        onclick: () => { if (q.birlik === b) return; q.tegildi = true; Object.assign(q, birlikAlmash(q, b)); chizQ(q); } }, l);
+      const doza = q.dori.yoq ? null : dozaFarq(q.mnnNom, q.dori.nom);
+      const iz = nuqtali([q.dori.ishlab ? asl(q.dori.ishlab) : null, q.dori.qoldiq != null ? 'bizda ' + sonDona(q.dori.qoldiq) + ' quti' : null,
+        q.dori.dona ? 'qutida ' + q.dori.dona + ' dona' : null, q.dori.yoq ? h('span', { class: 'aslida-yoq' }, 'Oson\'da yo\'q') : null]);
+      el.append(...[
+        h('div', { class: 'aslida-tanlov' + (q.taklif ? ' taklif' : '') },
+          h('span', { class: 'aslida-ok', 'aria-hidden': 'true' }, '✓'),
+          h('div', { class: 'aslida-tanlov-m' }, h('div', { class: 'aslida-tanlov-nom', 'data-asl': '' }, q.dori.nom),
+            iz.length ? h('div', { class: 'aslida-tanlov-iz' }, ...iz) : null,
+            q.taklif ? h('div', { class: 'aslida-taklif-iz' }, 'oldingi bemordagidek') : null),
+          h('button', { type: 'button', class: 'aslida-boshqa', 'aria-label': q.mnnNom + ' — boshqa dori', onclick: () => { q.qidir = true; q.tegildi = true; const i = chizQ(q).querySelector('input'); if (i) i.focus(); } }, 'Boshqa')),
+        doza ? h('div', { class: 'aslida-ogoh', role: 'note' }, 'Doza boshqa: ' + doza.bor + ', kerak ' + doza.kerak) : null,
+        q.eskirgan ? h('div', { class: 'aslida-ogoh', role: 'note' }, 'DMED soni o\'zgardi — sonini tekshiring') : null,
+        h('div', { class: 'aslida-son' }, h('div', { class: 'aslida-stepper' }, kam, son, kop),
+          h('div', { class: 'aslida-seg', role: 'group', 'aria-label': 'Birlik' }, birlik('quti', 'quti'), birlik('dona', 'dona'))),
+        xato].filter(Boolean));
+      return el;
+    }
+    box.append(h('p', { class: 'muted aslida-yoriq' }, 'Oldingi bemordagi dori tayyor turibdi. To\'g\'ri bo\'lsa — pastdagi tugmani bosing.'), ...qs.map((q) => chizQ(q)));
+    // Audit 1: oxirgi tanlovlar serverdan yangidan (boshqa xodim hozirgina tanlagani) — tegilmagan, saqlanmagan qatorlarga.
+    Promise.resolve().then(() => ctx.oqi('aslidaTakliflar')).then((t) => {
+      if (!Array.isArray(t) || !box.isConnected) return;
+      if (R) R.tanlov = t;
+      const tl = new Map(t.filter((x) => x && x.g).map((x) => [x.mnn, x]));
+      qs.forEach((q) => {
+        const x = tl.get(q.mnn);
+        if (q.saqlangan || q.eskirgan || q.tegildi || !x || (q.dori && q.dori.g === x.g)) return;
+        q.dori = { g: x.g, nom: x.nom, ishlab: x.ishlab || '', dona: x.dona || null, yoq: false };
+        q.taklif = true; q.qidir = false;
+        Object.assign(q, avtoSon(q.dmed, x.dona));
+        chizQ(q);
+      });
+    }, () => {});
+    const yubor = () => {
+      let birinchi = null;
+      qs.forEach((q) => {
+        const x = xatoEl.get(q.mnn);
+        const m = !q.dori || q.qidir ? 'Qaysi dori berilganini tanlang' : !(q.soni > 0 && q.soni < 1e6) ? 'Sonini yozing'
+          : q.birlik === 'dona' && !Number.isInteger(q.soni) ? 'Dona — butun son bo\'lsin' : '';
+        x.textContent = m;
+        if (m && !birinchi) birinchi = qEl.get(q.mnn);
+      });
+      if (birinchi) { birinchi.scrollIntoView({ block: 'center' }); const f = birinchi.querySelector('input'); if (f) f.focus(); return; }
+      const qatorlar = qs.map((q) => ({ mnn: q.mnn, mnnNom: q.mnnNom, dmed: q.dmed, ...(q.dori.g ? { g: q.dori.g } : { yoq: true }),
+        nom: q.dori.nom, ...(q.dori.ishlab ? { ishlab: q.dori.ishlab } : {}), ...(q.dori.dona ? { dona: q.dori.dona } : {}),
+        soni: Math.round(q.soni * 1000) / 1000, birlik: q.birlik }));
+      close();
+      aslidaSaqla(ctx, z, qatorlar, o.oraldi);
+    };
+    // Pastda yopishgan panel — bitta katta tugma (yopish — sarlavhadagi ×).
+    box.append(h('div', { class: 'aslida-pastki' }, h('button', { type: 'button', class: 'p aslida-tasdiq', onclick: yubor }, o.tugma)));
+  }, { fokus: false });
+}
+// Optimistik: ekranda darhol (O'raldi belgisi ham), server javobidan keyin — server yozgani; xato bo'lsa — eski holat.
+function aslidaSaqla(ctx, z, qatorlar, oraldi) {
+  const eski = { aslida: z.aslida, oraldi: z.oraldi, oraldiKim: z.oraldiKim, tanlov: R && R.tanlov };
+  const t = Date.now();
+  const yangi = new Map((z.aslida || []).map((a) => [a.mnn, a]));
+  qatorlar.forEach((q) => yangi.set(q.mnn, { ...q, kim: ctx.x.ism, vaqt: t }));
+  z.aslida = [...yangi.values()];
+  if (R) {
+    // Audit 1: «Oson'da yo'q» nomi — tanlovga kirmaydi (faqat shu bemorda).
+    const osonli = qatorlar.filter((q) => q.g), ozg = new Set(osonli.map((q) => q.mnn));
+    R.tanlov = [...(R.tanlov || []).filter((x) => !ozg.has(x.mnn)),
+      ...osonli.map(({ mnn, g, nom, ishlab, dona }) => JSON.parse(JSON.stringify({ mnn, g, nom, ishlab, dona })))];
+  }
+  if (oraldi && !z.oraldi) { z.oraldi = t; z.oraldiKim = ctx.x.ism; }
+  kutilmoqda.add(z.id);
+  ctx.rerender();
+  fon(ctx)('aslidaYoz', z.id, qatorlar, !!oraldi).then((r) => {
+    kutilmoqda.delete(z.id);
+    mahalliyVaqt = Date.now();
+    if (r === null) {
+      ['aslida', 'oraldi', 'oraldiKim'].forEach((k) => { if (eski[k] == null) delete z[k]; else z[k] = eski[k]; });
+      if (R) R.tanlov = eski.tanlov;
+      ctx.rerender(); yukla(ctx);
+    } else if (r && Array.isArray(r.aslida)) { z.aslida = r.aslida; ctx.rerender(); }
+    jonliYangila();
+  });
 }
 // 30.10 (foydalanuvchi: "aptekadagi mijozlarning Oson'dan chiqarilmaganini umumiy hisoblash — atsetilsalitsildan nechta…; chiqarilganlari
 // hisoblanib ketmasin, punktlar qo'shilmasin"): faqat ichki punkt (aptekadagi mijozlar), berilgan va hali Oson belgisi yo'qlar,
@@ -735,19 +1045,20 @@ function doriJami(bemorlar) {
 export function mijozOsonJami(bemorlar, ichki) {
   // 10.11: faqat oddiy retsept dorisi berilgan mijoz — Oson'dan chiqarilmaydi (ro'yxatga ham, belgiga ham kirmaydi).
   const qolgan = ichki ? (bemorlar || []).filter((z) => z.punktId === ichki && (z.holat === 'berildi' || z.holat === 'olindi') && !z.oson && !faqatOddiy(z)) : [];
-  return { qolgan, dorisiz: qolgan.filter((z) => !(Array.isArray(z.dorilar) && z.dorilar.length)).length, jami: doriJami(qolgan) };
+  const J = osonJadval(qolgan);   // 02.12: jadval — berilgan dorilar bilan; jami — eski ko'rinish [[nom, soni]]
+  return { qolgan, dorisiz: qolgan.filter((z) => !(Array.isArray(z.dorilar) && z.dorilar.length)).length, jadval: J, jami: J.map((e) => [e.nom, e.soni]) };
 }
 // «Hammasi Oson'dan chiqarildi» — tasdiq oynasida aynan belgilanadigan mijozlar jadvali (Oson'dan chiqarilgan miqdor bilan solishtirish
 // uchun). Oyna ochilgan paytdagi ro'yxat yuboriladi; server faqat shularni va faqat hammasi hali belgilanmagan bo'lsa belgilaydi
 // (oson_mijozlar) — aks holda hech narsa o'zgarmaydi. Dorilari kelmagan mijozlar kirmaydi (ular alohida).
 function osonMijozlarSheet(ctx, mj, oraliq, qoy) {
   const list = mj.qolgan.filter((z) => Array.isArray(z.dorilar) && z.dorilar.length);
-  const jami = doriJami(list), idlar = list.map((z) => z.id);
+  const jami = osonJadval(list), idlar = list.map((z) => z.id);
   sheet('Oson\'dan chiqarildimi?', (box, close) => {
     box.append(
       h('p', { class: 'muted', style: 'margin:0' }, MIJOZ_NOM + ' · ' + list.length + ' mijoz · ' + oraliq + '. Oson Apteka\'dan aynan shu miqdor chiqarilganini tekshiring:'),
-      h('div', { class: 'card list' }, h('div', { class: 'line muted', style: 'font-size:13px' }, h('span', {}, 'Dori'), h('span', {}, 'Jami')),
-        ...jami.map(([d, n]) => h('div', { class: 'line' }, h('span', { 'data-asl': '' }, d), h('b', { style: 'white-space:nowrap' }, String(n))))),
+      kiritilmaganBanner(list, 'mijoz'),
+      h('div', { class: 'oj' }, ...jadvalKartalar(jami)),
       mj.dorisiz ? h('div', { class: 'msg warn' }, mj.dorisiz + ' mijozning dorilari ro\'yxati yo\'q — ular belgilanmaydi') : null,
       h('button', { class: 'p', onclick: () => {
         close();
@@ -775,6 +1086,7 @@ const osonBelgiMatni = (zlar) => {
 };
 
 // Punkt to'plami: Oson'dan bir yo'la — jami jadval va bitta tugma (oson_toplam: hali belgilanmaganlarga, ekranda ko'ringan soni bilan).
+// Ko'rinish — «Jadval A» (02.12): sarlavha kartasi, kiritilmaganlar banneri, har MNN — alohida oq karta, ostida tugmalar yonma-yon.
 function osonPunkt(m, ctx, tp, nom) {
   const bem = tp.bemorlar.filter(berilganmi);
   if (!bem.length) { m.append(h('div', { class: 'card muted' }, 'Hali dori berilmagan — Oson\'dan chiqaradigan narsa yo\'q.')); return; }
@@ -783,7 +1095,8 @@ function osonPunkt(m, ctx, tp, nom) {
   // Audit 10.11: faqat oddiy retsept dorisi berilganlar Oson'dan chiqarilmaydi — «yangi» ga kirmaydi (server oson_toplam ham sanamaydi).
   const yangi = bem.filter(osonKerak), belgili = bem.filter((z) => z.oson), oddiy = bem.filter((z) => !z.oson && faqatOddiy(z));
   // Jadval: hali chiqarilmaganlar (keyin qo'shilganlar bo'lsa — faqat ular); hammasi chiqarilgan bo'lsa — butun to'plam.
-  const jami = doriJami(yangi.length ? yangi : bem);
+  const jadvalda = yangi.length ? yangi : bem;
+  const jami = osonJadval(jadvalda);
   const sar = nom + ' · ' + kunQisqa(tp.kun);
   const card = h('div', { class: 'card list' },
     h('div', { class: 'line', style: 'border:0;padding:0' }, kartaSarlavha('Oson Apteka\'dan chiqarish'), h('span', { class: 'muted' }, bem.length + ' bemor')),
@@ -791,24 +1104,23 @@ function osonPunkt(m, ctx, tp, nom) {
     !yangi.length && !belgili.length ? h('span', { style: 'color:var(--accent);font-weight:600' }, '✓ Oson\'dan chiqariladigan dori yo\'q')
     : !yangi.length ? h('span', { style: 'color:var(--accent);font-weight:600' }, osonBelgiMatni(belgili))
       : belgili.length ? h('span', { style: 'color:var(--warn);font-weight:600' }, belgili.length + ' tasi chiqarilgan · ' + yangi.length + ' ta yangi bemor — jadvalda faqat yangilari')
-        : h('span', { style: 'color:var(--warn);font-weight:600' }, 'Oson\'dan hali chiqarilmagan'),
-    h('div', { class: 'line muted', style: 'font-size:13px' }, h('span', {}, 'Dori'), h('span', {}, 'Jami')),
-    ...(jami.length ? jami.map(([d, n]) => h('div', { class: 'line' }, h('span', { 'data-asl': '' }, d), h('b', { style: 'white-space:nowrap' }, String(n))))
-      : [h('div', { class: 'muted' }, 'Dorilar ro\'yxati kelmagan')]));
-  const nusxa = sar + ' · ' + (yangi.length || bem.length) + ' bemor\n' + jami.map(([d, n]) => d + ' — ' + n).join('\n');
-  card.append(h('div', { class: 'row', style: 'flex-wrap:wrap' },
-    yangi.length ? h('button', { class: 'p s', onclick: () => tasdiqlash(sar + ': ' + yangi.length + ' bemorning dorilari Oson Apteka\'dan chiqarildimi?\n'
+        : h('span', { style: 'color:var(--warn);font-weight:600' }, 'Oson\'dan hali chiqarilmagan'));
+  const nusxa = sar + ' · ' + (yangi.length || bem.length) + ' bemor\n' + jadvalNusxa(jami);
+  const amallar = h('div', { class: 'oj-amallar' },
+    yangi.length ? h('button', { class: 'p oj-asosiy', onclick: () => tasdiqlash(sar + ': ' + yangi.length + ' bemorning dorilari Oson Apteka\'dan chiqarildimi?\n'
       + 'Tasdiqlasangiz, ular «chiqarildi» deb belgilanadi (hamma telefonda ko\'rinadi).')
       .then((ha) => ha && qoy(yangi, true, () => fon(ctx)('osonToplam', tp.punktId, tp.kun, true, yangi.length))) },
       'Oson\'dan chiqardim — ' + yangi.length + ' bemor') : null,
-    h('button', { class: 's', onclick: () => nusxaOl(nusxa, ctx.toast, 'Jadval nusxalandi ✓') }, 'Jadvalni nusxalash'),
-    !yangi.length && belgili.length ? h('button', { class: 's', onclick: () => tasdiqlash(sar + ' — "Oson\'dan chiqarildi" belgisi hamma bemordan olib tashlansinmi?')
-      .then((ha) => ha && qoy(belgili, false, () => fon(ctx)('osonToplam', tp.punktId, tp.kun, false, belgili.length))) }, 'Belgini olib tashlash') : null));
-  card.append(ochiladi('Bemorlar ro\'yxati (' + bem.length + ')', bem.slice().sort((a, c) => a.n - c.n).map((z) => h('div', { class: 'item', style: z.oson ? 'background:#F1F4F2' : '' },
+    h('button', { class: 'oj-ikkinchi', onclick: () => nusxaOl(nusxa, ctx.toast, 'Jadval nusxalandi ✓') }, 'Nusxalash'),
+    !yangi.length && belgili.length ? h('button', { class: 'oj-ikkinchi', onclick: () => tasdiqlash(sar + ' — "Oson\'dan chiqarildi" belgisi hamma bemordan olib tashlansinmi?')
+      .then((ha) => ha && qoy(belgili, false, () => fon(ctx)('osonToplam', tp.punktId, tp.kun, false, belgili.length))) }, 'Belgini olib tashlash') : null);
+  const royxat = ochiladi('Bemorlar ro\'yxati (' + bem.length + ')', bem.slice().sort((a, c) => a.n - c.n).map((z) => h('div', { class: 'item', style: z.oson ? 'background:#F1F4F2' : '' },
     h('div', { class: 'line', style: 'border:0;padding:0' }, h('b', { 'data-asl': '' }, z.n + ') ' + (z.ism || 'Ismsiz')), z.oson ? h('span', { style: 'color:var(--accent)' }, '✓') : null),
     ...(Array.isArray(z.dorilar) ? z.dorilar : []).map((d) => h('div', { style: 'padding-left:12px', 'data-asl': '' }, '• ' + doriMatni(d))))),
-    { k: 'oson-' + tp.punktId + tp.kun, cls: 'karta list' }));
-  m.append(card);
+  { k: 'oson-' + tp.punktId + tp.kun, cls: 'karta list' });
+  m.append(h('div', { class: 'oj', id: 'punkt-oson-jadval' }, card, kiritilmaganBanner(jadvalda, 'bemor'),
+    ...(jami.length ? jadvalKartalar(jami) : [h('div', { class: 'card muted' }, 'Dorilar ro\'yxati kelmagan')]),
+    amallar, royxat));
 }
 
 // Aptekadagi mijozlar (o'z retsepti bilan kelgan, kengaytma bergan): chiqarilmaganlar jami jadvali, «Hammasi Oson'dan chiqarildi»
@@ -826,17 +1138,19 @@ function mijozView(m, ctx) {
   if (mj.qolgan.length) {
     const kunlar = [...new Set(mj.qolgan.map((z) => H.kunKey(z.ts)))].sort();
     const oraliq = kunlar.length > 1 ? kunQisqa(kunlar[0]) + '–' + kunQisqa(kunlar[kunlar.length - 1]) : kunQisqa(kunlar[0]);
-    const nusxa = MIJOZ_NOM + ' · Oson\'dan chiqarilmagan · ' + mj.qolgan.length + ' mijoz (' + oraliq + ')\n' + mj.jami.map(([d, n]) => d + ' — ' + n).join('\n');
-    m.append(h('div', { class: 'card list', id: 'mijoz-oson-jami' },
-      h('div', { class: 'line', style: 'border:0;padding:0' }, kartaSarlavha('Oson\'dan chiqarilmagan'), h('span', { class: 'muted' }, mj.qolgan.length + ' mijoz')),
-      h('span', { class: 'muted' }, oraliq + ' · Oson\'dan chiqarilganlar va punktlar kirmaydi'),
-      h('div', { class: 'line muted', style: 'font-size:13px' }, h('span', {}, 'Dori'), h('span', {}, 'Jami')),
-      ...(mj.jami.length ? mj.jami.map(([d, n]) => h('div', { class: 'line' }, h('span', { 'data-asl': '' }, d), h('b', { style: 'white-space:nowrap' }, String(n))))
-        : [h('div', { class: 'muted' }, 'Dorilar ro\'yxati kelmagan')]),
+    const nusxa = MIJOZ_NOM + ' · Oson\'dan chiqarilmagan · ' + mj.qolgan.length + ' mijoz (' + oraliq + ')\n' + jadvalNusxa(mj.jadval);
+    // «Jadval A» (02.12): sarlavha kartasi, kiritilmaganlar banneri, har MNN — oq karta, ostida tugmalar yonma-yon.
+    m.append(h('div', { class: 'oj', id: 'mijoz-oson-jami' },
+      h('div', { class: 'card list' },
+        h('div', { class: 'line', style: 'border:0;padding:0' }, kartaSarlavha('Oson\'dan chiqarilmagan'), h('span', { class: 'muted' }, mj.qolgan.length + ' mijoz')),
+        h('span', { class: 'muted' }, oraliq + ' · Oson\'dan chiqarilganlar va punktlar kirmaydi')),
+      kiritilmaganBanner(mj.qolgan, 'mijoz'),
+      ...(mj.jami.length ? jadvalKartalar(mj.jadval)
+        : [h('div', { class: 'card muted' }, 'Dorilar ro\'yxati kelmagan')]),
       mj.dorisiz ? h('div', { class: 'msg warn' }, mj.dorisiz + ' mijozning dorilari ro\'yxati kelmagan — jadvalga kirmadi, ularni pastda alohida belgilang') : null,
-      h('div', { class: 'row', style: 'flex-wrap:wrap' },
-        mj.jami.length ? h('button', { class: 'p s', onclick: () => osonMijozlarSheet(ctx, mj, oraliq, qoy) }, 'Hammasi Oson\'dan chiqarildi') : null,
-        h('button', { class: 's', onclick: () => nusxaOl(nusxa, ctx.toast, 'Jadval nusxalandi ✓') }, 'Jadvalni nusxalash'))));
+      h('div', { class: 'oj-amallar' },
+        mj.jami.length ? h('button', { class: 'p oj-asosiy', onclick: () => osonMijozlarSheet(ctx, mj, oraliq, qoy) }, 'Hammasi Oson\'dan chiqarildi') : null,
+        h('button', { class: 'oj-ikkinchi', onclick: () => nusxaOl(nusxa, ctx.toast, 'Jadval nusxalandi ✓') }, 'Nusxalash'))));
   } else m.append(h('div', { class: 'card', style: 'color:var(--kirim);font-weight:600' }, '✓ Hammasi Oson\'dan chiqarilgan'));
   m.append(pills([['hammasi', 'Hammasi · ' + hammasi.length], ['qolgan', 'Chiqarilmagan · ' + mj.qolgan.length]], osonKorinish, (v) => { osonKorinish = v; ctx.rerender(); }, 'Ko\'rsatish'));
   const kor = osonKorinish === 'qolgan' ? hammasi.filter((z) => !z.oson && !faqatOddiy(z)) : hammasi;
@@ -846,12 +1160,19 @@ function mijozView(m, ctx) {
     berdiBelgi('span', z),
     ...(Array.isArray(z.dorilar) && z.dorilar.length ? z.dorilar.map((d) => h('div', { style: 'padding-left:12px', 'data-asl': '' }, '• ' + doriMatni(d)))
       : [h('div', { class: 'muted', style: 'padding-left:12px' }, 'Dorilar ro\'yxati kelmagan')]),
+    aslidaBelgi(z),
+    // 02.12: «Berildi» — aslida berilgan dori (Oson uchun). Kiritilmagan bo'lsa — asosiy tugma; kiritilgan — o'zgartirish.
+    // Audit 1: Oson'dan chiqarilgan — xodimga tugma yo'q (faqat direktor), izoh.
+    !osonDori(z) ? null : aslidaQulf(z, ctx) ? (aslidaToliq(z) ? null : h('div', { class: 'muted aslida-izoh', role: 'note' }, QULF_MATN))
+      : aslidaToliq(z)
+        ? h('button', { type: 'button', class: 'link aslida-ozgart', onclick: () => aslidaOyna(ctx, z, { oraldi: false, tugma: 'Saqlash' }) }, 'Berilgan dorini o\'zgartirish')
+        : h('button', { type: 'button', class: 'p s aslida-berildi', onclick: () => aslidaOyna(ctx, z, { oraldi: false, tugma: 'Saqlash' }) }, 'Qaysi dori berildi?'),
     z.oson
       ? h('div', { class: 'line', style: 'border:0;padding:0;align-items:center' }, h('span', { style: 'color:var(--accent);font-weight:600' }, osonBelgiMatni([z])),
         h('button', { class: 's', style: 'flex:none', onclick: () => tasdiqlash('"Oson\'dan chiqarildi" belgisi olib tashlansinmi?')
           .then((ha) => ha && qoy([z], false, () => fon(ctx)('bemorOson', z.id, false))) }, 'Olib tashlash'))
       : faqatOddiy(z) ? h('span', { class: 'muted' }, 'Oddiy retsept — Oson\'dan chiqarilmaydi')
-      : h('button', { class: 'p s', style: 'align-self:flex-start', onclick: () => tasdiqlash((z.ism || 'Mijoz') + ' — dorilar Oson Apteka\'dan chiqarildimi?')
+      : h('button', { class: osonDori(z) && !aslidaToliq(z) ? 's' : 'p s', style: 'align-self:flex-start', onclick: () => tasdiqlash((z.ism || 'Mijoz') + ' — dorilar Oson Apteka\'dan chiqarildimi?')
         .then((ha) => ha && qoy([z], true, () => fon(ctx)('bemorOson', z.id, true))) }, 'Oson\'dan chiqardim'),
     kochirTugma(z, ctx)))));
 }

@@ -35,13 +35,14 @@ import { harakatOyna, sorovKarta, sorovOyna } from './filial-sorov.mjs';
 import { hisobKarta, qisqaSana } from './taminot-hisob.mjs';
 import { taDorilarKarta, tahlilTa, tahlilView } from './taminot-tahlil.mjs';
 import { reimbView } from './reimb.mjs';
+import { raqobatView } from './raqobat.mjs';
 
 // Sahifalar nomi (sarlavha va global qidiruv — 07.11 tun, `globalQidir`).
 export const SAHIFA_NOM = { bosh: 'Direktor paneli', daftar: 'Kunlik daftar', smena: 'Savdo', tamin: 'Ta\'minotchilar', more: 'Bo\'limlar',
   qarz: 'Mijozlar qarzi', oylik: 'Oyliklar', stat: 'Statistika', oqim: 'Kirim va chiqim', xulosa: 'Kechki xulosa', sozlama: 'Sozlamalar', xabar: 'Bot xabarlari',
   uy: 'Uy puli', defektura: 'Defektura', prays: 'Prays-list', shtrix: 'Shtrix-kodlar', retsept: 'Retseptlar', punktlar: 'Punktlar', oyin: 'Bilimdon o\'yini', davomat: 'Davomat', firmalar: 'Firma prayslari', qoldiq: 'Oson qoldig\'i', pul: 'Pul nazorati', buyurtma: 'Aqlli buyurtma', kochirish: 'Ko\'chirish', inventar: 'Inventar', narx: 'Narx farqi', kassa: 'Kassa ↔ Oson', kassaNazorat: 'Kassa nazorati',
   hamyon: 'Hamyonlar', funksiyalar: 'Funksiyalar', chiqarish: 'Hisobdan chiqarilganlar', audit: 'O\'zgarishlar tarixi', xodimlar: 'Xodimlar ro\'yxati', taTahlil: 'Ta\'minotchilar tahlili',
-  reimb: 'Reimbursatsiya puli' };
+  reimb: 'Reimbursatsiya puli', raqobat: 'Raqobatchilar narxi' };
 
 let tab = 'bosh';
 // Yangi ko'rinish (07.11, variant A): pastki menyuda 4 bo'lim; ichki sahifalar — eski ekranlar (tab/sub), menyusiz, «orqaga» bilan.
@@ -731,6 +732,7 @@ export function renderDirektor(root, ctx) {
   if (tab === 'qoldiq' && sub === 'narx') narxView(m, { ...ctx.retseptCtx(), rerender: ctx.rerender }, fil);
   if (tab === 'qoldiq' && sub === 'kassa') kassaView(m, { ...ctx.retseptCtx(), rerender: ctx.rerender });
   if (tab === 'qoldiq' && sub === 'kassaNazorat') kassaNazoratView(m, { ...ctx.retseptCtx(), rerender: ctx.rerender });
+  if (tab === 'qoldiq' && sub === 'raqobat') raqobatView(m, { ...ctx.retseptCtx(), rerender: ctx.rerender });   // 02.12: raqobatchilar narxi
   // 07.11 tun: hisobdan chiqarilganlar va firmaga qaytarilganlar (20261107260000_hisobdan_chiqarish).
   if (tab === 'qoldiq' && sub === 'chiqarish') chiqarishView(m, { ...ctx.retseptCtx(), rerender: ctx.rerender }, fil);
   if (sub === 'punktlar') punktlarView(m, ctx.retseptCtx());
@@ -985,6 +987,7 @@ const KATALOG = [
   ['kochirish', ['qoldiq', 'kochirish'], 'kochirish', 'Ombor', 'filiallar orasida', true],
   ['inventar', ['qoldiq', 'inventar'], 'inventar', 'Ombor', 'inventarizatsiya sanash', true],
   ['narx', ['qoldiq', 'narx'], 'narx', 'Ombor · nazorat', 'yorliq', true],
+  ['raqobat', ['qoldiq', 'raqobat'], 'narx', 'Ombor · nazorat', 'raqobatchi raqobat boshqa dorixona narx solishtir arzon qimmat oson bot', true],
   ['firmalar', ['more', 'firmalar'], 'firma', 'Ombor · nazorat', 'prays agent arzon', true],
   ['prays', ['more', 'prays'], 'prays', 'Ombor · nazorat', 'narxlar'],
   ['shtrix', ['more', 'shtrix'], 'shtrix', 'Ombor · nazorat', 'shprits sistema barkod'],
@@ -1214,6 +1217,7 @@ function omborBolim(m, ctx, go, fil) {
       sv ? { ikon: 'inventar', rang: 'kok', l: 'Inventarizatsiya', izoh: 'Telefon bilan sanash', onclick: () => go('qoldiq', 'inventar') } : null] },
     { nom: 'Nazorat', qatorlar: [
       sv ? { ikon: 'narx', rang: 'sariq', l: 'Narx farqi', izoh: 'Filiallarda har xil narx, yorliqlar', onclick: () => go('qoldiq', 'narx') } : null,
+      sv ? { ikon: 'narx', rang: 'qizil', l: 'Raqobatchilar narxi', izoh: 'Tumandagi boshqa dorixonalar — bizdan arzonmi?', onclick: () => go('qoldiq', 'raqobat') } : null,
       sv ? { ikon: 'inventar', rang: 'qizil', l: 'Hisobdan chiqarilganlar', izoh: 'Muddati o\'tgan, singan, firmaga qaytarilgan — sabab bilan', onclick: () => go('qoldiq', 'chiqarish') } : null,
       sv ? { ikon: 'firma', rang: 'kok', l: 'Firma prayslari', izoh: 'Qaysi firmada arzon', onclick: () => go('more', 'firmalar') } : null,
       { ikon: 'prays', rang: 'yashil', l: 'Prays-list', izoh: S.prays && S.prays.soni ? S.prays.soni + ' ta dori' : 'Narxlarni qidirish', onclick: () => go('more', 'prays') },
