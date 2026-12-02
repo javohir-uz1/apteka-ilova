@@ -2325,12 +2325,7 @@ button.rq-xavf { color: var(--red); box-shadow: inset 0 0 0 1.5px var(--red); ba
 .rq-eski .link { flex: none; min-height: 44px; }
 .rq-q3.ogoh { color: var(--warn); }
 .rq-tq .rq-q1 { justify-content: flex-start; }
-/* Aslida berilgan dori (02.12): o'rash / «Berildi» oynasi — har MNN qatori, tayyor tanlov «shumi?», quti|dona; Oson jadvalida MNN
-   ostida berilgan dorilar va «aniqlanmagan». */
-.jadval-son { flex: none; white-space: nowrap; }
-.aslida-jq { display: flex; justify-content: space-between; align-items: baseline; gap: 10px; padding: 2px 0 6px 14px; font-size: 14px; }
-.aslida-jq > span { min-width: 0; overflow-wrap: anywhere; }
-.aslida-jq.aniqlanmagan { color: var(--warn); }
+/* Aslida berilgan dori (02.12): o'rash / «Berildi» oynasi va ro'yxatdagi belgilar (ko'rinish — fayl oxiridagi «Forma A / Jadval A»). */
 .aslida-yoq { color: var(--warn); font-weight: 600; }
 .aslida-bel { display: flex; flex-direction: column; gap: 2px; padding-left: 12px; color: var(--accent); font-size: 14px; font-weight: 600; overflow-wrap: anywhere; }
 .aslida-ogoh { padding-left: 12px; color: var(--warn); font-size: 13px; font-weight: 600; }
@@ -2339,12 +2334,11 @@ button.rq-xavf { color: var(--red); box-shadow: inset 0 0 0 1.5px var(--red); ba
 .aslida-q { display: flex; flex-direction: column; gap: 8px; padding: 12px 0; border-top: .5px solid var(--sep); }
 .aslida-mnn { font-size: 15px; overflow-wrap: anywhere; }
 .aslida-tanlov { font-size: 16px; font-weight: 600; overflow-wrap: anywhere; }
-.aslida-shumi { color: var(--accent); }
 .aslida-son { display: flex; align-items: center; flex-wrap: wrap; gap: 8px; }
 .aslida-son-i { width: 96px; min-height: 44px; font-size: 17px; text-align: center; }
 button.aslida-birlik { min-height: 44px; min-width: 64px; padding: 0 14px; background: var(--fill); color: var(--ink); box-shadow: none; }
 button.aslida-birlik[aria-pressed="true"] { background: var(--accent); color: #FFFFFF; }
-.aslida-son .link, .aslida-qidiruv .link { min-height: 44px; }
+.aslida-qidiruv .link { min-height: 44px; }
 .aslida-izoh { font-size: 13px; }
 .aslida-qidiruv { display: flex; flex-direction: column; gap: 6px; }
 .aslida-qidir { min-height: 44px; font-size: 16px; }
@@ -2355,9 +2349,140 @@ button.aslida-variant > span:first-child { font-weight: 600; }
 .aslida-yoq-forma { display: flex; gap: 8px; align-items: center; }
 .aslida-yoq-forma[hidden] { display: none; }
 .aslida-yoq-forma > input { flex: 1; min-width: 0; }
-.aslida-tasdiq { margin-top: 8px; }
 button.aslida-berildi { align-self: flex-start; }
 .aslida-ozgart { align-self: flex-start; min-height: 44px; }
 @media (prefers-reduced-motion: reduce) { button.aslida-variant:active { opacity: 1; } }
 /* Audit 1 (02.12): DMED soni o'zgargan yozuv — qayta kiritish kerak. */
 .aslida-bel .aslida-eski { color: var(--warn); }
+/* =====================================================================================================================
+   Aslida berilgan dori — egasi tanlagan maketlar (02.12): «Forma A» (O'raldi / Berildi oynasi) va «Jadval A» (Oson'dan chiqarish:
+   punkt, aptekadagi mijozlar, «Hammasi Oson'dan chiqarildi» oynasi). Kontrast: #8A5300 oqda 6,3:1, #7A4A00 #FFF6E8 da 7:1,
+   #3A5A54 #E6F4F1 da 6,7:1, urg'u #0B7A6B #E6F4F1 da 4,8:1; tugmalar ≥ 44 px; 320 px da qatorlar o'raladi.
+   ===================================================================================================================== */
+/* Oyna sarlavhasi: tepada punkt · bemor (kichik kulrang), ostida savol. */
+.aslida-sar-k { display: block; font-size: 13px; font-weight: 400; letter-spacing: 0; color: var(--muted); overflow-wrap: anywhere; }
+.aslida-sar-t { display: block; }
+.aslida-oyna .aslida-yoriq { color: var(--muted); font-size: 14px; line-height: 1.4; }
+/* Har MNN — oq karta; oldingi tanlovi yo'q — sariq hoshiya. */
+.aslida-oyna .aslida-q { background: var(--card); border: 0; border-radius: 14px; padding: 14px; gap: 10px; min-width: 0; }
+.aslida-oyna .aslida-q.tanlanmagan { box-shadow: inset 0 0 0 2px #E8A33D; }
+.aslida-oyna .aslida-mnn { display: flex; justify-content: space-between; align-items: baseline; gap: 8px; }
+.aslida-mnn > b { flex: 1 1 auto; min-width: 0; font-size: 16px; font-weight: 600; overflow-wrap: anywhere; }
+.aslida-dmed { flex: none; font-size: 13px; color: var(--muted); white-space: nowrap; }
+/* Tanlangan dori — och yashil plashka: belgi, nom (qalin) va «zavod · bizda N quti», o'ngda «Boshqa». */
+.aslida-oyna .aslida-tanlov { display: flex; align-items: center; gap: 10px; padding: 10px 12px; border-radius: 12px; background: #E6F4F1; font-size: 15px; font-weight: 400; }
+.aslida-ok { flex: none; display: flex; align-items: center; justify-content: center; width: 24px; height: 24px; border-radius: 12px;
+  background: var(--accent); color: #FFFFFF; font-size: 14px; font-weight: 700; }
+.aslida-tanlov-m { flex: 1 1 auto; min-width: 0; overflow-wrap: anywhere; }
+.aslida-tanlov-nom { font-size: 15px; font-weight: 600; color: var(--ink); }
+.aslida-tanlov-iz { font-size: 13px; color: #3A5A54; }
+.aslida-tanlov-iz .aslida-yoq { color: var(--warn); }
+button.aslida-boshqa { flex: none; min-height: 44px; padding: 0 12px; border-radius: 10px; background: #FFFFFF; color: var(--accent);
+  box-shadow: inset 0 0 0 1px #B9DCD5; font-size: 14px; font-weight: 600; }
+/* Ogohlantirishlar (doza boshqa, DMED soni o'zgardi) — karta ichida sariq yozuv. */
+.aslida-q .aslida-ogoh { padding: 8px 10px; border-radius: 10px; background: #FFF6E8; color: #7A4A00; font-size: 13px; }
+/* Son: − qiymat + va quti | dona (iOS segment). */
+.aslida-oyna .aslida-son { display: flex; align-items: center; flex-wrap: wrap; gap: 10px; }
+.aslida-stepper { display: flex; align-items: center; border-radius: 12px; background: var(--bg); }
+button.aslida-qadam { width: 44px; min-width: 44px; height: 44px; min-height: 44px; padding: 0; border-radius: 12px; background: transparent;
+  color: var(--accent); font-size: 22px; font-weight: 600; box-shadow: none; }
+.aslida-stepper .aslida-son-i { width: 72px; min-height: 44px; padding: 0 4px; border: 0; border-radius: 8px; background: transparent;
+  font: inherit; font-size: 18px; font-weight: 700; text-align: center; color: var(--ink); }
+.aslida-seg { display: flex; padding: 3px; border-radius: 12px; background: var(--bg); }
+button.aslida-birlik { min-height: 44px; min-width: 56px; padding: 0 14px; border-radius: 9px; background: transparent; color: var(--muted);
+  font-size: 14px; font-weight: 500; box-shadow: none; }
+button.aslida-birlik[aria-pressed="true"] { background: #FFFFFF; color: var(--ink); font-weight: 600; box-shadow: 0 1px 3px rgba(0, 0, 0, .12); }
+/* Qidiruv: «Bu dori birinchi marta — tanlang» + maydon, takliflar — oq tugmalar. */
+.aslida-qlabel { display: flex; flex-direction: column; gap: 6px; font-size: 14px; font-weight: 600; color: var(--muted); }
+.aslida-q.tanlanmagan .aslida-qlabel { color: var(--warn); }
+.aslida-oyna .aslida-qidir { width: 100%; min-height: 44px; padding: 0 12px; border: 1px solid var(--field-line); border-radius: 10px; background: #FFFFFF;
+  font: inherit; font-size: 16px; font-weight: 400; color: var(--ink); }
+.aslida-oyna .aslida-natija { gap: 6px; }
+.aslida-oyna button.aslida-variant { display: block; width: 100%; min-height: 44px; height: auto; padding: 8px 12px; border-radius: 10px;
+  background: #FFFFFF; box-shadow: inset 0 0 0 1px #E5E5EA; color: var(--ink); font-size: 14px; font-weight: 400; line-height: 1.35; text-align: left; overflow-wrap: anywhere; }
+.aslida-v-nom { font-weight: 600; }
+.aslida-v-iz { color: var(--muted); }
+.aslida-doza-iz { font-size: 14px; line-height: 1.35; }
+.aslida-v-iz::before { content: ' · '; }
+/* Pastda yopishgan panel — bitta katta asosiy tugma (oyna pastki chekkasiga yopishadi; .sheet pastki ichki chekinishi qoplanadi). */
+.aslida-pastki { position: sticky; bottom: calc(-20px - env(safe-area-inset-bottom)); z-index: 1; margin: 4px -16px calc(-20px - env(safe-area-inset-bottom));
+  padding: 12px 16px calc(12px + env(safe-area-inset-bottom)); background: var(--card); border-top: .5px solid var(--sep); }
+button.aslida-tasdiq { width: 100%; min-height: 52px; border-radius: 14px; font-size: 17px; font-weight: 700; }
+/* Jadval A: kiritilmaganlar banneri, har MNN — oq karta, ostida dorilar 3 px chiziq bilan (urg'u — kiritilgan, sariq — kiritilmagan). */
+.oj { display: flex; flex-direction: column; gap: 10px; min-width: 0; }
+.oj-banner { padding: 10px 12px; border-radius: 12px; background: #FFF6E8; color: #7A4A00; font-size: 14px; font-weight: 500; }
+.oj-karta { display: flex; flex-direction: column; gap: 8px; padding: 12px 14px; border-radius: 14px; background: var(--card); min-width: 0; }
+.oj-bosh { display: flex; justify-content: space-between; align-items: baseline; gap: 8px; }
+.oj-bosh > b { min-width: 0; font-size: 15px; font-weight: 700; overflow-wrap: anywhere; }
+.oj-dmed { flex: none; font-size: 13px; color: var(--muted); white-space: nowrap; }
+.oj-q { display: flex; justify-content: space-between; align-items: baseline; gap: 8px; padding-left: 10px; border-left: 3px solid var(--accent); }
+.oj-nom { min-width: 0; font-size: 14px; overflow-wrap: anywhere; }
+.oj-son { flex: none; font-size: 15px; font-weight: 700; white-space: nowrap; }
+.oj-q.kiritilmagan { border-left-color: #E8A33D; color: var(--warn); }
+.oj-q.kiritilmagan .oj-son { font-size: 14px; font-weight: 400; }
+/* Tugmalar yonma-yon: asosiy kengroq; tor ekranda (320 px) ikkinchisi pastga o'tib, to'liq kenglikda. */
+.oj-amallar { display: flex; flex-wrap: wrap; gap: 10px; }
+.oj-amallar > button { min-height: 52px; padding: 6px 16px; border-radius: 14px; }
+button.oj-asosiy { flex: 999 1 200px; font-size: 16px; font-weight: 700; }
+button.oj-ikkinchi { flex: 1 0 auto; background: #E6F4F1; color: var(--accent); font-size: 15px; font-weight: 600; }
+/* Audit (02.12): taklif (oldingi bemordagi tanlov) saqlanganidan farqli — oq plashka, yashil hoshiya, bo'sh doira va «oldingi
+   bemordagidek»; saqlangan — to'liq yashil ✓. «−» chegarada aria-disabled. Yopishgan panel fokusdagi maydonni yopmasin. 320 px da son va
+   quti|dona bir qatorda («1234,5» sig'adi). */
+.aslida-oyna .aslida-tanlov.taklif { background: #FFFFFF; box-shadow: inset 0 0 0 1.5px #B9DCD5; }
+.aslida-tanlov.taklif .aslida-ok { background: transparent; color: var(--accent); box-shadow: inset 0 0 0 2px var(--accent); }
+.aslida-taklif-iz { font-size: 12px; color: var(--muted); }
+button.aslida-qadam[aria-disabled="true"] { opacity: .4; cursor: default; }
+button.aslida-qadam[aria-disabled="true"]:active { transform: none; }
+.sheet.aslida-oyna { scroll-padding-bottom: 96px; }
+@media screen and (max-width: 340px) {
+  .aslida-oyna .aslida-q { padding: 14px 12px; }
+  .aslida-oyna .aslida-son { gap: 6px; }
+  .aslida-stepper .aslida-son-i { width: 64px; padding: 0 2px; font-size: 17px; }
+  button.aslida-birlik { min-width: 48px; padding: 0 8px; }
+}
+
+/* 02.12: Aptekadagi mijozlar — tepada 2 bo'lim (Bemorlar | Umumiy ro'yxat), kun bo'yicha tartibli kartalar. */
+.mijoz-bolim .pills { display: grid; grid-template-columns: 1fr 1fr; }
+.mijoz-bolim .pill { min-height: 44px; font-size: 15px; font-weight: 600; }
+.mb-kun { display: flex; align-items: baseline; justify-content: space-between; gap: 8px; margin: 8px 2px 0; }
+.mb-kun h3 { margin: 0; font-size: 17px; font-weight: 700; }
+.mb-royxat { display: flex; flex-direction: column; gap: 10px; }
+.mb-karta { display: flex; flex-direction: column; gap: 8px; padding: 12px 14px; border-radius: 14px; background: var(--card); min-width: 0; }
+.mb-karta.tayyor { background: #F4F7F5; }
+.mb-bosh { display: flex; align-items: baseline; justify-content: space-between; gap: 8px; min-width: 0; }
+.mb-ism { font-size: 16px; font-weight: 700; overflow-wrap: anywhere; }
+.mb-vaqt { flex: none; font-size: 14px; color: var(--muted); font-variant-numeric: tabular-nums; }
+.mb-holat { align-self: flex-start; padding: 3px 10px; border-radius: 999px; font-size: 13px; font-weight: 600; background: var(--fill); color: #3A3A3C; }
+.mb-holat.ok { background: #E6F4F1; color: #075C51; }
+.mb-holat.warn { background: #FFF6E8; color: #7A4A00; }
+.mb-holat.info { background: #EAF1FB; color: #1F4E8C; }
+.mb-dorilar { display: flex; flex-direction: column; gap: 6px; }
+.mb-dori { display: flex; flex-direction: column; gap: 2px; padding-left: 10px; border-left: 3px solid var(--sep); min-width: 0; }
+.mb-mnn { display: flex; justify-content: space-between; align-items: baseline; gap: 8px; font-size: 15px; }
+.mb-mnn > span:first-child { min-width: 0; overflow-wrap: anywhere; }
+.mb-son { flex: none; font-weight: 600; font-variant-numeric: tabular-nums; }
+.mb-asl { display: block; padding-left: 0; }
+.mb-boshqa { font-size: 14px; color: var(--muted); }
+.mb-amallar { display: flex; flex-wrap: wrap; align-items: center; gap: 4px 12px; }
+.mb-amallar > .p { flex: 1 1 100%; min-height: 48px; }
+.mb-amallar > .link, .mb-amallar > .kochir-tugma { min-height: 44px; }
+
+/* 02.12: direktor — MNN uchun ruxsat etilgan dorilar; o'rash oynasida — faqat shu dorilar tugma bo'lib. */
+.rx-tanlov { display: flex; flex-direction: column; gap: 8px; }
+button.rx-variant { display: flex; width: 100%; height: auto; align-items: center; justify-content: space-between; gap: 10px; min-height: 56px; padding: 10px 12px;
+  border: 1px solid var(--field-line); border-radius: 12px; background: #FFFFFF; font: inherit; text-align: left; color: var(--ink); }
+.rx-variant .rx-nom { font-weight: 600; overflow-wrap: anywhere; }
+.rx-variant .rx-iz { display: block; font-size: 13px; color: var(--muted); }
+.rx-karta { display: flex; flex-direction: column; gap: 6px; padding: 12px 14px; border-radius: 14px; background: var(--card); }
+.rx-karta .rx-bosh { display: flex; justify-content: space-between; align-items: baseline; gap: 8px; }
+.rx-dori { display: flex; align-items: center; justify-content: space-between; gap: 8px; padding-left: 10px; border-left: 3px solid var(--accent); min-height: 44px; }
+.rx-dori .rx-ol { flex: none; min-width: 44px; min-height: 44px; border: 0; background: transparent; color: #B3261E; font-size: 20px; }
+.rx-bosh-sozla { align-self: flex-start; }
+/* Tepadagi 2 bo'lim — asosiy tanlov: tanlangani urg'u rangida (pastdagi «Hammasi | Chiqarilmagan» filtridan ajralib tursin). */
+.mijoz-bolim .pills { background: var(--card); box-shadow: inset 0 0 0 1px var(--sep); }
+.mijoz-bolim .pill[aria-pressed="true"] { background: var(--accent); color: #FFFFFF; box-shadow: none; }
+.rx-karta .rx-bosh > b { min-width: 0; overflow-wrap: anywhere; }
+.rx-karta .rx-bosh > .muted { flex: none; white-space: nowrap; }
+.rx-oyna button.aslida-variant { width: 100%; }
+.rx-oyna .aslida-v-iz { display: block; }
+.rx-oyna .aslida-v-iz::before { content: none; }

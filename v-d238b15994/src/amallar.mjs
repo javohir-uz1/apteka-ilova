@@ -725,6 +725,12 @@ export function aslidaYoz(s, id, qatorlar, oraldi, kim) {
     const g = q.g ? String(q.g) : null;
     const nom = String(q.nom || '').replace(/\s+/g, ' ').trim();
     if (!g && q.yoq !== true) throw new Error(mnnNom + ': qaysi dori berilganini tanlang');
+    // 02.12: direktor belgilagan ro'yxat bo'lsa — undan tashqari dorini faqat direktor yozadi (SQL aslida_ruxsat_trigger).
+    const rx = ((r.tanlov || []).find((x) => x.mnn === mnn) || {}).ruxsat;
+    if (Array.isArray(rx) && rx.length && !rx.some((x) => x.g === g) && !sinovDirektor(s, kim)
+      && !((b.aslida || []).some((a) => a.mnn === mnn && (a.g || null) === g && a.nom === nom))) {
+      throw new Error(mnnNom + ': faqat direktor belgilagan dorilardan tanlang — ro\'yxatni yangilang');
+    }
     if (nom.length < 2 || nom.length > 300) throw new Error(mnnNom + ': berilgan dori nomini yozing');
     const z = { mnn, mnnNom, nom, soni, birlik: q.birlik };
     if (Number.isFinite(Number(q.dmed)) && q.dmed != null) z.dmed = Number(q.dmed);
@@ -738,9 +744,12 @@ export function aslidaYoz(s, id, qatorlar, oraldi, kim) {
   ozgargan.forEach((q) => {
     eski.set(q.mnn, { ...q, ...(kim ? { kim } : {}), vaqt: t });
     if (!q.g) return;   // audit 1: «Oson'da yo'q» nomi — faqat shu bemorda
+    // 02.12: element MNN'ning ruxsat ro'yxatini ham saqlaydi — tanlov yangilansa ro'yxat qoladi.
+    const bor = (r.tanlov || []).find((x) => x.mnn === q.mnn) || {};
     r.tanlov = (r.tanlov || []).filter((x) => x.mnn !== q.mnn);
     const { mnn, g, nom, ishlab, dona } = q;
-    r.tanlov.push(JSON.parse(JSON.stringify({ mnn, g, nom, ishlab, dona })));
+    r.tanlov.push(JSON.parse(JSON.stringify({ mnn, g, nom, ishlab, dona, mnnNom: bor.mnnNom, ruxsat: bor.ruxsat })));
+    r.tanlov.sort((a, c) => (a.mnn < c.mnn ? -1 : a.mnn > c.mnn ? 1 : 0));
   });
   if (eski.size) b.aslida = [...eski.values()].sort((a, c) => (a.mnn < c.mnn ? -1 : a.mnn > c.mnn ? 1 : 0));
   if (oraldi && !b.oraldi) { b.oraldi = t; if (kim) b.oraldiKim = kim; }
@@ -748,6 +757,24 @@ export function aslidaYoz(s, id, qatorlar, oraldi, kim) {
 }
 export const aslidaQidir = () => [];
 export const aslidaTakliflar = (s) => JSON.parse(JSON.stringify(rs(s).tanlov || []));
+// 02.12 (SQL aslida_ruxsat_yoz): direktor — MNN uchun ruxsat etilgan dorilar; ro'yxat butunlay almashadi, bo'sh — o'chadi.
+// Sinov rejimida Oson yo'q — nom, zavod, dona ilova yuborganidan. Natija — yangi tanlovlar (aslidaTakliflar kabi).
+export function aslidaRuxsat(s, mnn, mnnNom, dorilar, rol) {
+  if (rol !== 'direktor') throw new Error('Faqat direktor');
+  const k = String(mnn || '').trim(), nomi = String(mnnNom || k).trim().slice(0, 200);
+  if (!k || k.length > 200) throw new Error('Modda nomi noto\'g\'ri');
+  if (!Array.isArray(dorilar) || dorilar.length > 10) throw new Error('Bitta modda uchun 10 tagacha dori');
+  const r = rs(s), kor = new Set();
+  const rx = dorilar.filter((d) => d && d.g && !kor.has(String(d.g)) && kor.add(String(d.g)))
+    .map((d) => JSON.parse(JSON.stringify({ g: String(d.g), nom: String(d.nom || '').slice(0, 300), ishlab: d.ishlab || undefined, dona: Number(d.dona) >= 1 ? Number(d.dona) : undefined, soni: Number(d.soni) || 0 })));
+  const bor = (r.tanlov || []).find((x) => x.mnn === k);
+  r.tanlov = (r.tanlov || []).filter((x) => x.mnn !== k);
+  const yangi = { ...(bor || { mnn: k }) };
+  if (rx.length) { yangi.ruxsat = rx; yangi.mnnNom = nomi; } else { delete yangi.ruxsat; delete yangi.mnnNom; }
+  if (yangi.g || yangi.ruxsat) r.tanlov.push(yangi);
+  r.tanlov.sort((a, c) => (a.mnn < c.mnn ? -1 : a.mnn > c.mnn ? 1 : 0));
+  return aslidaTakliflar(s);
+}
 // Dori nomi ilovadagidek (retsept.mjs doriNomi): xpn, bo'lmasa «Modda nomi yo'q»; berilmagan dori kirmaydi.
 const bemorModdasi = (b, nom) => (Array.isArray(b.dorilar) ? b.dorilar : []).some((d) => d && typeof d === 'object' && d.berilmadi !== true
   && (d.xpn && String(d.xpn).trim().length > 1 ? String(d.xpn).trim() : 'Modda nomi yo\'q').toLowerCase() === String(nom).toLowerCase());
