@@ -36,6 +36,9 @@ export const ISHLAR = {
     (id, qatorlar, oraldi) => ['aslida_yoz', [id, JSON.stringify(qatorlar || []), !!oraldi]]],
   aslidaQidir: [() => A.aslidaQidir(), (s) => ['aslida_qidir', [m(s)]]],
   aslidaTakliflar: [(S) => A.aslidaTakliflar(S), () => ['aslida_takliflar', []]],
+  // 02.12: direktor — MNN uchun ruxsat etilgan dorilar (ro'yxatni almashtiradi; bo'sh — o'chadi). Javob — yangi tanlovlar.
+  aslidaRuxsat: [(S, men, mnn, mnnNom, dorilar) => A.aslidaRuxsat(S, mnn, mnnNom, dorilar, men.rol),
+    (mnn, mnnNom, dorilar) => ['aslida_ruxsat_yoz', [m(mnn), m(mnnNom), JSON.stringify((dorilar || []).map((d) => String(d.g)).slice(0, 10))]]],
   bemorOson: [(S, men, id, o) => A.bemorOson(S, id, o, men.ism), (id, o) => ['bemor_oson', [id, !!o]]],
   osonToplam: [(S, men, p, kun, o, n) => A.osonToplam(S, p, kun, o, n, men.ism), (p, kun, o, n) => ['oson_toplam', [p, m(kun), !!o, n]]],
   osonMijozlar: [(S, men, idlar) => A.osonMijozlar(S, idlar, men.ism), (idlar) => ['oson_mijozlar', [JSON.stringify(idlar)]]],
@@ -222,6 +225,9 @@ export const ISHLAR = {
   // 07.11 tun: o'lcham — '58x40' | '40x30' | '30x20' | 'a4' (nazorat.mjs yorliqOlcham; bo'sh — a4).
   narxYorliq: [() => A.osonYoq(), (b, olcham) => ['narx_yorliq', [m(b), m(olcham)]]],
   kassaOson: [() => A.osonYoq(), (n) => ['kassa_oson', [Math.trunc(Number(n) || 7)]]],
+  // 02.12: Filiallar balansi (faqat serverda): davr kunlari; ro'yxat — filial bo'yicha.
+  filialBalans: [() => A.osonYoq(), (dan, gacha) => ['filial_balans', [m(dan), m(gacha)]]],
+  filialBalansHujjatlar: [() => A.osonYoq(), (fil, dan, gacha) => ['filial_balans_hujjatlar', [m(fil), m(dan), m(gacha)]]],
   partiyaNazorat: [() => A.osonYoq(), () => ['partiya_nazorat', []]],
   partiyaNarx: [() => A.osonYoq(), (id, narx) => ['partiya_narx', [m(id), p(narx)]]],
   partiyaNarxOson: [() => A.osonYoq(), () => ['partiya_narx_oson', []]],

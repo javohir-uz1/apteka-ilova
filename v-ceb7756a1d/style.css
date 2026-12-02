@@ -2402,6 +2402,7 @@ button.aslida-birlik[aria-pressed="true"] { background: #FFFFFF; color: var(--in
   background: #FFFFFF; box-shadow: inset 0 0 0 1px #E5E5EA; color: var(--ink); font-size: 14px; font-weight: 400; line-height: 1.35; text-align: left; overflow-wrap: anywhere; }
 .aslida-v-nom { font-weight: 600; }
 .aslida-v-iz { color: var(--muted); }
+.aslida-doza-iz { font-size: 14px; line-height: 1.35; }
 .aslida-v-iz::before { content: ' · '; }
 /* Pastda yopishgan panel — bitta katta asosiy tugma (oyna pastki chekkasiga yopishadi; .sheet pastki ichki chekinishi qoplanadi). */
 .aslida-pastki { position: sticky; bottom: calc(-20px - env(safe-area-inset-bottom)); z-index: 1; margin: 4px -16px calc(-20px - env(safe-area-inset-bottom));
@@ -2439,3 +2440,84 @@ button.aslida-qadam[aria-disabled="true"]:active { transform: none; }
   .aslida-stepper .aslida-son-i { width: 64px; padding: 0 2px; font-size: 17px; }
   button.aslida-birlik { min-width: 48px; padding: 0 8px; }
 }
+
+/* 02.12: Aptekadagi mijozlar — tepada 2 bo'lim (Bemorlar | Umumiy ro'yxat), kun bo'yicha tartibli kartalar. */
+.mijoz-bolim .pills { display: grid; grid-template-columns: 1fr 1fr; }
+.mijoz-bolim .pill { min-height: 44px; font-size: 15px; font-weight: 600; }
+.mb-kun { display: flex; align-items: baseline; justify-content: space-between; gap: 8px; margin: 8px 2px 0; }
+.mb-kun h3 { margin: 0; font-size: 17px; font-weight: 700; }
+.mb-royxat { display: flex; flex-direction: column; gap: 10px; }
+.mb-karta { display: flex; flex-direction: column; gap: 8px; padding: 12px 14px; border-radius: 14px; background: var(--card); min-width: 0; }
+.mb-karta.tayyor { background: #F4F7F5; }
+.mb-bosh { display: flex; align-items: baseline; justify-content: space-between; gap: 8px; min-width: 0; }
+.mb-ism { font-size: 16px; font-weight: 700; overflow-wrap: anywhere; }
+.mb-vaqt { flex: none; font-size: 14px; color: var(--muted); font-variant-numeric: tabular-nums; }
+.mb-holat { align-self: flex-start; padding: 3px 10px; border-radius: 999px; font-size: 13px; font-weight: 600; background: var(--fill); color: #3A3A3C; }
+.mb-holat.ok { background: #E6F4F1; color: #075C51; }
+.mb-holat.warn { background: #FFF6E8; color: #7A4A00; }
+.mb-holat.info { background: #EAF1FB; color: #1F4E8C; }
+.mb-dorilar { display: flex; flex-direction: column; gap: 6px; }
+.mb-dori { display: flex; flex-direction: column; gap: 2px; padding-left: 10px; border-left: 3px solid var(--sep); min-width: 0; }
+.mb-mnn { display: flex; justify-content: space-between; align-items: baseline; gap: 8px; font-size: 15px; }
+.mb-mnn > span:first-child { min-width: 0; overflow-wrap: anywhere; }
+.mb-son { flex: none; font-weight: 600; font-variant-numeric: tabular-nums; }
+.mb-asl { display: block; padding-left: 0; }
+.mb-boshqa { font-size: 14px; color: var(--muted); }
+.mb-amallar { display: flex; flex-wrap: wrap; align-items: center; gap: 4px 12px; }
+.mb-amallar > .p { flex: 1 1 100%; min-height: 48px; }
+.mb-amallar > .link, .mb-amallar > .kochir-tugma { min-height: 44px; }
+
+/* 02.12: direktor — MNN uchun ruxsat etilgan dorilar; o'rash oynasida — faqat shu dorilar tugma bo'lib. */
+.rx-tanlov { display: flex; flex-direction: column; gap: 8px; }
+button.rx-variant { display: flex; width: 100%; height: auto; align-items: center; justify-content: space-between; gap: 10px; min-height: 56px; padding: 10px 12px;
+  border: 1px solid var(--field-line); border-radius: 12px; background: #FFFFFF; font: inherit; text-align: left; color: var(--ink); }
+.rx-variant .rx-nom { font-weight: 600; overflow-wrap: anywhere; }
+.rx-variant .rx-iz { display: block; font-size: 13px; color: var(--muted); }
+.rx-karta { display: flex; flex-direction: column; gap: 6px; padding: 12px 14px; border-radius: 14px; background: var(--card); }
+.rx-karta .rx-bosh { display: flex; justify-content: space-between; align-items: baseline; gap: 8px; }
+.rx-dori { display: flex; align-items: center; justify-content: space-between; gap: 8px; padding-left: 10px; border-left: 3px solid var(--accent); min-height: 44px; }
+.rx-dori .rx-ol { flex: none; min-width: 44px; min-height: 44px; border: 0; background: transparent; color: #B3261E; font-size: 20px; }
+.rx-bosh-sozla { align-self: flex-start; }
+/* Tepadagi 2 bo'lim — asosiy tanlov: tanlangani urg'u rangida (pastdagi «Hammasi | Chiqarilmagan» filtridan ajralib tursin). */
+.mijoz-bolim .pills { background: var(--card); box-shadow: inset 0 0 0 1px var(--sep); }
+.mijoz-bolim .pill[aria-pressed="true"] { background: var(--accent); color: #FFFFFF; box-shadow: none; }
+.rx-karta .rx-bosh > b { min-width: 0; overflow-wrap: anywhere; }
+.rx-karta .rx-bosh > .muted { flex: none; white-space: nowrap; }
+.rx-oyna button.aslida-variant { width: 100%; }
+.rx-oyna .aslida-v-iz { display: block; }
+.rx-oyna .aslida-v-iz::before { content: none; }
+/* 02.12: Daftar — ko'rilayotgan kunga savdo kiritish (kirim kartasi ostida). */
+.dk-savdo { display: flex; margin-top: 6px; }
+.dk-savdo > button { flex: 1; min-height: 44px; }
+.dk-yoq { font-size: 14px; }
+
+/* 02.12: Filiallar balansi — har filial kartasi: dori → sotuv → pul farqi → qoldiq / dori farqi. */
+.fb-davr { display: flex; align-items: center; justify-content: space-between; gap: 8px; }
+.fb-karta { display: flex; flex-direction: column; gap: 10px; padding: 14px; border-radius: 14px; background: var(--card); }
+.fb-bosh { display: flex; align-items: center; justify-content: space-between; gap: 8px; }
+.fb-bosh h3 { margin: 0; font-size: 18px; }
+.fb-holat { flex: none; padding: 3px 10px; border-radius: 999px; font-size: 13px; font-weight: 700; background: var(--fill); color: #3A3A3C; }
+.fb-holat.kam { background: #FDECEA; color: #8E1B12; }
+.fb-holat.ogoh { background: #FFF6E8; color: #7A4A00; }
+.fb-holat.mos { background: #E6F4F1; color: #075C51; }
+.fb-guruh { display: flex; flex-direction: column; gap: 6px; padding-top: 8px; border-top: 1px solid var(--sep); }
+.fb-q { display: flex; flex-direction: column; gap: 2px; }
+.fb-q-b { display: flex; justify-content: space-between; align-items: baseline; gap: 8px; }
+.fb-q-b > b { flex: none; font-variant-numeric: tabular-nums; }
+.fb-q-iz, .fb-iz { font-size: 13px; color: var(--muted); }
+button.fb-ochar { width: 100%; height: auto; min-height: 44px; padding: 6px 0; border: 0; background: transparent; color: var(--ink); font: inherit; text-align: left; }
+button.fb-ochar .fb-q-b > b { color: var(--accent); }
+.fb-farq { display: flex; justify-content: space-between; align-items: baseline; gap: 8px; padding: 10px 12px; border-radius: 12px; background: var(--fill); }
+.fb-farq > b { text-align: right; }
+.fb-farq.kam { background: #FDECEA; color: #8E1B12; }
+.fb-farq.ogoh { background: #FFF6E8; color: #7A4A00; }
+.fb-farq.mos { background: #E6F4F1; color: #075C51; }
+.fb-hujjatlar { display: flex; flex-direction: column; gap: 8px; }
+.fb-hujjat { border-radius: 12px; background: var(--card); padding: 0 12px; }
+.fb-hujjat > summary { display: flex; justify-content: space-between; align-items: center; gap: 8px; min-height: 48px; cursor: pointer; }
+.fb-hujjat.ketdi > summary { color: #7A4A00; }
+.fb-h-ich { display: flex; flex-direction: column; gap: 4px; padding-bottom: 10px; }
+.fb-h-q { display: flex; justify-content: space-between; gap: 8px; font-size: 14px; }
+.fb-h-q > span:first-child { min-width: 0; overflow-wrap: anywhere; }
+.fb-h-son { flex: none; color: var(--muted); font-variant-numeric: tabular-nums; }
+.fb-h-jami { padding-top: 4px; border-top: 1px solid var(--sep); font-weight: 600; }

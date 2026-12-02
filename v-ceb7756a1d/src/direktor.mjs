@@ -26,6 +26,7 @@ import { filialMijozOyna } from './filial-mijoz.mjs';
 import { inventarOrqaga, inventarView } from './inventar.mjs';
 import { chiqarishView } from './chiqarish.mjs';
 import { kassaView, narxFarqSoni, narxView } from './nazorat.mjs';
+import { balansView } from './balans.mjs';
 import { kassaKun, kassaKunJami, kassaKunXato, kassaNazoratView, kassaYangila, naqdFarqSoz, otkazmaKarta } from './kassa.mjs';
 import { kirimQongiroq } from './kirim.mjs';
 import { keldiKarta, keldiOyna } from './keldi.mjs';
@@ -40,7 +41,7 @@ import { raqobatView } from './raqobat.mjs';
 // Sahifalar nomi (sarlavha va global qidiruv — 07.11 tun, `globalQidir`).
 export const SAHIFA_NOM = { bosh: 'Direktor paneli', daftar: 'Kunlik daftar', smena: 'Savdo', tamin: 'Ta\'minotchilar', more: 'Bo\'limlar',
   qarz: 'Mijozlar qarzi', oylik: 'Oyliklar', stat: 'Statistika', oqim: 'Kirim va chiqim', xulosa: 'Kechki xulosa', sozlama: 'Sozlamalar', xabar: 'Bot xabarlari',
-  uy: 'Uy puli', defektura: 'Defektura', prays: 'Prays-list', shtrix: 'Shtrix-kodlar', retsept: 'Retseptlar', punktlar: 'Punktlar', oyin: 'Bilimdon o\'yini', davomat: 'Davomat', firmalar: 'Firma prayslari', qoldiq: 'Oson qoldig\'i', pul: 'Pul nazorati', buyurtma: 'Aqlli buyurtma', kochirish: 'Ko\'chirish', inventar: 'Inventar', narx: 'Narx farqi', kassa: 'Kassa ↔ Oson', kassaNazorat: 'Kassa nazorati',
+  uy: 'Uy puli', defektura: 'Defektura', prays: 'Prays-list', shtrix: 'Shtrix-kodlar', retsept: 'Retseptlar', punktlar: 'Punktlar', oyin: 'Bilimdon o\'yini', davomat: 'Davomat', firmalar: 'Firma prayslari', qoldiq: 'Oson qoldig\'i', pul: 'Pul nazorati', buyurtma: 'Aqlli buyurtma', kochirish: 'Ko\'chirish', inventar: 'Inventar', narx: 'Narx farqi', kassa: 'Kassa ↔ Oson', kassaNazorat: 'Kassa nazorati', balans: 'Filiallar balansi',
   hamyon: 'Hamyonlar', funksiyalar: 'Funksiyalar', chiqarish: 'Hisobdan chiqarilganlar', audit: 'O\'zgarishlar tarixi', xodimlar: 'Xodimlar ro\'yxati', taTahlil: 'Ta\'minotchilar tahlili',
   reimb: 'Reimbursatsiya puli', raqobat: 'Raqobatchilar narxi' };
 
@@ -316,6 +317,17 @@ export function renderDirektor(root, ctx) {
     const otkJami = D.kirim.filter((q) => q.tasdiq).reduce((a, q) => a + (OTK.get(q.id) || 0), 0);
     D.boshqaKirim.forEach((q) => kirimK.append(dq(q.nom, H.som(q.summa), 'savdodan tashqari')));
     if (!D.kirim.length && !D.boshqaKirim.length) kirimK.append(h('div', { class: 'muted' }, 'Bu kunda savdo yozilmagan'));
+    // 02.12 (egasi: «daftarda orqaga qaytsam savdo kiritish joyi yo'q — «boshqa kun» deb kiritishim kerak bo'lyapti»): ko'rilayotgan
+    // kunga savdo — shu kun tanlangan holda; savdosi yozilmagan filiallar alohida tugma (filial ham tanlangan).
+    if (kun > eng) {
+      const yozilgan = new Set(D.kirim.map((q) => q.filialId));
+      const yoq = (S.filiallar || []).filter((f) => !yozilgan.has(f.id));
+      const kunMatn = kun === bugun ? 'bugun' : kun.slice(8, 10) + '.' + kun.slice(5, 7);
+      if (yoq.length && D.kirim.length) kirimK.append(h('div', { class: 'muted dk-yoq' }, 'Savdo yozilmagan: ' + yoq.map((f) => f.nom).join(', ')));
+      kirimK.append(h('div', { class: 'dk-savdo' },
+        h('button', { type: 'button', class: D.kirim.length ? 's' : 'p s', onclick: () => savdoSheet(ctx, { kun, filialId: yoq.length === 1 ? yoq[0].id : undefined }) },
+          '+ Savdo kiritish — ' + kunMatn)));
+    }
     if (kun <= eng) m.append(h('div', { class: 'muted' }, 'Ilova so\'nggi ' + H.ILOVA_KUNLAR + ' kunni ko\'rsatadi — undan oldingi kunlar ilovada yo\'q (seyf qoldig\'ida hisobga olingan).'));
     const chiqimK = h('div', { class: 'card daftar-k chiqim' }, h('h3', { class: 'dk-chiqim' }, '▼ Chiqim'));
     // Audit 10.11 (A4 №4): ta'minotchi nomi kirillga o'tmaydi (data-asl).
@@ -732,6 +744,7 @@ export function renderDirektor(root, ctx) {
   if (tab === 'qoldiq' && sub === 'narx') narxView(m, { ...ctx.retseptCtx(), rerender: ctx.rerender }, fil);
   if (tab === 'qoldiq' && sub === 'kassa') kassaView(m, { ...ctx.retseptCtx(), rerender: ctx.rerender });
   if (tab === 'qoldiq' && sub === 'kassaNazorat') kassaNazoratView(m, { ...ctx.retseptCtx(), rerender: ctx.rerender });
+  if (tab === 'qoldiq' && sub === 'balans') balansView(m, { ...ctx.retseptCtx(), rerender: ctx.rerender });
   if (tab === 'qoldiq' && sub === 'raqobat') raqobatView(m, { ...ctx.retseptCtx(), rerender: ctx.rerender });   // 02.12: raqobatchilar narxi
   // 07.11 tun: hisobdan chiqarilganlar va firmaga qaytarilganlar (20261107260000_hisobdan_chiqarish).
   if (tab === 'qoldiq' && sub === 'chiqarish') chiqarishView(m, { ...ctx.retseptCtx(), rerender: ctx.rerender }, fil);
@@ -981,6 +994,7 @@ const KATALOG = [
   ['pul', ['qoldiq', 'pul'], 'nazorat', 'Pul · hisobot', 'muzlagan kam foyda muddat', true],
   ['kassa', ['qoldiq', 'kassa'], 'kassa', 'Pul · hisobot', 'oson sotuv solishtirish', true],
   ['kassaNazorat', ['qoldiq', 'kassaNazorat'], 'kassa', 'Pul · hisobot', 'kassa farq kamomad naqd otkazma o\'tkazma payme click qoldiq', true],
+  ['balans', ['qoldiq', 'balans'], 'nazorat', 'Pul · hisobot', 'filial balans kochirish ko\'chirish dori pul topshirdi', true],
   ['defektura', ['more', 'defektura'], 'defektura', 'Ombor', 'kam qolgan buyurtma kerak'],
   ['qoldiq', ['qoldiq'], 'ombor', 'Ombor', 'tugadi kam qoldi tugayapti', true],
   ['buyurtma', ['qoldiq', 'buyurtma'], 'aqlli', 'Ombor', 'nima olish kerak', true],
@@ -1159,6 +1173,7 @@ function pulBolim(m, ctx, go, bugun) {
       ctx.server ? { ikon: 'nazorat', rang: 'binafsha', l: 'Pul nazorati', izoh: 'Muddat, muzlagan pul, kam foyda', onclick: () => go('qoldiq', 'pul') } : null,
       ctx.server ? { ikon: 'kassa', rang: 'binafsha', l: 'Kassa nazorati', izoh: 'Naqd farqi, o\'tkazmalar, xodim qoldig\'i', onclick: () => go('qoldiq', 'kassaNazorat') } : null,
       ctx.server ? { ikon: 'kassa', rang: 'binafsha', l: 'Kassa ↔ Oson', izoh: 'Kiritilgan savdo va Oson sotuvi', onclick: () => go('qoldiq', 'kassa') } : null,
+      ctx.server ? { ikon: 'nazorat', rang: 'sariq', l: 'Filiallar balansi', izoh: 'Olgan dori, sotgani va topshirgan puli', onclick: () => go('qoldiq', 'balans') } : null,
       ctx.server ? { ikon: 'pul', rang: 'yashil', l: 'Reimbursatsiya puli', izoh: 'DMED faylidan: dorilar, summa, narxlar, Excel', onclick: () => go('more', 'reimb') } : null] }]));
 }
 
