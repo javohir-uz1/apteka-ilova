@@ -92,6 +92,7 @@ export const ISHLAR = {
   savdoTasdiq: [(S, men, sm) => A.savdoTasdiq(S, sm), (sm) => ['savdo_tasdiq', [sm]]],
   savdoKiritish: [(S, men, f) => A.savdoKiritish(S, f, men.id),
     (f) => ['savdo_kiritish', [m(f.filialId), m(f.smena), m(f.xodimId), m(f.kun), p(f.naqd), p(f.karta), m(f.hamyon)]]],
+  savdoSmena: [(S, men, sm, nom, xodimId) => A.savdoSmenaOzgartir(S, sm, nom, xodimId, men.id), (sm, nom, xodimId) => ['savdo_smena_ozgartir', [sm, m(nom), m(xodimId)]]],
   savdoBekor: [(S, men, sm, sabab) => A.savdoBekor(S, sm, sabab, men.id), (sm, sabab) => ['savdo_bekor', [sm, sabab || '']]],
   defekturaYoz: [(S, men, nom, izoh) => A.defekturaYoz(S, men.id, nom, izoh), (nom, izoh) => ['defektura_yoz', [m(nom), izoh || '']]],
   defekturaHolat: [(S, men, nom, holat) => A.defekturaHolat(S, nom, holat, men.id), (nom, holat) => ['defektura_holat', [m(nom), m(holat)]]],
@@ -225,6 +226,10 @@ export const ISHLAR = {
   // 07.11 tun: o'lcham — '58x40' | '40x30' | '30x20' | 'a4' (nazorat.mjs yorliqOlcham; bo'sh — a4).
   narxYorliq: [() => A.osonYoq(), (b, olcham) => ['narx_yorliq', [m(b), m(olcham)]]],
   kassaOson: [() => A.osonYoq(), (n) => ['kassa_oson', [Math.trunc(Number(n) || 7)]]],
+  // 02.12: Filiallar balansi (faqat serverda): davr kunlari; ro'yxat — filial bo'yicha.
+  filialBalans: [() => A.osonYoq(), (dan, gacha) => ['filial_balans', [m(dan), m(gacha)]]],
+  chiqarishOson: [() => A.osonYoq(), (dan, gacha) => ['chiqarish_oson', [m(dan), m(gacha)]]],
+  filialBalansHujjatlar: [() => A.osonYoq(), (fil, dan, gacha) => ['filial_balans_hujjatlar', [m(fil), m(dan), m(gacha)]]],
   partiyaNazorat: [() => A.osonYoq(), () => ['partiya_nazorat', []]],
   partiyaNarx: [() => A.osonYoq(), (id, narx) => ['partiya_narx', [m(id), p(narx)]]],
   partiyaNarxOson: [() => A.osonYoq(), () => ['partiya_narx_oson', []]],

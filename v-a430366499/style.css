@@ -2486,3 +2486,59 @@ button.rx-variant { display: flex; width: 100%; height: auto; align-items: cente
 .rx-oyna button.aslida-variant { width: 100%; }
 .rx-oyna .aslida-v-iz { display: block; }
 .rx-oyna .aslida-v-iz::before { content: none; }
+/* 02.12: Daftar — ko'rilayotgan kunga savdo kiritish (kirim kartasi ostida). */
+.dk-savdo { display: flex; margin-top: 6px; }
+.dk-savdo > button { flex: 1; min-height: 44px; }
+.dk-yoq { font-size: 14px; }
+
+/* 02.12 kech: Filiallar balansi — «A — hisob-kitob»: ustun bo'lib qatorlar, pastda bitta katta natija. */
+.fb-karta { display: flex; flex-direction: column; gap: 0; padding: 14px 16px; border-radius: 14px; background: var(--card); }
+.fb-nom { margin: 0 0 4px; font-size: 18px; }
+.fb-s { display: flex; justify-content: space-between; align-items: center; gap: 12px; min-height: 40px; font-size: 16px; }
+.fb-s > b { flex: none; font-size: 17px; font-variant-numeric: tabular-nums; }
+.fb-s.fb-jami { border-top: 1px solid var(--sep); font-weight: 600; }
+.fb-s.fb-bolak { margin-top: 6px; border-top: 1px solid var(--sep); }
+button.fb-ochar { width: 100%; height: auto; min-height: 44px; padding: 0; border: 0; background: transparent; color: var(--ink); font: inherit; text-align: left; }
+button.fb-ochar > b { color: var(--accent); }
+.fb-natija { display: flex; justify-content: space-between; align-items: center; gap: 12px; margin-top: 10px; padding: 14px; border-radius: 12px; background: var(--fill); font-weight: 600; }
+.fb-natija > b { flex: none; font-size: 24px; font-variant-numeric: tabular-nums; }
+.fb-natija.kam { background: #FDECEA; color: #8E1B12; }
+.fb-natija.ogoh { background: #FFF6E8; color: #7A4A00; }
+.fb-natija.mos { background: #E6F4F1; color: #075C51; }
+.fb-natija.mos > b { font-size: 15px; font-weight: 500; }
+.fb-izoh { margin-top: 8px; font-size: 14px; color: var(--muted); }
+.fb-izoh.ogoh { color: #7A4A00; }
+.fb-hujjatlar { display: flex; flex-direction: column; gap: 8px; }
+.fb-hujjat { border-radius: 12px; background: var(--card); padding: 0 12px; }
+.fb-hujjat > summary { display: flex; justify-content: space-between; align-items: center; gap: 8px; min-height: 48px; cursor: pointer; }
+.fb-hujjat.ketdi > summary { color: #7A4A00; }
+.fb-h-ich { display: flex; flex-direction: column; gap: 4px; padding-bottom: 10px; }
+.fb-h-q { display: flex; justify-content: space-between; gap: 8px; font-size: 14px; }
+.fb-h-q > span:first-child { min-width: 0; overflow-wrap: anywhere; }
+.fb-h-son { flex: none; color: var(--muted); font-variant-numeric: tabular-nums; }
+.fb-h-jami { padding-top: 4px; border-top: 1px solid var(--sep); font-weight: 600; }
+
+/* 02.12 kech: Daftar — savdo qatori bosiladi (o'sha kun savdolari: tuzatish, smenani o'zgartirish, bekor qilish). */
+button.dq-btn { display: block; width: 100%; height: auto; min-height: 44px; padding: 0; border: 0; border-radius: 0; background: transparent; color: inherit; font: inherit; text-align: left; box-shadow: none; }
+.daftar-k h3 + .dq-btn > .dq { border-top: 0; }
+button.dq-btn .dq-q b::after { content: ' ›'; color: var(--muted); font-weight: 400; }
+
+/* 02.12 kech: Hisobdan chiqarilganlar — Oson hujjatlari (jami, filiallar, shubhali, hujjatlar ro'yxati). */
+.co-bolim { margin-bottom: 4px; }
+.co-jami-k { display: flex; flex-direction: column; gap: 4px; }
+.co-katta { font-size: 30px; font-variant-numeric: tabular-nums; }
+.co-shubhali { display: flex; flex-direction: column; gap: 6px; }
+.co-royxat { display: flex; flex-direction: column; gap: 0; }
+.co-hujjat { border-top: 1px solid var(--sep); }
+.co-hujjat > summary { display: flex; justify-content: space-between; align-items: center; gap: 10px; min-height: 52px; padding: 6px 0; cursor: pointer; }
+.co-hujjat > summary > b { flex: none; font-variant-numeric: tabular-nums; }
+.co-hujjat.qoralama > summary { color: var(--muted); }
+.co-h-s { display: flex; flex-direction: column; gap: 2px; min-width: 0; }
+.co-h-s > .muted { font-size: 13px; }
+.co-h-ich { display: flex; flex-direction: column; gap: 4px; padding-bottom: 10px; }
+.co-q { display: flex; justify-content: space-between; gap: 8px; font-size: 14px; }
+.co-q > span:first-child { min-width: 0; overflow-wrap: anywhere; }
+.co-q-son { flex: none; color: var(--muted); font-variant-numeric: tabular-nums; }
+.co-q.shubhali { color: #7A4A00; font-weight: 600; }
+.co-jami { padding-top: 4px; border-top: 1px solid var(--sep); font-weight: 600; }
+.co-narxsiz { font-size: 14px; color: #7A4A00; }
