@@ -31,6 +31,11 @@ export const ISHLAR = {
   // Natija {id, punktId, punktNom, eskiPunktId, osonEdi, oraldiEdi[, takror]}.
   bemorKochir: [(S, men, id, punktId, sabab, eski) => A.bemorKochir(S, id, punktId, sabab, eski, men.ism),
     (id, punktId, sabab, eski) => ['bemor_kochir', [id, punktId, String(sabab || '').slice(0, 200), eski || null]]],
+  // 02.12: aslida berilgan dori (har MNN — Oson dorisi va soni) + ixtiyoriy O'raldi belgisi; qidiruv — asosiy filial Oson'idan.
+  aslidaYoz: [(S, men, id, qatorlar, oraldi) => A.aslidaYoz(S, id, qatorlar, oraldi, men.ism),
+    (id, qatorlar, oraldi) => ['aslida_yoz', [id, JSON.stringify(qatorlar || []), !!oraldi]]],
+  aslidaQidir: [() => A.aslidaQidir(), (s) => ['aslida_qidir', [m(s)]]],
+  aslidaTakliflar: [(S) => A.aslidaTakliflar(S), () => ['aslida_takliflar', []]],
   bemorOson: [(S, men, id, o) => A.bemorOson(S, id, o, men.ism), (id, o) => ['bemor_oson', [id, !!o]]],
   osonToplam: [(S, men, p, kun, o, n) => A.osonToplam(S, p, kun, o, n, men.ism), (p, kun, o, n) => ['oson_toplam', [p, m(kun), !!o, n]]],
   osonMijozlar: [(S, men, idlar) => A.osonMijozlar(S, idlar, men.ism), (idlar) => ['oson_mijozlar', [JSON.stringify(idlar)]]],
