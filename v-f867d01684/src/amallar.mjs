@@ -155,7 +155,8 @@ export function savdoKiritish(s, f, direktorId, now = Date.now()) {
   if (naqd != null && karta != null && naqd + karta === 0) x.push('Savdo summasini kiriting');
   if (naqd > 0 && !['kassa', 'uy', 'yoq'].includes(f.hamyon)) x.push('Naqd pul qayerda ekanini tanlang');
   const z = f.xodimId ? xodim(s, f.xodimId) : xodim(s, direktorId);
-  if (!z || (z.rol === 'sotuvchi' && z.filialId !== f.filialId && z.qoshimchaFilial !== f.filialId)) x.push('Xodim bu filialda ishlamaydi');
+  // 02.12 audit: ishdan bo'shagan xodim — server bilan bir xil (audit_06: faqat faol).
+  if (!z || z.faol === false || (z.rol === 'sotuvchi' && z.filialId !== f.filialId && z.qoshimchaFilial !== f.filialId)) x.push('Xodim bu filialda ishlamaydi');
   if (x.length) throw new Error(x.join('. '));
   // Bir kun + filial + smena — bitta yozuv. Xodimning ochiq smenasi ham hisobga olinadi (u yopilganda shu kunga yoziladi) — audit 4.4.
   // Audit 10.11 (A4 №9): asosiy filialda «Butun kun» kunduzgi/tungi bilan to'qnashadi (server savdo_kiritish bilan bir xil).
@@ -192,6 +193,34 @@ export function savdoBekor(s, smenaId, sabab, direktorId) {
   sm.bekor = true;
   sm.bekorSabab = String(sabab).trim();
   if (sm.qabul) sm.qabul = { holat: 'yoq' };   // bekor savdoni qayta "qabul qilib" bo'lmasin (audit 4.2)
+}
+
+// 02.12 (SQL savdo_smena_ozgartir): direktor kiritgan savdoning smenasi / kim ishlagani — bekor + qayta kiritish, bitta amal
+// (xato bo'lsa hech narsa o'zgarmaydi). Summa va kun o'sha.
+const SMENA_SOZ = { kunduzgi: 'kunduzgi', tungi: 'tungi', kunlik: 'butun kun' };
+export function savdoSmenaOzgartir(s, smenaId, nom, xodimId, direktorId) {
+  const dir = xodim(s, direktorId);
+  if (!dir || dir.rol !== 'direktor') throw new Error('Bu amal uchun ruxsat yo\'q');
+  const sm = s.smenalar.find((m) => m.id === smenaId);
+  if (!sm || !sm.yopildi || sm.bekor) throw new Error('Savdo topilmadi (yoki bekor qilingan)');
+  if (!sm.qolda) throw new Error('Xodim yopgan smenaning smenasi o\'zgartirilmaydi — «Bekor qilish» va qayta kiriting');
+  const fl = filial(s, sm.filialId);
+  if (!fl || !(fl.asosiy || fl.id === H.ASOSIY_FILIAL)) throw new Error('Bu filialda smena bitta — o\'zgartiradigan narsa yo\'q');
+  if (!SMENA_SOZ[nom]) throw new Error('Smenani tanlang');
+  const kim = xodimId || direktorId;
+  if (nom === sm.nom && kim === sm.xodimId) throw new Error('Hech narsa o\'zgarmadi');
+  const qh = (sm.qabul && sm.qabul.holat) || 'yoq';
+  if (qh !== 'qabul' && qh !== 'yoq') throw new Error('Bu savdo puli hali qabul qilinmagan — avval qabul qiling');
+  const hamyon = qh === 'qabul' ? sm.qabul.hamyon
+    : s.harakatlar.some((h) => h.smenaId === sm.id && h.tur === 'pos' && !h.bekor) ? 'kassa' : 'yoq';
+  const zaxira = JSON.parse(JSON.stringify({ smenalar: s.smenalar, harakatlar: s.harakatlar }));
+  try {
+    savdoBekor(s, sm.id, nom !== sm.nom ? 'Smena o\'zgartirildi: ' + SMENA_SOZ[sm.nom] + ' → ' + SMENA_SOZ[nom] : 'Kim ishlagani o\'zgartirildi', direktorId);
+    return savdoKiritish(s, { filialId: sm.filialId, smena: nom, xodimId: kim, kun: H.kunKey(sm.yopildi), naqd: String(sm.naqd || 0), karta: String(sm.karta || 0), hamyon }, direktorId);
+  } catch (e) {
+    s.smenalar = zaxira.smenalar; s.harakatlar = zaxira.harakatlar;
+    throw e;
+  }
 }
 
 // Yopilgan smena savdosini tuzatish (SQL savdo_tuzatish): faqat direktor; bekor qilinmagan smena.
@@ -1017,6 +1046,7 @@ export function dorilarHisobot(s, dan, gacha) {
   return [...g.values()].map(({ bemorlar, ...r }) => ({ ...r, bemor: bemorlar.size }));
 }
 export function punktExcel() { throw new Error('Sinov rejimida bot yo\'q — Excel faqat ilovada'); }
+export function ismYorliq() { throw new Error('Sinov rejimida bot yo\'q — ism yorliqlari faqat ilovada'); }
 export function punktRoyxatExcel() { throw new Error('Sinov rejimida bot yo\'q — Excel faqat ilovada'); }
 // Davomat (29.10) — server: ilova.davomat_belgila / davomat_oy (bir xil qoida).
 export function davomatBelgila(s, direktorId, xodimId, kun, keldi) {

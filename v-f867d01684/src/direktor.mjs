@@ -312,8 +312,10 @@ export function renderDirektor(root, ctx) {
     // B6 №1: naqd savdoga qo'shilgan kartaga o'tkazma — Uy hamyoniga (seyfga emas): qator va jami ostida aytiladi.
     const OTK = otkSmenalar(S);
     const otkMatn = (n) => 'shundan kartaga o\'tkazma ' + H.som(n) + ' (seyfga emas)';
-    D.kirim.forEach((q) => kirimK.append(dq(q.filial + (SMENA_QISQA[q.smena] || '') + (q.xodim ? ' · ' + q.xodim : ''), H.som(q.naqd),
-      [q.karta ? 'karta ' + H.som(q.karta) : null, OTK.get(q.id) ? otkMatn(OTK.get(q.id)) : null, q.tasdiq ? null : 'tasdiqlanmagan — jamiga kirmagan'].filter(Boolean).join(' · ') || null)));
+    // 02.12: savdo qatori bosilsa — o'sha kun va filial savdolari (tuzatish, smenani o'zgartirish, bekor qilish).
+    const dqb = (q, el) => (q.filialId ? h('button', { type: 'button', class: 'dq-btn', 'aria-label': q.filial + ' savdosi — ochish', onclick: () => filialSavdoSheet(ctx, q.filialId, kun) }, el) : el);
+    D.kirim.forEach((q) => kirimK.append(dqb(q, dq(q.filial + (SMENA_QISQA[q.smena] || '') + (q.xodim ? ' · ' + q.xodim : ''), H.som(q.naqd),
+      [q.karta ? 'karta ' + H.som(q.karta) : null, OTK.get(q.id) ? otkMatn(OTK.get(q.id)) : null, q.tasdiq ? null : 'tasdiqlanmagan — jamiga kirmagan'].filter(Boolean).join(' · ') || null))));
     const otkJami = D.kirim.filter((q) => q.tasdiq).reduce((a, q) => a + (OTK.get(q.id) || 0), 0);
     D.boshqaKirim.forEach((q) => kirimK.append(dq(q.nom, H.som(q.summa), 'savdodan tashqari')));
     if (!D.kirim.length && !D.boshqaKirim.length) kirimK.append(h('div', { class: 'muted' }, 'Bu kunda savdo yozilmagan'));
@@ -346,7 +348,7 @@ export function renderDirektor(root, ctx) {
       h('div', { class: 'dk-jami' },
         h('div', { class: 'dk-j kirim' }, h('span', {}, 'Naqd kirim'), h('b', {}, H.som(D.naqd + D.boshqaKirimJami))),
         h('div', { class: 'dk-j chiqim' }, h('span', {}, 'Chiqim'), h('b', {}, H.som(D.chiqimJami)))),
-      otkJami ? h('div', { class: 'muted dk-otk' }, 'Naqd kirim — ' + otkMatn(otkJami).replace(' (seyfga emas)', '') + ': seyfga emas, Uy hamyoniga tushgan') : null,
+      otkJami ? h('div', { class: 'muted dk-otk' }, 'Naqd kirim — ' + otkMatn(otkJami).replace(' (seyfga emas)', '') + ': seyfga emas, Uy hamyoniga tushgan') : '',   // 02.12: null — «null» matni chiqardi
       h('div', { class: 'muted', style: 'text-align:center' }, [D.karta ? 'Karta savdo: ' + H.som(D.karta) : null,
         kun === bugun ? 'Seyfda hozir: ' + H.som(kassa) : null].filter(Boolean).join(' · ')));
     if (UY_PULI) m.append(h('button', { class: 'p', onclick: () => yozuvSheet(ctx, { soha: 'apteka' }) }, '+ Yozuv qo\'shish'));
@@ -582,7 +584,7 @@ export function renderDirektor(root, ctx) {
         ctx.server ? { l: 'Filiallararo dori so\'rovlari', n: 'Har filial boshqa filialdan so\'raydi', onclick: () => sorovOyna(ctx.retseptCtx(), () => ctx.rerender()) } : null,
         ctx.server ? { l: 'Keldi-ketdi (Oson\'da ko\'chirish)', n: 'Qaysi filialdan nima olib ketildi', onclick: () => harakatOyna(ctx.retseptCtx(), () => ctx.rerender()) } : null,
         ctx.server ? q('firmalar', 'Firma prayslari', 'Qaysi firmada arzon — defektura uchun') : null,
-        ctx.server ? { l: 'Hisobdan chiqarilganlar', n: 'Muddati o\'tgan, singan, firmaga qaytarilgan', onclick: () => go('qoldiq', 'chiqarish') } : null,
+        ctx.server ? { l: 'Hisobdan chiqarilganlar', n: 'Oson hujjatlari: qancha, qachon', onclick: () => go('qoldiq', 'chiqarish') } : null,
         q('shtrix', 'Shtrix-kodlar', (S.shtrixlar || []).length ? (S.shtrixlar || []).length + ' ta · shprits, sistema…' : 'Shprits, sistema — xodimlar skanerga tutadi')] },
       // Reimbursatsiya alohida guruh: punktlarni qo'shish/ulash va ular yuborgan retseptlar.
       { nom: 'Reimbursatsiya', qatorlar: [q('reimb', 'Reimbursatsiya puli', 'DMED faylidan: dorilar, summa, narxlar, Excel'), q('punktlar', 'Punktlar', 'Qo\'shish, botga ulash havolasi'), { l: 'Retseptlar', n: 'Punktlar yuborgan ro\'yxatlar, qadoqlash', onclick: () => { retseptBosh(); go('retsept'); } }] },
@@ -1233,7 +1235,7 @@ function omborBolim(m, ctx, go, fil) {
     { nom: 'Nazorat', qatorlar: [
       sv ? { ikon: 'narx', rang: 'sariq', l: 'Narx farqi', izoh: 'Filiallarda har xil narx, yorliqlar', onclick: () => go('qoldiq', 'narx') } : null,
       sv ? { ikon: 'narx', rang: 'qizil', l: 'Raqobatchilar narxi', izoh: 'Tumandagi boshqa dorixonalar — bizdan arzonmi?', onclick: () => go('qoldiq', 'raqobat') } : null,
-      sv ? { ikon: 'inventar', rang: 'qizil', l: 'Hisobdan chiqarilganlar', izoh: 'Muddati o\'tgan, singan, firmaga qaytarilgan — sabab bilan', onclick: () => go('qoldiq', 'chiqarish') } : null,
+      sv ? { ikon: 'inventar', rang: 'qizil', l: 'Hisobdan chiqarilganlar', izoh: 'Oson hujjatlari: qancha, qachon, qaysi dori', onclick: () => go('qoldiq', 'chiqarish') } : null,
       sv ? { ikon: 'firma', rang: 'kok', l: 'Firma prayslari', izoh: 'Qaysi firmada arzon', onclick: () => go('more', 'firmalar') } : null,
       { ikon: 'prays', rang: 'yashil', l: 'Prays-list', izoh: S.prays && S.prays.soni ? S.prays.soni + ' ta dori' : 'Narxlarni qidirish', onclick: () => go('more', 'prays') },
       { ikon: 'shtrix', rang: 'kul', l: 'Shtrix-kodlar', izoh: (S.shtrixlar || []).length ? (S.shtrixlar || []).length + ' ta · shprits, sistema…' : 'Shprits, sistema — xodimlar skanerga tutadi', onclick: () => go('more', 'shtrix') }] },
@@ -1784,6 +1786,8 @@ function filialSavdoSheet(ctx, filialId, kun0) {
         if (H.tasdiqKutadi(z)) amallar.push(h('button', { class: 'p s', type: 'button', onclick: () => { close(); ctx.amal('savdoTasdiq', z.id).then((ok) => ok && ctx.toast('Savdoga yozildi ✓')); } }, 'Tasdiqlash'));
         if (!z.yopildi && !z.qolda) amallar.push(h('button', { class: 'p s', type: 'button', onclick: () => { close(); ochiqSmenaYop(ctx, z, nomi); } }, 'Smenani yopish'));
         if (z.yopildi) amallar.push(h('button', { class: 's', type: 'button', onclick: () => { close(); savdoTuzatishSheet(ctx, z, nomi); } }, 'Summani tuzatish'));
+        // 02.12: tungi savdo kunduzgiga (yoki teskari) kiritilgan bo'lsa — smenani almashtirish (summa va kun o'sha).
+        if (z.yopildi && z.qolda && (fl.asosiy || fl.id === H.ASOSIY_FILIAL)) amallar.push(h('button', { class: 's', type: 'button', onclick: () => { close(); savdoSmenaSheet(ctx, z, fl.nom); } }, 'Smenani o\'zgartirish'));
         if (z.yopildi) amallar.push(h('button', { class: 's', type: 'button', onclick: () => { close(); savdoBekorSheet(ctx, z, nomi); } }, 'Bekor qilish'));
         ich.push(h('div', { class: 'card' },
           h('div', { class: 'line', style: 'border:0;padding:0;align-items:center' }, kartaSarlavha(SMENA_SARLAVHA[z.nom] || z.nom), h('b', {}, H.som((z.naqd || 0) + (z.karta || 0)))),
@@ -1801,6 +1805,35 @@ function filialSavdoSheet(ctx, filialId, kun0) {
       joy.replaceChildren(...ich);
     };
     chiz();
+  });
+}
+
+// 02.12 (egasi: «tungi savdoni kunduzga kiritib qo'ydim, shuni o'zgartiradigan qilib ber»): o'zingiz kiritgan savdoning smenasi
+// va kim ishlagani. Sanalgan naqd, karta va kun o'zgarmaydi; server eski yozuvni bekor qilib, yangisini yozadi (savdo_smena_ozgartir).
+function savdoSmenaSheet(ctx, z, filialNom) {
+  const { S, x } = ctx;
+  const f = { nom: z.nom, xodimId: z.xodimId === x.id ? '' : z.xodimId };
+  // Audit: xodim ishdan bo'shagan bo'lsa — server uni qabul qilmaydi; tanlov bo'shatiladi, kimligini direktor tanlaydi.
+  const ketgan = f.xodimId ? S.xodimlar.find((q) => q.id === f.xodimId && q.faol === false) : null;
+  if (ketgan) f.xodimId = null;
+  sheet('Smenani o\'zgartirish', (box, close) => {
+    const SM = [['kunduzgi', 'Kunduzgi'], ['tungi', 'Tungi'], ['kunlik', 'Butun kun']];
+    const XL = S.xodimlar.filter((q) => q.rol === 'sotuvchi' && q.faol !== false && (q.filialId === z.filialId || q.qoshimchaFilial === z.filialId)).map((q) => [q.id, q.ism]);
+    if (f.xodimId && !XL.some(([v]) => v === f.xodimId)) XL.push([f.xodimId, (S.xodimlar.find((q) => q.id === f.xodimId) || {}).ism || 'Xodim']);
+    const tugma = h('button', { class: 'p', type: 'button' }, 'Saqlash');
+    const upd = () => { tugma.disabled = f.xodimId == null || (f.nom === z.nom && (f.xodimId || x.id) === z.xodimId); };
+    box.append(
+      h('div', { class: 'muted' }, filialNom + ' · ' + sana(z.yopildi) + ' · naqd ' + H.som(z.naqd) + ' · karta ' + H.som(z.karta)),
+      h('span', { class: 'muted' }, 'Smena'), pills(SM, f.nom, (v) => { f.nom = v; upd(); }, 'Smena'),
+      h('span', { class: 'muted' }, 'Kim ishlagan?'), pills([...XL, ['', x.ism + ' (o\'zim)']], f.xodimId, (v) => { f.xodimId = v; upd(); }, 'Xodim'),
+      ketgan ? h('div', { class: 'msg warn' }, ketgan.ism + ' endi ishlamaydi — kim ishlaganini tanlang.') : '',
+      h('div', { class: 'msg info' }, 'Kun, naqd va karta o\'zgarmaydi. Kartaga o\'tkazma bo\'lsa — yangi smenaga qarab qo\'shiladi. Eski yozuv «Bekor qilinganlar»da qoladi.'),
+      tugma);
+    tugma.onclick = () => {
+      tugma.disabled = true;   // audit: ikki marta bosilmasin
+      ctx.amal('savdoSmena', z.id, f.nom, f.xodimId).then((ok) => { if (ok) { close(); ctx.toast('Smena o\'zgartirildi ✓'); } else upd(); });
+    };
+    upd();
   });
 }
 
