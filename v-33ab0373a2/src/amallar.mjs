@@ -1046,6 +1046,7 @@ export function dorilarHisobot(s, dan, gacha) {
   return [...g.values()].map(({ bemorlar, ...r }) => ({ ...r, bemor: bemorlar.size }));
 }
 export function punktExcel() { throw new Error('Sinov rejimida bot yo\'q — Excel faqat ilovada'); }
+export function ismYorliq() { throw new Error('Sinov rejimida bot yo\'q — ism yorliqlari faqat ilovada'); }
 export function punktRoyxatExcel() { throw new Error('Sinov rejimida bot yo\'q — Excel faqat ilovada'); }
 // Davomat (29.10) — server: ilova.davomat_belgila / davomat_oy (bir xil qoida).
 export function davomatBelgila(s, direktorId, xodimId, kun, keldi) {
