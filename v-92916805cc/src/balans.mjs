@@ -20,7 +20,9 @@ const n = (x) => Number(x) || 0;
 export function mln(x) {
   const v = Math.round(n(x)), a = Math.abs(v);
   if (a < 1e6) return H.som(v);
-  return (v < 0 ? '−' : '') + (Math.round(a / 1e5) / 10).toFixed(1).replace('.', ',') + ' mln';
+  const m = Math.round(a / 1e5) / 10;   // audit: 999 950 000 → «1,0 mlrd» («1000,0 mln» emas)
+  if (m >= 1000) return (v < 0 ? '−' : '') + (Math.round(a / 1e8) / 10).toFixed(1).replace('.', ',') + ' mlrd';
+  return (v < 0 ? '−' : '') + m.toFixed(1).replace('.', ',') + ' mln';
 }
 // Pul farqi chegarasi (server haftalik ogohlantirishi bilan bir xil): 500 000 so'm yoki Oson sotuvining 3% i — kattasi.
 export const farqChegara = (oson) => Math.max(500000, n(oson) * 0.03);

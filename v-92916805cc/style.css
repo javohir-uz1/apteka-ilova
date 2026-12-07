@@ -2522,3 +2522,27 @@ button.fb-ochar > b { color: var(--accent); }
 button.dq-btn { display: block; width: 100%; height: auto; min-height: 44px; padding: 0; border: 0; border-radius: 0; background: transparent; color: inherit; font: inherit; text-align: left; box-shadow: none; }
 .daftar-k h3 + .dq-btn > .dq { border-top: 0; }
 button.dq-btn .dq-q b::after { content: ' ›'; color: var(--muted); font-weight: 400; }
+
+/* 02.12 kech: Hisobdan chiqarilganlar — Oson hujjatlari (jami, filiallar, shubhali, hujjatlar ro'yxati). */
+.co-bolim { margin-bottom: 4px; }
+.co-jami-k { display: flex; flex-direction: column; gap: 4px; }
+.co-katta { font-size: 30px; font-variant-numeric: tabular-nums; }
+.co-shubhali { display: flex; flex-direction: column; gap: 6px; }
+.co-royxat { display: flex; flex-direction: column; gap: 0; }
+.co-hujjat { border-top: 1px solid var(--sep); }
+.co-hujjat > summary { display: flex; justify-content: space-between; align-items: center; gap: 10px; min-height: 52px; padding: 6px 0; cursor: pointer; }
+.co-hujjat > summary > b { flex: none; font-variant-numeric: tabular-nums; }
+.co-hujjat.qoralama > summary { color: var(--muted); }
+.co-h-s { display: flex; flex-direction: column; gap: 2px; min-width: 0; }
+.co-h-s > .muted { font-size: 13px; }
+.co-h-ich { display: flex; flex-direction: column; gap: 4px; padding-bottom: 10px; }
+.co-q { display: flex; justify-content: space-between; gap: 8px; font-size: 14px; }
+.co-q > span:first-child { min-width: 0; overflow-wrap: anywhere; }
+.co-q-son { flex: none; color: var(--muted); font-variant-numeric: tabular-nums; }
+.co-q.shubhali { color: #7A4A00; font-weight: 600; }
+.co-jami { padding-top: 4px; border-top: 1px solid var(--sep); font-weight: 600; }
+.co-narxsiz { font-size: 14px; color: #7A4A00; }
+
+/* 07.12: O'rash — A4 ism yorliqlari tugmasi. */
+.orash-yorliq-q { display: flex; flex-direction: column; gap: 4px; }
+.orash-yorliq-q > button { min-height: 44px; }

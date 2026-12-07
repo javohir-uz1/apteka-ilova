@@ -688,6 +688,18 @@ function orashView(m, ctx, tp) {
     h('div', { class: 'muted' }, 'Berilgan: ' + b.length + ' · o\'ralgan: ' + oralgan
       + (b.length - oralgan - tp.oralmagan ? ' · o\'ralmay olib ketilgan: ' + (b.length - oralgan - tp.oralmagan) : ''))));
   if (!b.length) { m.append(h('div', { class: 'card muted' }, 'Hali dori berilmagan. Kompyuter DMED\'da berganda shu yerda chiqadi.')); return; }
+  // 07.12 (egasi: «ismni qo'lda yozardim — A4 ga chiqarib ber, qaychida kesib paket ichiga solaman»): o'ralmaganlar — faqat ism-sharif.
+  const oralmaganlar = b.filter((z) => z.holat === 'berildi' && !z.oraldi);
+  if (oralmaganlar.length) {
+    const tugma = h('button', { type: 'button', class: 's orash-yorliq', onclick: () => {
+      tugma.disabled = true;
+      Promise.resolve(ctx.amal('ismYorliq', oralmaganlar.slice().sort((a, c) => a.n - c.n).map((z) => z.id)))
+        .then((r) => { if (r) ctx.toast('✂️ ' + ((r && r.soni) || oralmaganlar.length) + ' ta yorliq Telegram\'ingizga yuborildi — kompyuterda oching va Ctrl+P'); })
+        .finally(() => { tugma.disabled = false; });
+    } }, '✂️ Ism yorliqlari (A4) — ' + oralmaganlar.length + ' ta');
+    m.append(h('div', { class: 'orash-yorliq-q' }, tugma,
+      h('div', { class: 'muted' }, 'O\'ralmagan bemorlarning ism-familiyasi, bitta A4 da 51 ta. Fayl botdan Telegram\'ingizga keladi — kompyuterda ochib chop eting va kesing.')));
+  }
   m.append(h('div', { class: 'muted' }, 'Har birini qog\'ozga o\'rab, ustiga ismini yozing va «O\'raldi»ni bosing. Boshqa xodim qo\'ygan belgi ham shu yerda chiqadi.'));
   const card = h('div', { class: 'card list' });
   // Belgi darhol ko'rinadi; server javobidan keyin hamma telefonda. Kimdir oldinroq o'ragan bo'lsa — uning belgisi qoladi.

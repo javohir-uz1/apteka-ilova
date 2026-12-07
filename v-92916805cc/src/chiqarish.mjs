@@ -8,6 +8,9 @@
 import * as H from './hisob.mjs';
 import { h, input, kartaSarlavha, pills, sana, sheet, vaqt, yordam } from './ui.mjs';
 import { qoldiqMatn, yanaRoyxat } from './oson-qoldiq.mjs';
+import { chiqarishOsonView } from './chiqarish-oson.mjs';
+
+let bolim = 'oson';   // 02.12 kech: direktor «Hisobdan chiqarilganlar» — 'oson' | 'ilova'
 
 export const TURLAR = [['hisobdan', 'Hisobdan chiqarish'], ['qaytarish', 'Firmaga qaytarish']];
 export const SABABLAR = [['muddati_otgan', 'Muddati o\'tgan'], ['singan', 'Singan / shikastlangan'], ['sifatsiz', 'Sifatsiz'],
@@ -111,6 +114,11 @@ function yukla(ctx, chiz, majbur = false) {
 export function chiqarishView(m, ctx, fil) {
   const chiz = () => ctx.rerender();
   if (!ctx.server) { m.append(h('div', { class: 'card muted' }, 'Hisobdan chiqarilganlar faqat Telegram ilovasida (serverda) ko\'rinadi.')); return; }
+  // 02.12 kech: direktorga ikki bo'lim — Oson hujjatlari (qancha, qachon; standart) va ilovada sabab bilan yozilganlar.
+  if (ctx.x && ctx.x.rol === 'direktor') {
+    m.append(h('div', { class: 'co-bolim' }, pills([['oson', 'Oson hujjatlari'], ['ilova', 'Ilovada yozilgan']], bolim, (v) => { bolim = v; chiz(); }, 'Bo\'lim')));
+    if (bolim === 'oson') { chiqarishOsonView(m, ctx); return; }
+  }
   yukla(ctx, chiz);
   m.append(h('div', { class: 'muted' }, 'Xodimlar Qoldiq → dori oynasida yoki Bosh sahifadagi «Muddati o\'tgan dorilar»da yozadi. Ilova Oson\'ga yozmaydi — bu ro\'yxat nazorat uchun.'),
     pills([[30, '30 kun'], [90, '90 kun'], [365, '1 yil']], CB.kun, (v) => { CB.kun = v; CB.ochiq = false; chiz(); }, 'Davr'));

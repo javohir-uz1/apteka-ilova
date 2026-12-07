@@ -584,7 +584,7 @@ export function renderDirektor(root, ctx) {
         ctx.server ? { l: 'Filiallararo dori so\'rovlari', n: 'Har filial boshqa filialdan so\'raydi', onclick: () => sorovOyna(ctx.retseptCtx(), () => ctx.rerender()) } : null,
         ctx.server ? { l: 'Keldi-ketdi (Oson\'da ko\'chirish)', n: 'Qaysi filialdan nima olib ketildi', onclick: () => harakatOyna(ctx.retseptCtx(), () => ctx.rerender()) } : null,
         ctx.server ? q('firmalar', 'Firma prayslari', 'Qaysi firmada arzon — defektura uchun') : null,
-        ctx.server ? { l: 'Hisobdan chiqarilganlar', n: 'Muddati o\'tgan, singan, firmaga qaytarilgan', onclick: () => go('qoldiq', 'chiqarish') } : null,
+        ctx.server ? { l: 'Hisobdan chiqarilganlar', n: 'Oson hujjatlari: qancha, qachon', onclick: () => go('qoldiq', 'chiqarish') } : null,
         q('shtrix', 'Shtrix-kodlar', (S.shtrixlar || []).length ? (S.shtrixlar || []).length + ' ta · shprits, sistema…' : 'Shprits, sistema — xodimlar skanerga tutadi')] },
       // Reimbursatsiya alohida guruh: punktlarni qo'shish/ulash va ular yuborgan retseptlar.
       { nom: 'Reimbursatsiya', qatorlar: [q('reimb', 'Reimbursatsiya puli', 'DMED faylidan: dorilar, summa, narxlar, Excel'), q('punktlar', 'Punktlar', 'Qo\'shish, botga ulash havolasi'), { l: 'Retseptlar', n: 'Punktlar yuborgan ro\'yxatlar, qadoqlash', onclick: () => { retseptBosh(); go('retsept'); } }] },
@@ -1235,7 +1235,7 @@ function omborBolim(m, ctx, go, fil) {
     { nom: 'Nazorat', qatorlar: [
       sv ? { ikon: 'narx', rang: 'sariq', l: 'Narx farqi', izoh: 'Filiallarda har xil narx, yorliqlar', onclick: () => go('qoldiq', 'narx') } : null,
       sv ? { ikon: 'narx', rang: 'qizil', l: 'Raqobatchilar narxi', izoh: 'Tumandagi boshqa dorixonalar — bizdan arzonmi?', onclick: () => go('qoldiq', 'raqobat') } : null,
-      sv ? { ikon: 'inventar', rang: 'qizil', l: 'Hisobdan chiqarilganlar', izoh: 'Muddati o\'tgan, singan, firmaga qaytarilgan — sabab bilan', onclick: () => go('qoldiq', 'chiqarish') } : null,
+      sv ? { ikon: 'inventar', rang: 'qizil', l: 'Hisobdan chiqarilganlar', izoh: 'Oson hujjatlari: qancha, qachon, qaysi dori', onclick: () => go('qoldiq', 'chiqarish') } : null,
       sv ? { ikon: 'firma', rang: 'kok', l: 'Firma prayslari', izoh: 'Qaysi firmada arzon', onclick: () => go('more', 'firmalar') } : null,
       { ikon: 'prays', rang: 'yashil', l: 'Prays-list', izoh: S.prays && S.prays.soni ? S.prays.soni + ' ta dori' : 'Narxlarni qidirish', onclick: () => go('more', 'prays') },
       { ikon: 'shtrix', rang: 'kul', l: 'Shtrix-kodlar', izoh: (S.shtrixlar || []).length ? (S.shtrixlar || []).length + ' ta · shprits, sistema…' : 'Shprits, sistema — xodimlar skanerga tutadi', onclick: () => go('more', 'shtrix') }] },

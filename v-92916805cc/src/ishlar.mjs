@@ -116,6 +116,8 @@ export const ISHLAR = {
   dorilarHisobot: [(S, men, dan, gacha) => A.dorilarHisobot(S, dan, gacha), (dan, gacha) => ['dorilar_hisobot', [m(dan), m(gacha)]]],
   dorilarExcel: [() => A.dorilarExcel(), (dan, gacha) => ['dorilar_excel', [m(dan), m(gacha)]]],
   punktExcel: [() => A.punktExcel(), (p) => ['punkt_excel', [p]]],
+  // 07.12: O'rash — o'ralmagan bemorlar id'lari → A4 ism yorliqlari (HTML fayl botdan so'raganga).
+  ismYorliq: [() => A.ismYorliq(), (idlar) => ['ism_yorliq', [JSON.stringify(Array.isArray(idlar) ? idlar : [])]]],
   // 13.11 (20261113010000_reimb_dmed): Reimbursatsiya puli (DMED faylidan, faqat reimbursatsiya) — davr; narxlar (MNN + doza bo'yicha
   // savdo nomlari 1 dona narxi bilan); Excel — bot orqali.
   reimbHisobot: [(S, men, dan, gacha) => A.reimbHisobot(S, dan, gacha), (dan, gacha) => ['reimb_hisobot', [m(dan), m(gacha)]]],
@@ -228,6 +230,7 @@ export const ISHLAR = {
   kassaOson: [() => A.osonYoq(), (n) => ['kassa_oson', [Math.trunc(Number(n) || 7)]]],
   // 02.12: Filiallar balansi (faqat serverda): davr kunlari; ro'yxat — filial bo'yicha.
   filialBalans: [() => A.osonYoq(), (dan, gacha) => ['filial_balans', [m(dan), m(gacha)]]],
+  chiqarishOson: [() => A.osonYoq(), (dan, gacha) => ['chiqarish_oson', [m(dan), m(gacha)]]],
   filialBalansHujjatlar: [() => A.osonYoq(), (fil, dan, gacha) => ['filial_balans_hujjatlar', [m(fil), m(dan), m(gacha)]]],
   partiyaNazorat: [() => A.osonYoq(), () => ['partiya_nazorat', []]],
   partiyaNarx: [() => A.osonYoq(), (id, narx) => ['partiya_narx', [m(id), p(narx)]]],
