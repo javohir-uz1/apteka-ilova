@@ -29,9 +29,7 @@ let ichki = 'bemorlar';
 // Retseptning ichki sahifasi ochiqmi (punkt, mijozlar, partiyalar…) — xodim panelidagi qaytish tugmasi uchun (05.11).
 export const retseptIchida = () => ekran !== null;  // punkt ichida: 'bemorlar' | 'orash' | 'oson'
 let boshKor = 'ochiq';   // punkt ro'yxatlari: 'ochiq' — ishi qolgan; 'tugagan'
-// 28.10 (foydalanuvchi: "chiqarildi bossa ro'yxat yo'qolib qolmasin, joyida tursin"): standart — hammasi; chiqarilgani o'z joyida
-// "✓ chiqarildi" bo'lib qoladi. 'qolgan' — faqat chiqarilmaganlar (xohlasa).
-let osonKorinish = 'hammasi';
+let mijozOyna = null;     // audit 08.12: ochiq mijoz oynasi { id, box, close, ctx, qoy } — jonli yangilanishda ichi yangidan chiziladi
 let orashJoriy = null;   // 08.12: O'rash — hozirgi (ekrandagi) bemor id'si; o'ralgach — keyingisi
 let orashOxirgi = null;  // audit 08.12: oxirgi ko'rsatilgan bemor { kalit: punkt|kun, n } — oyna orqali o'ralgach keyingisiga o'tish uchun
 let orashBosildi = 0;    // audit 08.12: «O'raldi» oxirgi bosilgan payt — ikki marta tez bosish keyingi bemorni o'rab qo'ymasin
@@ -814,7 +812,8 @@ function orashView(m, ctx, tp) {
   }
   const olibKetgan = b.length - oralgan - navbat.length;
   if (olibKetgan) m.append(h('div', { class: 'muted' }, 'O\'ralmay olib ketilgan: ' + olibKetgan + ' bemor (ro\'yxatda «Olib ketildi»)'));
-  // 07.12 (egasi: «ismni qo'lda yozardim — A4 ga chiqarib ber, qaychida kesib paket ichiga solaman»): o'ralmaganlar — faqat ism-sharif.
+  // 07.12 (egasi: «ismni qo'lda yozardim — A4 ga chiqarib ber, qaychida kesib paket ichiga solaman»): o'ralmaganlar.
+  // 10.12: ism ostida berilgan dorilar (MNN) va soni — server bazadan oladi, ilova faqat id yuboradi.
   const oralmaganlar = b.filter((z) => z.holat === 'berildi' && !z.oraldi);
   if (oralmaganlar.length) {
     const tugma = h('button', { type: 'button', class: 's orash-yorliq', onclick: () => {
@@ -824,7 +823,7 @@ function orashView(m, ctx, tp) {
         .finally(() => { tugma.disabled = false; });
     } }, '✂️ Ism yorliqlari (A4) — ' + oralmaganlar.length + ' ta');
     m.append(h('div', { class: 'orash-yorliq-q' }, tugma,
-      h('div', { class: 'muted' }, 'O\'ralmagan bemorlarning ism-familiyasi, bitta A4 da 51 ta. Fayl botdan Telegram\'ingizga keladi — kompyuterda ochib chop eting va kesing.')));
+      h('div', { class: 'muted' }, 'O\'ralmagan bemorlarning ism-familiyasi, berilgan dorilari (MNN) va soni, bitta A4 da 30 ta. Fayl botdan Telegram\'ingizga keladi — kompyuterda ochib chop eting va kesing.')));
   }
   const card = h('div', { class: 'list ok-royxat' });
   const belgila = (z, v) => oraldiBelgila(ctx, z, v);
@@ -1416,18 +1415,70 @@ function mijozView(m, ctx) {
   m.append(h('div', { class: 'mijoz-bolim' }, pills([['bemorlar', 'Bemorlar · ' + hammasi.length], ['umumiy', 'Umumiy ro\'yxat' + (mj.qolgan.length ? ' · ' + mj.qolgan.length : '')]],
     mijozBolim, (v) => { mijozBolim = v; ctx.rerender(); }, 'Bo\'lim')));
   if (mijozBolim === 'umumiy') return mijozUmumiy(m, ctx, mj, qoy);
-  m.append(pills([['hammasi', 'Hammasi · ' + hammasi.length], ['qolgan', 'Chiqarilmagan · ' + mj.qolgan.length]], osonKorinish, (v) => { osonKorinish = v; ctx.rerender(); }, 'Ko\'rsatish'));
-  const kor = osonKorinish === 'qolgan' ? hammasi.filter((z) => !z.oson && !faqatOddiy(z)) : hammasi;
-  if (!kor.length) { m.append(h('div', { class: 'card muted' }, 'Chiqarilmagan mijoz yo\'q ✓')); return; }
-  // Kun bo'yicha: eng yangi kun tepada, kun ichida eng yangi mijoz tepada.
+  // 08.12 (egasi tanlagan «B — ixcham ro'yxat»): har mijoz — bitta qator (ism, nechta dori, vaqt, holat); bosilsa pastdan oyna —
+  // dorilari va tugmalari. «Hammasi / Chiqarilmagan» tanlagichi olib tashlandi. Tartib — vaqt bo'yicha (eng yangisi tepada):
+  // 28.10 (egasi: «chiqarildi bossa ro'yxat yo'qolib qolmasin, joyida tursin») — chiqarilgan qator o'z joyida «✓ Chiqarildi» bo'ladi.
+  const kutadi = (z) => !z.oson && !faqatOddiy(z);
   const kunlar = new Map();
-  kor.slice().sort((a, c) => c.ts - a.ts).forEach((z) => { const k = H.kunKey(z.ts); if (!kunlar.has(k)) kunlar.set(k, []); kunlar.get(k).push(z); });
+  hammasi.slice().sort((a, c) => c.ts - a.ts)
+    .forEach((z) => { const k = H.kunKey(z.ts); if (!kunlar.has(k)) kunlar.set(k, []); kunlar.get(k).push(z); });
+  mijozOynaYangila();
   kunlar.forEach((zlar, k) => {
-    const qolgan = zlar.filter((z) => !z.oson && !faqatOddiy(z)).length;
+    const qolgan = zlar.filter(kutadi).length;
     m.append(h('div', { class: 'mb-kun' }, h('h3', {}, kunNom(k).replace(/^./, (c) => c.toUpperCase())),
       h('span', { class: 'muted' }, zlar.length + ' mijoz' + (qolgan ? ' · ' + qolgan + ' tasi chiqarilmagan' : ''))));
-    m.append(h('div', { class: 'mb-royxat' }, ...zlar.map((z) => mijozBemorKarta(z, ctx, qoy))));
+    m.append(h('div', { class: 'card list mq-royxat' }, ...zlar.map((z) => mijozQator(z, ctx, qoy))));
   });
+}
+
+// Ixcham qator holati (sof — test): [rang, matn].
+export function mijozHolati(z) {
+  if (z.oson) return ['ok', '✓ Chiqarildi'];
+  if (faqatOddiy(z)) return ['', 'Oddiy retsept'];
+  if (osonDori(z) && aslidaEskirgan(z)) return ['warn', 'DMED soni o\'zgardi'];
+  if (osonDori(z) && !aslidaToliq(z)) return ['warn', 'Dori kiritilmagan'];
+  return ['warn', 'Chiqarilmagan'];
+}
+// Ixcham qator: chapda ism va «2 dori · 17:10», o'ngda holat. Bosilsa — mijozSheet.
+function mijozQator(z, ctx, qoy) {
+  const [cls, matn] = mijozHolati(z);
+  const n = Array.isArray(z.dorilar) ? z.dorilar.length : 0;
+  const iz = [n ? n + ' dori' : 'dorilar kelmagan', vaqt(z.ts)].join(' · ');
+  // Audit 08.12: data-k — oyna yopilganda fokus shu qatorga qaytadi (holat matni o'zgarsa ham); yashirin vergullar — ekran o'quvchi
+  // «Ism, 2 dori · 17:10, Chiqarilmagan» deb o'qisin (aria-label emas: ism kirillga o'tmasin).
+  return h('button', { type: 'button', class: 'mq' + (cls === 'warn' ? '' : ' tayyor'), 'data-k': 'mq-' + z.id, onclick: () => mijozSheet(z, ctx, qoy) },
+    h('span', { class: 'mq-m' }, h('b', { class: 'mq-ism', 'data-asl': '' }, z.ism || 'Mijoz'), h('span', { class: 'yashirin' }, ', '),
+      h('span', { class: 'mq-iz' }, iz)),
+    h('span', { class: 'yashirin' }, ', '), h('span', { class: 'mq-holat' + (cls ? ' ' + cls : '') }, matn),
+    h('span', { class: 'mq-ok', 'aria-hidden': 'true' }, '›'));
+}
+// Oyna ichi: amal bajarilgach oyna yopiladi — ro'yxatda yangi holat ko'rinadi. Audit 08.12: avval amal (ro'yxat qayta chiziladi),
+// keyin yopish — fokus yangi chizilgan qatorga (data-k) qaytadi.
+function mijozOynaIchi(o, z) {
+  const kar = mijozBemorKarta(z, o.ctx, (zlar, v, amal) => { o.qoy(zlar, v, amal); o.close(); }, o.close);
+  kar.dataset.izoh = JSON.stringify([z.oson || 0, z.osonKim || '', z.aslida || null, z.holat, z.dorilar || null, z.berdi || '']);
+  return kar;
+}
+function mijozSheet(z, ctx, qoy) {
+  sheet([asl(z.ism || 'Mijoz'), ' · ' + vaqt(z.ts)], (box, close) => {
+    box.classList.add('mq-oyna');
+    const o = { id: z.id, box, close, ctx, qoy };
+    mijozOyna = o;
+    box.append(mijozOynaIchi(o, z));
+  });
+}
+// Audit 08.12: oyna ochiq turganda ro'yxat yangilansa (boshqa telefon chiqardi, to'liq qayta yuklandi) — oyna ichi yangi ma'lumot bilan
+// qayta chiziladi (eski obyekt ustida amal bajarilmasin); mijoz ro'yxatdan chiqib ketgan bo'lsa — oyna yopiladi.
+function mijozOynaYangila() {
+  const o = mijozOyna;
+  if (!o) return;
+  if (!o.box.isConnected) { mijozOyna = null; return; }
+  const z = R && R.bemorlar.find((x) => x.id === o.id && mijozmi(x) && berilganmi(x));
+  if (!z) { mijozOyna = null; o.close(); return; }
+  const eski = o.box.querySelector('.mb-karta');
+  const yangi = mijozOynaIchi(o, z);
+  if (eski && eski.dataset.izoh === yangi.dataset.izoh) return;   // o'zgarmagan — fokus va aylantirish joyida qolsin
+  if (eski) eski.replaceWith(yangi); else o.box.append(yangi);
 }
 
 // Umumiy ro'yxat: Oson'dan chiqarilmaganlar jami («Jadval A»): sarlavha kartasi, kiritilmaganlar banneri, har MNN — oq karta, tugmalar.
@@ -1452,13 +1503,13 @@ function mijozUmumiy(m, ctx, mj, qoy) {
 
 // Bitta mijoz kartasi (02.12, «tartibli»): tepada ism va vaqt, holat belgisi; har modda — DMED nomi va soni, ostida aslida berilgan
 // dori («→ Энап … — 2 quti»); pastda bitta asosiy tugma (keyingi ish) va kichik havolalar.
-function mijozBemorKarta(z, ctx, qoy) {
+function mijozBemorKarta(z, ctx, qoy, yop) {
   const mnnlar = aslidaHolat(z), kerak = osonDori(z), toliq = aslidaToliq(z), qulf = aslidaQulf(z, ctx), oddiy = faqatOddiy(z);
   const holat = z.oson ? ['ok', osonBelgiMatni([z])] : oddiy ? ['', 'Oddiy retsept — Oson\'dan chiqarilmaydi']
     : kerak && !toliq ? ['warn', 'Qaysi dori berilgani kiritilmagan'] : ['info', 'Oson\'dan chiqarilmagan'];
   const dorilar = Array.isArray(z.dorilar) ? z.dorilar : [];
   const boshqa = dorilar.filter((d) => !chiqarDori(d));   // berilmagan / oddiy retsept dorilari — qisqa qator
-  const oyna = () => aslidaOyna(ctx, z, { oraldi: false, tugma: 'Saqlash' });
+  const oyna = () => { if (yop) yop(); aslidaOyna(ctx, z, { oraldi: false, tugma: 'Saqlash' }); };
   const chiqardim = () => tasdiqlash((z.ism || 'Mijoz') + ' — dorilar Oson Apteka\'dan chiqarildimi?')
     .then((ha) => ha && qoy([z], true, () => fon(ctx)('bemorOson', z.id, true)));
   const kiritsin = kerak && !qulf && !toliq;
@@ -1470,9 +1521,9 @@ function mijozBemorKarta(z, ctx, qoy) {
     kiritsin && !z.oson && !oddiy ? h('button', { type: 'button', class: 'link', onclick: chiqardim }, 'Oson\'dan chiqardim') : null,
     z.oson ? h('button', { type: 'button', class: 'link', onclick: () => tasdiqlash('"Oson\'dan chiqarildi" belgisi olib tashlansinmi?')
       .then((ha) => ha && qoy([z], false, () => fon(ctx)('bemorOson', z.id, false))) }, 'Belgini olib tashlash') : null,
-    kochirTugma(z, ctx)].filter(Boolean);
+    kochirTugma(z, ctx, yop)].filter(Boolean);
   return h('div', { class: 'mb-karta' + (z.oson ? ' tayyor' : '') },
-    h('div', { class: 'mb-bosh' }, h('b', { class: 'mb-ism', 'data-asl': '' }, z.ism || 'Mijoz'), h('span', { class: 'mb-vaqt' }, vaqt(z.ts))),
+    yop ? null : h('div', { class: 'mb-bosh' }, h('b', { class: 'mb-ism', 'data-asl': '' }, z.ism || 'Mijoz'), h('span', { class: 'mb-vaqt' }, vaqt(z.ts))),
     h('span', { class: 'mb-holat' + (holat[0] ? ' ' + holat[0] : '') }, holat[1]),
     dorilar.length ? h('div', { class: 'mb-dorilar' },
       ...mnnlar.map(({ q, a, eski }) => {
