@@ -5,7 +5,7 @@ import * as A from './amallar.mjs';
 import * as H from './hisob.mjs';
 import { API_URL } from './config.mjs';
 import { yukla, saqla, tozala, serverga, rasmOl, faylOl, firmaPraysYukla, filialSuratYukla, reimbYukla, yuklashManzil } from './store.mjs';
-import { retseptBosh, retseptIchida, retseptRuxsat, retseptView } from './retsept.mjs';
+import { retseptBosh, retseptIchida, retseptOrqaga, retseptRuxsat, retseptView } from './retsept.mjs';
 import { renderPunkt } from './punkt.mjs';
 import { serverSorovi, sinovdaBajar } from './ishlar.mjs';
 import { bandBolsaQayta, kutayotganKuzat, kutayotganMatn, kutayotganTashlangan, qoidaXatosi, sorovchi, urinishMatni } from './sorov.mjs';
@@ -31,6 +31,7 @@ import { ikon } from './ikon.mjs';
 import { qarzUsta } from './qarz-usta.mjs';
 import { qrKerak, qrOyna, tasdiqHolati, tolovOyna, topshirKarta, yozilgandan } from './qarz-mijoz.mjs';
 import { tanishuvAvto, tanishuvOch } from './tanishuv.mjs';
+import { daftarView } from './qarz-daftar.mjs';
 
 // Telegram skripti brauzerda ham WebApp obyektini yaratadi — haqiqiy Telegram'da initData bo'sh bo'lmaydi.
 const tg = window.Telegram && window.Telegram.WebApp && window.Telegram.WebApp.initData ? window.Telegram.WebApp : null;
@@ -274,7 +275,7 @@ function renderKirish() {
 // 05.11 (foydalanuvchi: "xodim panelini Click uslubiga o'zgartiramiz"; maket docs/maket/dada-xodim-variantlar.html, xodim A):
 // pastda 4 bo'lim — Bosh · Dori · Qarz · Men. Bosh: yashil karta (oy oxirida olasiz + davomat), belgilar to'ri (har belgi yozuvli),
 // «Bugun» — e'tibor kerak bo'lgan narsalar. Retsept va Bilimdon — to'rdan ochiladi (menyuda emas: 6 ta bo'lim 375 px'ga sig'masdi).
-const XTAB = { bosh: 'Bosh sahifa', qarz: 'Qarzlar', men: 'Men', dorilar: 'Dorilar', retsept: 'Retseptlar', oyin: 'Bilimdon', inventar: 'Inventar' };
+const XTAB = { bosh: 'Bosh sahifa', qarz: 'Qarz daftar', men: 'Men', dorilar: 'Dorilar', retsept: 'Retseptlar', oyin: 'Bilimdon', inventar: 'Inventar' };
 
 // 29.10 (foydalanuvchi: "smenani ochish-yopishni olib tashla, davomatni direktor qiladi"): xodim smena ochmaydi, yopmaydi,
 // kassadan xarajat yozmaydi — savdoni direktor kiritadi.
@@ -334,7 +335,7 @@ function renderXodim(x) {
 }
 let qaytishTab = 'bosh';   // Retsept/Bilimdon qaysi bo'limdan ochilgan
 function orqaga() {
-  if (tab === 'retsept' && retseptIchida()) { retseptBosh(); render(true); return; }
+  if (tab === 'retsept' && retseptIchida()) { retseptOrqaga(); render(true); return; }
   if (tab === 'inventar' && inventarOrqaga()) { render(true); return; }
   tab = qaytishTab; render(true);
 }
@@ -370,10 +371,9 @@ function boshView(m, x) {
     h('span', { class: 'x-belgi-d ' + rang }, svg(icon)), h('span', {}, nom));
   m.append(h('nav', { class: 'card x-tor', 'aria-label': 'Amallar' },
     fy('x_qidiruv') ? belgi('qidir', 'Dori qidirish', 'yashil', () => { tab = 'dorilar'; dTab = 'narx'; render(true); qidiruvgaFokus(); }) : null,
-    fy('x_qarz') ? belgi('odam', 'Qarz yozish', 'sariq', () => qarzSheet(x)) : null,
     fy('x_defektura') ? belgi('defektura', 'Kam dori', 'kok', ochir('dorilar', 'kam')) : null,
     retsept ? belgi('retsept', 'Retsept', 'kok', () => { retseptBosh(); qaytishTab = 'bosh'; tab = 'retsept'; render(true); }) : null,
-    belgi('qarz', 'Qarzlarim', 'sariq', ochir('qarz')),
+    belgi('qarz', 'Qarz daftar', 'sariq', ochir('qarz')),
     belgi('oylik', 'Oyligim', 'yashil', ochir('men')),
     fy('x_oyin') ? belgi('oyin', 'Bilimdon', 'qizil', () => { oyinBosh(); qaytishTab = 'bosh'; tab = 'oyin'; render(true); }) : null,
     SERVER && fy('x_inventar') ? belgi('quti', 'Inventar', 'kok', () => { qaytishTab = 'bosh'; tab = 'inventar'; render(true); }) : null));
@@ -421,22 +421,30 @@ function menView(m, x) {
     ishQator({ icon: 'more', rang: '', sarlavha: 'Ko\'rinish', izoh: 'Yangi ko\'rinishga qaytish, harf o\'lchami', onclick: () => xKorinish() })));
 }
 
+// 10.12: Qarz — kompyuterdagi Qarz daftar (telefonda: PIN, undirilgan qarzdan foiz, ko'rish). Eski Mini App qarzlari — bo'lsa, pastda.
+const daftarPin = () => !SERVER || !!(S.daftar && S.daftar.pin);
+const daftarFoiz = () => (S.daftar && S.daftar.foizOy ? 'foiz ' + H.som(S.daftar.foizOy) : '');
+const daftarIzoh = (eski) => {
+  const d = S.daftar || {};
+  return [!daftarPin() ? 'PIN kod qo\'ying' : null, d.ochiqSoni ? 'daftarda ' + d.ochiqSoni + ' ta' : null, d.otganSoni ? d.otganSoni + ' tasi o\'tgan' : null, eski]
+    .filter(Boolean).join(' · ') || 'PIN, foiz, qarzlar';
+};
 function qarzView(m, x) {
+  daftarView(m, { S, x, oqi, amal, amalX, toast, rerender, dir: false });
   const mine = S.qarzlar.filter((q) => q.xodimId === x.id);
+  if (!mine.length) return;
+  m.append(kartaSarlavha('Eski qarzlar (Mini App\'da yozilgan)'));
   // Limit ruxsat kutayotgan qarzlarni ham hisoblaydi — chiziq ham shunday.
   const ochiq = H.xodimOchiq(mine.filter((q) => q.holat === 'ochiq' || q.holat === 'ruxsat'), x.id);
   const pct = S.sozlama.limitXodim > 0 ? Math.min(100, Math.round(ochiq / S.sozlama.limitXodim * 100)) : 0;   // audit 06.11: limit 0 — NaN emas
   m.append(h('div', { class: 'card hero' }, h('div', { class: 'line', style: 'border:0;align-items:baseline' }, h('span', { class: 'muted' }, 'Ochiq qarzlaringiz'), h('b', { class: 'big', style: 'font-size:28px' }, H.som(ochiq))),
     h('div', { class: 'bar' + (pct > 80 ? ' over' : ''), role: 'progressbar', 'aria-valuenow': String(pct), 'aria-valuemin': '0', 'aria-valuemax': '100', 'aria-label': 'Qarz limitidan foydalanish' }, h('i', { style: 'width:' + pct + '%' })),
     h('div', { class: 'muted' }, 'Limitingiz ' + H.som(S.sozlama.limitXodim) + ' — yana ' + H.som(Math.max(0, S.sozlama.limitXodim - ochiq)) + ' yozish mumkin · bitta mijozga ko\'pi bilan ' + H.som(S.sozlama.limitMijoz))));
-  if (fy('x_qarz')) m.append(h('button', { class: 'p', onclick: () => qarzYoz(x) }, '+ Qarz yozish'));
-  else m.append(h('div', { class: 'msg warn' }, 'Qarz yozish direktor tomonidan o\'chirilgan.'));
   // 09.11: xodimdagi qarz pullari — «direktorga bering» va «✓ Direktor qabul qildi».
   const tk = topshirKarta({ amal, toast }, S, x);
   if (tk) m.append(tk);
   m.append(yordam('Mijoz to\'lasa — qarz ostidagi «💵 To\'lov kiritish» ni bosing. Pulni kassaga qo\'shmang — alohida saqlab direktorga bering, direktor qabul qiladi. Mijoz botga ulangan bo\'lsa — unga xabar boradi.', 'Mijoz pulni qaytarsa?'));
   const list = h('div', { class: 'card list' }, kartaSarlavha('Siz yozgan qarzlar'));
-  if (!mine.length) list.append(h('div', { class: 'muted' }, 'Hali qarz yozmagansiz. Mijoz pulsiz dori olsa — "+ Qarz yozish" ni bosing.'));
   const ctx = qarzCtx(x);
   // Audit 09.11: hamma qarz (yopilganlari ham, umrbod) har chizishda chizilardi. Endi: ochiq va ruxsat kutayotganlar tepada,
   // oxirgi 30 kunda yopilganlar (to'langan, rad) ostida; undan eskilari — «Eski qarzlar» ichida, faqat ochilganda chiziladi.
@@ -538,14 +546,14 @@ function oylikView(m, x) {
 // Shtrix-kodlar), «Tez» qatori (Kartaga o'tkazma, Retseptlar), amal kartalari faqat ishi bo'lsa, dori so'rash, «Boshqa bo'limlar» (qarz, inventar,
 // Bilimdon, oylik, Men). Ichki sahifada — Telegram «orqaga» va ‹ (kelgan sahifaga; Bosh'ga qaytganda aylantirish joyi tiklanadi).
 // Qarz yozish — 3 qadamli oyna (qarz-usta.mjs; amal va tekshiruv eski oynadagidek).
-const XY_TAB = { bosh: 'Bosh sahifa', qarz: 'Qarzlarim', men: 'Men', oylik: 'Oyligim', dorilar: 'Dorilar', retsept: 'Retseptlar', oyin: 'Bilimdon', inventar: 'Inventar' };
+const XY_TAB = { bosh: 'Bosh sahifa', qarz: 'Qarz daftar', men: 'Men', oylik: 'Oyligim', dorilar: 'Dorilar', retsept: 'Retseptlar', oyin: 'Bilimdon', inventar: 'Inventar' };
 let xYol = [];   // ichki sahifalar yo'li (orqaga — shu tartibda)
 // 07.11 tun: sahifa almashishi — View Transition (qo'llamasa — oddiy). sinxron — chizishdan keyin darhol DOM'ga tegiladi
 // (qidiruvga fokus, kamera tugmasi: iPhone klaviatura va kamerani faqat bosish ichida ochadi) — o'tishsiz.
 let boshScroll = 0, boshFokus = null;   // 11.11: Bosh'dan ichkariga o'tishdagi aylantirish joyi va ochgan tugma (qaytganda tiklanadi)
 function xOch(t, d, sinxron) { if (tab === 'bosh' && t !== 'bosh') { boshScroll = window.scrollY || 0; boshFokus = fokusEsla(); } if (tab !== t) xYol.push(tab); tab = t; if (d) dTab = d; if (sinxron) render(true); else sahifaOtish(() => render(true)); }
 function xOrqaga() {
-  if (tab === 'retsept' && retseptIchida()) { retseptBosh(); render(true); return; }
+  if (tab === 'retsept' && retseptIchida()) { retseptOrqaga(); render(true); return; }
   if (tab === 'inventar' && inventarOrqaga()) { render(true); return; }
   tab = xYol.pop() || 'bosh';
   sahifaOtish(() => { render(true); if (tab === 'bosh') { if (boshScroll) window.scrollTo(0, boshScroll); fokusTikla(boshFokus); boshFokus = null; } });
@@ -713,8 +721,7 @@ function xBosh(m, x) {
   const qarzIzoh = [ochiqN + ' ta ochiq', otgan ? otgan + ' tasi muddati o\'tgan' : null, kutRuxsat ? kutRuxsat + ' tasi ruxsatda' : null,
     bugungi ? 'bugun +' + bugungi : null].filter(Boolean).join(' · ');
   const qatorlar = [
-    qarz ? { ikon: 'qarzYoz', rang: 'sariq', l: 'Qarz yozish', izoh: 'Mijoz pulsiz oldi', onclick: () => qarzYoz(x) } : null,
-    { ikon: 'qarz', rang: 'sariq', l: 'Qarzlarim', izoh: qarzIzoh, diqqat: otgan > 0 || kutRuxsat > 0, qiymat: H.som(H.xodimOchiq(mine, x.id)), onclick: () => xOch('qarz') },
+    { ikon: 'qarz', rang: 'sariq', l: 'Qarz daftar', izoh: daftarIzoh(mine.length ? qarzIzoh : ''), diqqat: otgan > 0 || kutRuxsat > 0 || !daftarPin(), qiymat: daftarFoiz(), onclick: () => xOch('qarz') },
     inventar ? { ikon: 'inventar', rang: 'binafsha', l: 'Inventar', izoh: 'Telefon bilan sanash', onclick: () => xOch('inventar') } : null,
     oyin ? { ikon: 'oyin', rang: 'binafsha', l: 'Bilimdon', izoh: 'O\'yin va mashqlar', onclick: () => { oyinBosh(); xOch('oyin'); } } : null,
     { ikon: 'oylik', rang: 'yashil', l: 'Oyligim', izoh: 'Oylik, avanslar, davomat', onclick: () => xOch('oylik') },
@@ -738,8 +745,8 @@ function xMen(m, x) {
   const dv = menDavomat(retseptCtx(x));
   m.append(...bolimlar([
     { nom: 'Men', qatorlar: [
-      { ikon: 'qarz', rang: 'sariq', l: 'Qarzlarim', izoh: otgan ? otgan + ' tasining muddati o\'tgan' : mine.length + ' ta ochiq qarz', diqqat: otgan > 0,
-        qiymat: H.som(H.xodimOchiq(mine, x.id)), onclick: () => xOch('qarz') },
+      { ikon: 'qarz', rang: 'sariq', l: 'Qarz daftar', izoh: daftarIzoh(mine.length ? (otgan ? otgan + ' tasining muddati o\'tgan' : mine.length + ' ta eski ochiq qarz') : ''), diqqat: otgan > 0 || !daftarPin(),
+        qiymat: daftarFoiz(), onclick: () => xOch('qarz') },
       { ikon: 'oylik', rang: 'yashil', l: 'Oyligim', izoh: 'Oylik, avanslar' + (dv && !dv.xato ? ' · shu oy ' + dv.keldi + ' kun keldingiz' : ', davomat'), onclick: () => xOch('oylik') },
       fy('x_oyin') ? { ikon: 'oyin', rang: 'binafsha', l: 'Bilimdon', izoh: 'O\'yin va mashqlar — dorilarni yaxshiroq bilish uchun', onclick: () => { oyinBosh(); xOch('oyin'); } } : null].filter(Boolean) },
     { nom: 'Ilova', qatorlar: [

@@ -1386,3 +1386,21 @@ export function demoHolat() {
     sozlama: { limitMijoz: 500000, limitXodim: 3000000, xulosaVaqti: '21:00', aptekaNomi: 'Shaxnoza Dinara Dorixona', boshlangich: { kassa: 0, uy: 0 }, hisobBoshi: { kassa: 0, uy: 0 } }
   };
 }
+
+// ---- Qarz daftar (10.12): sinov rejimida — bo'sh daftar, PIN belgisi holatda ----
+export function daftarKorish(S, men) {
+  const bugun = new Date(Date.now() + 5 * 3600000).toISOString().slice(0, 10);
+  const pinlar = (S.daftar && S.daftar.pinlar) || {};
+  const xodimlar = (S.xodimlar || []).filter((x) => x.faol !== false).map((x) => ({ id: x.id, ism: x.ism, rol: x.rol, pin: !!pinlar[x.id] }));
+  return { bugun, filiallar: (S.filiallar || []).map((f) => ({ id: f.id, nom: f.nom })), xodimlar, qarzlar: [], men: men.id, dir: men.rol === 'direktor' };
+}
+export function daftarPinQoy(S, men, yangi) {
+  if (!/^\d{4}$/.test(String(yangi || ''))) throw new Error('PIN — 4 ta raqam');
+  S.daftar = { ...(S.daftar || {}), pin: true, pinlar: { ...((S.daftar && S.daftar.pinlar) || {}), [men.id]: true } };
+  return { ok: true };
+}
+export function daftarPinTozala(S, men, id) {
+  if (men.rol !== 'direktor') throw new Error('Faqat direktor');
+  if (S.daftar && S.daftar.pinlar) delete S.daftar.pinlar[id];
+  return { ok: true };
+}

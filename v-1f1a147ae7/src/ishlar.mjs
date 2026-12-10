@@ -103,6 +103,11 @@ export const ISHLAR = {
   defekturaNom: [(S, men, eski, yangi) => A.defekturaNom(S, eski, yangi, men.id), (eski, yangi) => ['defektura_nom', [m(eski), m(yangi)]]],
   praysKalitYarat: [() => { throw new Error('Sinov rejimida kalit yo\'q'); }, () => ['prays_kalit_yarat', []]],
   kengaytmaKalitYarat: [() => { throw new Error('Sinov rejimida kalit yo\'q'); }, () => ['kengaytma_kalit_yarat', []]],
+  daftarKalitYarat: [() => { throw new Error('Sinov rejimida kalit yo\'q'); }, () => ['daftar_kalit_yarat', []]],
+  // 10.12: Qarz daftar telefonda — faqat ko'rish, PIN kod, direktor PIN'ni tozalaydi (yozish — kompyuterdagi dasturda).
+  daftarKorish: [(S, men) => A.daftarKorish(S, men), () => ['daftar_korish', []]],
+  daftarPinQoy: [(S, men, yangi, eski) => A.daftarPinQoy(S, men, yangi, eski), (yangi, eski) => ['daftar_pin_qoy', [String(yangi || ''), String(eski || '')]]],
+  daftarPinTozala: [(S, men, id) => A.daftarPinTozala(S, men, id), (id) => ['daftar_pin_tozala', [id]]],
   taTaklifYarat: [(S, men, t) => A.taTaklifYarat(S, t), (t) => ['ta_taklif_yarat', [t]]],
   taminotchiTelefon: [(S, men, t, tel) => A.taminotchiTelefon(S, t, tel), (t, tel) => ['taminotchi_telefon', [t, m(tel)]]],
   taminotchiUzish: [(S, men, t) => A.taminotchiUzish(S, t), (t) => ['taminotchi_uzish', [t]]],

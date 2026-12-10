@@ -11,7 +11,7 @@ import { doira, RANGLAR } from './diagramma.mjs';
 import { BOT_USERNAME, UY_PULI } from './config.mjs';
 import { DEF_HOLAT, amalToast, aslNomEl, defBuyurtma, defKerakka, defQoldiqEl, defQoldiqXatoEl, defQoldiqYukla, defekturaYozKarta, keldiTasdiq, kelganKarta, nomTuzatOyna, praysQidiruv, yozganEl, yozganlar } from './bolimlar.mjs';
 import { shtrixDirektor } from './shtrix.mjs';
-import { punktlarView, retseptBosh, retseptIchida, retseptView } from './retsept.mjs';
+import { punktlarView, retseptBosh, retseptIchida, retseptOrqaga, retseptView } from './retsept.mjs';
 import { sanashXabari } from './xabar.mjs';
 import { oyinBanner, oyinView } from './oyin.mjs';
 import { davomatBugun, davomatView } from './davomat.mjs';
@@ -37,6 +37,7 @@ import { hisobKarta, qisqaSana } from './taminot-hisob.mjs';
 import { taDorilarKarta, tahlilTa, tahlilView } from './taminot-tahlil.mjs';
 import { reimbView } from './reimb.mjs';
 import { raqobatView } from './raqobat.mjs';
+import { daftarView } from './qarz-daftar.mjs';
 
 // Sahifalar nomi (sarlavha va global qidiruv — 07.11 tun, `globalQidir`).
 export const SAHIFA_NOM = { bosh: 'Direktor paneli', daftar: 'Kunlik daftar', smena: 'Savdo', tamin: 'Ta\'minotchilar', more: 'Bo\'limlar',
@@ -185,7 +186,7 @@ export function renderDirektor(root, ctx) {
   // Yangi ko'rinish: orqaga — kelgan yo'l bo'yicha (retsept punkti / inventar ichida — avval o'sha ichki sahifa yopiladi).
   const yOrqaga = () => {
     if (tab === 'qoldiq' && sub === 'inventar' && inventarOrqaga()) { ctx.rerender(true); return; }
-    if (tab === 'retsept' && !sub && retseptIchida()) { retseptBosh(); ctx.rerender(true); return; }
+    if (tab === 'retsept' && !sub && retseptIchida()) { retseptOrqaga(); ctx.rerender(true); return; }
     const p = yol.pop();
     tab = p ? p.tab : 'bosh'; sub = p ? p.sub : null;
     sahifaOtish(() => ctx.rerender(true));
@@ -196,7 +197,7 @@ export function renderDirektor(root, ctx) {
   // Audit 06.11: Telegram «orqaga» (Android tugmasi) ham shu — ilova yopilmasin; asosiy bo'limlardan — Bosh'ga.
   if (yangi) orqagaQoy(orqaga || (yTab !== 'bugun' ? () => { yTab = 'bugun'; sahifaOtish(() => ctx.rerender(true)); } : null));
   else {
-    orqagaQoy(orqaga || (tab === 'retsept' && retseptIchida() ? () => { retseptBosh(); ctx.rerender(true); }   // qayta audit: punkt ichidan — Retseptlar
+    orqagaQoy(orqaga || (tab === 'retsept' && retseptIchida() ? () => { retseptOrqaga(); ctx.rerender(true); }   // qayta audit: punkt ichidan — Retseptlar
       : tab !== 'bosh' ? () => go('bosh') : null));
   }
   // Retsept punkti ichida o'zining «‹ Retseptlar» tugmasi bor — ikkita qaytish chiqmasin (audit 05.11 qoidasi).
@@ -563,7 +564,7 @@ export function renderDirektor(root, ctx) {
 
   // ---------- Bo'limlar ----------
   if (tab === 'more' && !sub) {
-    const ochiqQ = S.qarzlar.filter((q) => q.holat === 'ochiq'), otgan = ochiqQ.filter((q) => H.muddatiOtgan(q)).length;
+    const qx = qarzXulosa(S), otgan = qx.otgan;
     const defG = H.defekturaGuruh(S.defektura || []);
     const defOchiq = defG.filter((g) => g.holat === 'yangi').length, defBuyurtma = defG.filter((g) => g.holat === 'buyurtma').length;
     // Guruhlangan ro'yxat: har guruhda 3 tadan ko'p emas; diqqat talab qilgani sariq izoh bilan.
@@ -574,7 +575,7 @@ export function renderDirektor(root, ctx) {
         { l: 'O\'zgarishlar tarixi', n: 'Kim, qachon, nimani o\'zgartirdi', onclick: () => go('more', 'audit') }] },
       { nom: 'Pul', qatorlar: [{ l: 'Savdo', n: 'Har kunlik savdoni kiritish, tarix', onclick: () => go('smena') },
         { l: 'Ta\'minotchilar', n: taIzohEl(S, taJami(S).qarz > 0 ? H.som(taJami(S).qarz) + ' qarzimiz' : 'Qarzimiz yo\'q', ''), onclick: () => go('tamin') },
-        UY_PULI ? q('uy', 'Uy puli', H.som(uy)) : null, q('qarz', 'Mijozlar qarzi', otgan ? otgan + ' tasi muddati o\'tgan' : H.som(ochiqQ.reduce((a, z) => a + H.qarzQoldiq(z), 0)), otgan > 0),
+        UY_PULI ? q('uy', 'Uy puli', H.som(uy)) : null, q('qarz', 'Mijozlar qarzi', otgan ? otgan + ' tasi muddati o\'tgan' : H.som(qx.summa), otgan > 0),
         q('oylik', 'Oyliklar', 'Avans, oy oxiri')] },
       // 03.11 (foydalanuvchi: "buyurtma berilganlar va kerak — 2 ta bo'lim"): Defektura ichidagi ikki bo'limga to'g'ridan-to'g'ri.
       { nom: 'Dorilar', qatorlar: [{ l: 'Defektura — Kerak', n: defOchiq ? defOchiq + ' ta dori kerak' : 'Kam qolgan dorilar', diqqat: defOchiq > 0,
@@ -599,7 +600,12 @@ export function renderDirektor(root, ctx) {
     ], { plitka: true }));
   }
 
+  // 10.12: Mijozlar qarzi — kompyuterdagi Qarz daftar (telefonda faqat ko'rish). Eski Mini App qarzlari — bo'lsa, pastda.
   if (sub === 'qarz') {
+    daftarView(m, { ...ctx, oqi: ctx.oqi || (ctx.retseptCtx && ctx.retseptCtx().oqi), dir: true });
+    if (S.qarzlar.length) m.append(kartaSarlavha('Eski qarzlar (Mini App\'da yozilgan)'));
+  }
+  if (sub === 'qarz' && S.qarzlar.length) {
     const qol = (q) => H.qarzQoldiq(q);
     const ochiq = S.qarzlar.filter((q) => q.holat === 'ochiq');
     m.append(h('div', { class: 'grid2' }, h('div', { class: 'card' }, h('span', { class: 'muted' }, 'Ochiq qarz'), h('b', {}, H.som(ochiq.reduce((a, q) => a + qol(q), 0)))),
@@ -962,12 +968,19 @@ function bugungiYozuvlar(ctx, bugun) {
   return sc;
 }
 
+// 10.12: Mijozlar qarzi — kompyuterdagi Qarz daftar (holatdagi xulosa, daftar_holat) + eski Mini App qarzlari (bo'lsa).
+export function qarzXulosa(S) {
+  const ochiqQ = (S.qarzlar || []).filter((q) => q.holat === 'ochiq'), otganQ = ochiqQ.filter((q) => H.muddatiOtgan(q));
+  const d = S.daftar || {};
+  return { summa: ochiqQ.reduce((a, q) => a + H.qarzQoldiq(q), 0) + (Number(d.ochiqSumma) || 0), otgan: otganQ.length + (Number(d.otganSoni) || 0),
+    otganSumma: otganQ.reduce((a, q) => a + H.qarzQoldiq(q), 0) + (Number(d.otganSumma) || 0) };
+}
 // Mijozlar qarzi — qisqa karta.
 function qarzKarta(ctx, go) {
   const { S } = ctx;
-  const ochiqQ = S.qarzlar.filter((q) => q.holat === 'ochiq'), otgan = ochiqQ.filter((q) => H.muddatiOtgan(q));
+  const qx = qarzXulosa(S), otgan = { length: qx.otgan };
   return h('button', { class: 'card' + (otgan.length ? ' diqqat' : ''), style: 'height:auto;align-items:flex-start;gap:4px', onclick: () => go('more', 'qarz') },
-    h('span', { class: 'muted' }, 'Mijozlar qarzi'), h('b', { style: 'font-size:18px;font-variant-numeric:tabular-nums' }, H.som(ochiqQ.reduce((a, q) => a + H.qarzQoldiq(q), 0))),
+    h('span', { class: 'muted' }, 'Mijozlar qarzi'), h('b', { style: 'font-size:18px;font-variant-numeric:tabular-nums' }, H.som(qx.summa)),
     h('span', { class: 'muted', style: otgan.length ? 'color:var(--warn);font-weight:600' : '' }, otgan.length ? otgan.length + ' tasi muddati o\'tgan' : 'muddati o\'tgan yo\'q'));
 }
 
@@ -1047,10 +1060,10 @@ const DIQQAT = {
 export function diqqatQatorlari(ctx, go, bugun) {
   const { S } = ctx;
   const ishlar = boshIshlar(ctx, go, bugun).filter((i) => i.tur !== 'defektura');   // Defektura — sahifaning o'zida, birinchi
-  const otgan = S.qarzlar.filter((q) => q.holat === 'ochiq' && H.muddatiOtgan(q));
-  if (otgan.length) {
-    ishlar.push({ tur: 'qarzOtgan', icon: 'qarz', rang: 'warn', sarlavha: 'Muddati o\'tgan qarzlar', son: otgan.length,
-      izoh: otgan.length + ' ta mijoz · ' + H.som(otgan.reduce((a, q) => a + H.qarzQoldiq(q), 0)), onclick: () => go('more', 'qarz') });
+  const qx = qarzXulosa(S);
+  if (qx.otgan) {
+    ishlar.push({ tur: 'qarzOtgan', icon: 'qarz', rang: 'warn', sarlavha: 'Muddati o\'tgan qarzlar', son: qx.otgan,
+      izoh: qx.otgan + ' ta qarz · ' + H.som(qx.otganSumma), onclick: () => go('more', 'qarz') });
   }
   if (kalitOlinmagan(S)) {
     ishlar.push({ tur: 'kalit', icon: 'xato', rang: 'warn', sarlavha: 'Kengaytma kaliti olinmagan', izoh: 'Xavfsizlik: Sozlamalar → «Aptekadagi kompyuter» → «Kengaytma kaliti olish»',
@@ -1156,7 +1169,7 @@ function bugunView(m, ctx, go, bugun) {
 function pulBolim(m, ctx, go, bugun) {
   const { S } = ctx;
   const sv = H.kunSavdo(S.smenalar, bugun);
-  const ochiqQ = S.qarzlar.filter((q) => q.holat === 'ochiq'), otgan = ochiqQ.filter((q) => H.muddatiOtgan(q)).length;
+  const qx = qarzXulosa(S), otgan = qx.otgan;
   const taIsh = taIshlar(S);
   m.append(...bolimlar([
     { nom: 'Har kuni', qatorlar: [
@@ -1167,7 +1180,7 @@ function pulBolim(m, ctx, go, bugun) {
       { ikon: 'tamin', rang: 'sariq', l: 'Ta\'minotchilar', izoh: taIzohEl(S, taIsh || (S.taminotchilar.length + ' ta'), taIsh ? '' : ' · qarzimiz'), diqqat: !!taIsh,
         qiymat: H.som(taJami(S).qarz), onclick: () => go('tamin') },
       { ikon: 'mijoz', rang: 'sariq', l: 'Mijozlar qarzi', izoh: otgan ? otgan + ' tasi muddati o\'tgan' : 'Muddati o\'tgan yo\'q', diqqat: otgan > 0,
-        qiymat: H.som(ochiqQ.reduce((a, q) => a + H.qarzQoldiq(q), 0)), onclick: () => go('more', 'qarz') },
+        qiymat: H.som(qx.summa), onclick: () => go('more', 'qarz') },
       { ikon: 'oylik', rang: 'binafsha', l: 'Oyliklar', izoh: 'Avans, oy oxiri', onclick: () => go('more', 'oylik') }] },
     { nom: 'Hisobot', qatorlar: [
       { ikon: 'diagramma', rang: 'kok', l: 'Kirim va chiqim', izoh: 'Doira diagramma', onclick: () => go('more', 'oqim') },
@@ -1641,7 +1654,16 @@ function sozlamaView(m, ctx, x, fil, go) {
       : 'Kengaytma kaliti olingach, kengaytma eski kalit bilan ishlamaydi — darhol har kompyuterdagi kengaytmaga yangisini qo\'yasiz. Davom etilsinmi?')
       .then((ha) => ha && ctx.amal('kengaytmaKalitYarat').then(kalitOyna('Kengaytma kaliti',
         'Aptekadagi HAR kompyuterda: Chrome → DMED kengaytmasi → "Partiyalar" sahifasi → "Server kaliti" → yangi kalitni qo\'ying → Saqlash.\nNakladnoy dasturiga tegmang — u o\'z kaliti bilan ishlayveradi.'))) },
-      pr.kengaytmaKalit ? 'Yangi kengaytma kaliti' : 'Kengaytma kaliti olish')));
+      pr.kengaytmaKalit ? 'Yangi kengaytma kaliti' : 'Kengaytma kaliti olish'),
+    // 10.12: Qarz daftar dasturi (kompyuterdagi .exe — miniapp/daftar/) — uchinchi kalit (20261210020000_qarz_daftar.sql).
+    h('b', {}, 'Qarz daftar dasturi'),
+    h('div', { class: 'muted' }, (pr.daftarKalit ? 'Kalit bor.' : 'Kalit olinmagan. Dastur ochilganda kalitni so\'raydi.')
+      + ' Dasturni aptekadagi kompyuterda havola orqali yuklab oling (QarzDaftar.exe) va ish stoliga qo\'ying.'),
+    h('button', { onclick: () => nusxaOl(new URL('daftar/QarzDaftar.exe', location.href).href, ctx.toast) }, 'Dastur havolasidan nusxa olish'),
+    h('button', { onclick: () => (pr.daftarKalit ? tasdiqlash('Yangi qarz daftar kaliti olinsa, eskisi darhol ishlamay qoladi — har kompyuterdagi Qarz daftar dasturiga yangisini qo\'yasiz. Davom etilsinmi?') : Promise.resolve(true))
+      .then((ha) => ha && ctx.amal('daftarKalitYarat').then(kalitOyna('Qarz daftar kaliti',
+        'Aptekadagi kompyuterda: Qarz daftar dasturini oching → kalit so\'raladi → shu kalitni qo\'ying → Saqlash.\nKalit almashsa — dasturda ⚙ → «Kalitni almashtirish».'))) },
+      pr.daftarKalit ? 'Yangi qarz daftar kaliti' : 'Qarz daftar kaliti olish')));
 
   // Bot
   m.append(h('div', { class: 'card' }, kartaSarlavha('Telegram bot'), qaytaOchOldin(),
