@@ -2616,3 +2616,9 @@ html:not(.yangi-qobiq) .ok-pastki { bottom: calc(61px + env(safe-area-inset-bott
 .mq-ok { flex: none; color: var(--muted); font-size: 20px; line-height: 1; }
 .mq.tayyor .mq-ism { font-weight: 500; }
 .mq-oyna .mb-karta { padding: 0; background: none; }
+
+/* 10.12: Qarz daftar (telefonda — ko'rish) */
+.qd-qidir { width: 100%; min-height: 44px; padding: 0 14px; border: 0; border-radius: 12px; background: var(--fill); color: inherit; font: inherit; }
+.qd-qidir:focus-visible { outline: 3px solid var(--accent); outline-offset: 2px; }
+.qd-qator { text-align: left; width: 100%; }
+.qd-bekor { opacity: .6; text-decoration: line-through; }

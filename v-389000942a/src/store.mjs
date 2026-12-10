@@ -44,7 +44,7 @@ const sarlavha = (initData) => ({ 'content-type': 'application/json', 'x-telegra
 // Server kalitni (C1) e'tiborsiz qoldiradigan, lekin fayl yuboradigan yoki havola yaratadigan amallar (api.mjs OQISH/KALITSIZ):
 // zaxira yo'ldan qayta yuborilsa — direktorga ikkinchi fayl yoki «yangi bemor yo'q» xatosi (audit 06.11). Faqat bitta yo'l.
 export const BIR_YOL = new Set(['narx_yorliq', 'dorilar_excel', 'reimb_excel', 'taminot_excel', 'ta_excel', 'fayl_havola', 'punkt_excel', 'punkt_royxat_excel', 'zaxira', 'bot_ulash', 'taklif_yarat',
-  'ta_taklif_yarat', 'punkt_taklif', 'prays_kalit_yarat', 'kengaytma_kalit_yarat']);
+  'ta_taklif_yarat', 'punkt_taklif', 'prays_kalit_yarat', 'kengaytma_kalit_yarat', 'daftar_kalit_yarat']);
 // 07.11 tun: telefonga yuklash manzili (Telegram downloadFile) — server bergan yo'l ('yuklash/<token>') hozir birinchi turgan,
 // ya'ni havola so'rovi o'tgan yo'lga (Supabase yoki Cloudflare o'tkazgichi — worker/index.js) qo'shiladi. To'liq https manzil.
 export function yuklashManzil(yolMatn) {

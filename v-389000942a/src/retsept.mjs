@@ -812,7 +812,8 @@ function orashView(m, ctx, tp) {
   }
   const olibKetgan = b.length - oralgan - navbat.length;
   if (olibKetgan) m.append(h('div', { class: 'muted' }, 'O\'ralmay olib ketilgan: ' + olibKetgan + ' bemor (ro\'yxatda «Olib ketildi»)'));
-  // 07.12 (egasi: «ismni qo'lda yozardim — A4 ga chiqarib ber, qaychida kesib paket ichiga solaman»): o'ralmaganlar — faqat ism-sharif.
+  // 07.12 (egasi: «ismni qo'lda yozardim — A4 ga chiqarib ber, qaychida kesib paket ichiga solaman»): o'ralmaganlar.
+  // 10.12: ism ostida berilgan dorilar (MNN) va soni — server bazadan oladi, ilova faqat id yuboradi.
   const oralmaganlar = b.filter((z) => z.holat === 'berildi' && !z.oraldi);
   if (oralmaganlar.length) {
     const tugma = h('button', { type: 'button', class: 's orash-yorliq', onclick: () => {
@@ -822,7 +823,7 @@ function orashView(m, ctx, tp) {
         .finally(() => { tugma.disabled = false; });
     } }, '✂️ Ism yorliqlari (A4) — ' + oralmaganlar.length + ' ta');
     m.append(h('div', { class: 'orash-yorliq-q' }, tugma,
-      h('div', { class: 'muted' }, 'O\'ralmagan bemorlarning ism-familiyasi, bitta A4 da 51 ta. Fayl botdan Telegram\'ingizga keladi — kompyuterda ochib chop eting va kesing.')));
+      h('div', { class: 'muted' }, 'O\'ralmagan bemorlarning ism-familiyasi, berilgan dorilari (MNN) va soni, bitta A4 da 30 ta. Fayl botdan Telegram\'ingizga keladi — kompyuterda ochib chop eting va kesing.')));
   }
   const card = h('div', { class: 'list ok-royxat' });
   const belgila = (z, v) => oraldiBelgila(ctx, z, v);
