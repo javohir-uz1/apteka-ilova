@@ -21,7 +21,6 @@ import { narxXodimKarta } from './nazorat.mjs';
 import { bronKarta, bronYuklanganmi } from './bron.mjs';
 import { sorovKarta } from './filial-sorov.mjs';
 import { otkazmaKarta, otkazmaSorashOch, otkazmaYuklanganmi } from './kassa.mjs';
-import { kirimQongiroq } from './kirim.mjs';
 import { keldiHolat, keldiKarta, keldiOch } from './keldi.mjs';
 import { inventarOrqaga, inventarView } from './inventar.mjs';
 import { oyinBanner, oyinBosh, oyinView } from './oyin.mjs';
@@ -39,7 +38,7 @@ if (tg) {
   // Pastga surilganda ilova yopilib qolmasin (sahifa ichida aylantirish ishlayveradi). Telegram 7.7+.
   try { if (tg.disableVerticalSwipes) tg.disableVerticalSwipes(); } catch (e) { /* eski Telegram */ }
 }
-mavzu(tg);   // doim yorug' mavzu; Telegram sarlavhasi va foni ham shu ranglarda
+mavzu(tg);   // yorug' / tun (Telegram mavzusi yoki «Ko'rinish» tanlovi); Telegram sarlavhasi va foni ham shu ranglarda
 
 const SERVER = !!API_URL;
 let S = SERVER ? null : yukla();
@@ -279,7 +278,6 @@ function renderXodim(x) {
   root.append(h('header', { class: 'top' }, h('span', { class: 'avatar', 'aria-hidden': 'true' }, x.ism[0]),
     h('div', { class: 't' }, h('h1', {}, tab === 'bosh' ? h('span', { 'data-asl': '' }, x.ism) : XTAB[tab]),
       h('span', {}, h('span', { 'data-asl': '' }, filialOf(x.filialId).nom), (x.daraja === 2 ? ' · 2-daraja' : '') + (tab === 'bosh' ? '' : ' · '), tab === 'bosh' ? null : h('span', { 'data-asl': '' }, x.ism))),
-    SERVER ? kirimQongiroq(retseptCtx(x), () => { if (tab === 'bosh') rerender(); }) : null,   // 02.12: Kelgan dorilar — hamma sahifada
     yozuvTugma(render, x.id)));
   const m = h('main', {});
   // Retsept va Bilimdon menyuda yo'q — tepada qaytish (qayerdan kelgan bo'lsa — o'sha bo'limga). Retseptning ichki sahifasida
@@ -375,8 +373,6 @@ function boshView(m, x) {
   if (SERVER) m.append(sorovKarta(ctx, () => { if (tab === 'bosh') rerender(); }));
   // 10.11 tun: «Kartaga tushdimi?» — mijoz o'tkazmasini direktorga so'rash (kassa.mjs).
   if (SERVER) { const ok = otkazmaKarta(ctx, () => { if (tab === 'bosh') rerender(); }); if (ok) m.append(ok); }
-  // 10.11 kunduz: Oson'da filialga ko'chirilgan dorilar — sanab tasdiqlash (kirim.mjs).
-  // 02.12 (egasi: "asosiy ekranning pastidan olib tashla, faqat qo'ng'iroqchadan"): «Kelgan dorilar» — faqat sarlavhadagi 🔔.
   // 11.11: «Yangi kelgan dorilar» — faqat ma'lumot (keldi.mjs): amal kartalaridan keyin; «Qidiruv» o'chiq bo'lsa — yo'q.
   if (SERVER && fy('x_qidiruv')) m.append(keldiKarta(ctx, () => { if (tab === 'bosh') rerender(); }));
   const sk = shtrixKarta(S);
@@ -530,7 +526,6 @@ function renderXodimYangi(x) {
   const fNom = filialOf(x.filialId).nom;   // audit 10.11: nomlar data-asl (kirill rejimida o'girilmaydi)
   root.append(h('header', { class: 'top yh' }, orqa || h('span', { class: 'avatar', 'aria-hidden': 'true' }, x.ism[0]),
     h('div', { class: 't' }, h('h1', {}, ichki ? XY_TAB[tab] : h('span', { 'data-asl': '' }, x.ism)), h('span', {}, h('span', { 'data-asl': '' }, fNom), (x.daraja === 2 ? ' · 2-daraja' : '') + ' · ', ichki ? h('span', { 'data-asl': '' }, x.ism) : kunNomi())),
-    SERVER ? kirimQongiroq(retseptCtx(x), () => { if (tab === 'bosh') rerender(); }) : null,   // 02.12: Kelgan dorilar — hamma sahifada
     yozuvTugma(render, x.id)));
   const m = h('main', { class: ichki ? 'y-ichki' : 'y-ildiz yx' });
   if (tab === 'bosh') xBosh(m, x);

@@ -715,7 +715,7 @@ function partiyaView(m, ctx) {
   guruh.forEach((xs, k) => {
     m.append(h('div', { class: 'card list' }, kartaSarlavha(k), ...xs.map((x) => {
       const [matn, rang] = holat(x);
-      return h('div', { class: 'item', style: x.p.faol === false ? 'background:#F1F4F2' : '' },
+      return h('div', { class: 'item', style: x.p.faol === false ? 'background:var(--fill)' : '' },
         h('div', { class: 'line', style: 'border:0;padding:0' }, h('b', {}, x.p.savdoNomi || '—'), h('span', { style: 'color:' + rang + ';font-weight:600;white-space:nowrap' }, matn)),
         h('div', { class: 'muted' }, 'Seriya ' + (x.p.seriya || '—') + ' · ' + (x.p.ishlabChiqarilgan || '?') + ' – ' + (x.p.yaroqlilik || '?') + (x.p.narx ? ' · narx (1 dona): ' + x.p.narx + ' so\'m' : '')),
         ...partiyaOson(ctx, nz.get(x.p.id), direktor));
@@ -1406,7 +1406,7 @@ function osonPunkt(m, ctx, tp, nom, bolim = false) {
     h('button', { class: 'oj-ikkinchi', onclick: () => nusxaOl(nusxa, ctx.toast, 'Jadval nusxalandi ✓') }, 'Nusxalash'),
     !yangi.length && belgili.length ? h('button', { class: 'oj-ikkinchi', onclick: () => tasdiqlash(sar + ' — "Oson\'dan chiqarildi" belgisi hamma bemordan olib tashlansinmi?')
       .then((ha) => ha && qoy(belgili, false, () => fon(ctx)('osonToplam', tp.punktId, tp.kun, false, belgili.length))) }, 'Belgini olib tashlash') : null);
-  const royxat = ochiladi('Bemorlar ro\'yxati (' + bem.length + ')', bem.slice().sort((a, c) => a.n - c.n).map((z) => h('div', { class: 'item', style: z.oson ? 'background:#F1F4F2' : '' },
+  const royxat = ochiladi('Bemorlar ro\'yxati (' + bem.length + ')', bem.slice().sort((a, c) => a.n - c.n).map((z) => h('div', { class: 'item', style: z.oson ? 'background:var(--fill)' : '' },
     h('div', { class: 'line', style: 'border:0;padding:0' }, h('b', { 'data-asl': '' }, z.n + ') ' + (z.ism || 'Ismsiz')), z.oson ? h('span', { style: 'color:var(--accent)' }, '✓') : null),
     ...(Array.isArray(z.dorilar) ? z.dorilar : []).map((d) => h('div', { style: 'padding-left:12px', 'data-asl': '' }, '• ' + doriMatni(d))))),
   { k: 'oson-' + tp.punktId + tp.kun, cls: 'karta list' });

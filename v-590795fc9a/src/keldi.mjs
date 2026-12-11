@@ -1,7 +1,6 @@
 // «Yangi kelgan dorilar» (11.11; egasi: "hamma filial xodimlari va direktor bugun nima kelganini ko'rsin — nomi, soni, narxi, hammasi";
 // 1-filial va 4-filial Osnovnoy'dan oladi — Osnovnoy'dagi qatorda «+ <filial> uchun kerak»). Ma'lumot: server osonKeldi(kun) —
 // kengaytma Oson'dan taxminan har 30 daqiqada yuboradi. Ekranlar sodda (keksa xodimlar): bitta karta, bitta ro'yxat.
-// «📦 Kelgan dorilar» (kirim.mjs — ko'chirishni sanash) bilan adashmasin: bu karta faqat ma'lumot, nomi va belgisi boshqa.
 //   keldiKarta(ctx, chiz, { doim })  — karta «Yangi kelgan dorilar — bugun N xil» (N = 0 va Oson yangi — yashirin; doim — «Dorilar»da
 //                                      bo'sh bo'lsa ham kirish joyi); bosilsa — keldiOyna.
 //   keldiOyna(ctx)                    — oyna: «Bugun | Kecha» (sarlavha shunga qarab), bitta holat qatori («Keldi: Osnovnoy · N xil ·
