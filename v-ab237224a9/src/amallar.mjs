@@ -311,18 +311,6 @@ export function qarzUndirish(s, qarzId, summaStr, hamyon, direktorId) {
   if (t.toliq) { q.holat = 'undirildi'; q.hal = Date.now(); }
 }
 
-// 09.11: mijoz qarzi (sinov rejimi — server qoidalari bilan bir xil, botsiz: mijoz tasdig'i va QR yo'q).
-export function qarzBer(s, xodimId, forma, now = Date.now()) {
-  // 11.11: qaysi filialda berildi — asosiy ish joyi (bo'sh) yoki ikkinchi ish joyi (SQL qarz_yozish p_filial bilan bir xil).
-  const z = xodim(s, xodimId), x = z && H.ishdagi(z, s);
-  const fil = String((forma && forma.filial) || '').trim();
-  if (fil && x && fil !== x.filialId && fil !== z.qoshimchaFilial) throw new Error('Bu filialda ishlamaysiz');
-  const r = qarzYozish(s, xodimId, forma, now);
-  if (fil) r.qarz.filialId = fil;
-  r.qarz.dorilar = String(forma.dorilar || '').replace(/\s+/g, ' ').trim().slice(0, 300);
-  r.qarz.pullar = [];
-  return { ...r, chatBor: false };
-}
 export function qarzQrYoq() { throw new Error('QR faqat Telegram ilovasida (serverda) ishlaydi'); }
 // Xodim: mijoz to'ladi — pul xodimda; qisman bo'lsa qolganiga yangi muddat (3/7/14/30 kun).
 export function qarzTolov(s, xodimId, qarzId, summaStr, muddatKun, now = Date.now()) {
@@ -1392,12 +1380,22 @@ export function daftarKorish(S, men) {
   const bugun = new Date(Date.now() + 5 * 3600000).toISOString().slice(0, 10);
   const pinlar = (S.daftar && S.daftar.pinlar) || {};
   const xodimlar = (S.xodimlar || []).filter((x) => x.faol !== false).map((x) => ({ id: x.id, ism: x.ism, rol: x.rol, pin: !!pinlar[x.id] }));
-  return { bugun, filiallar: (S.filiallar || []).map((f) => ({ id: f.id, nom: f.nom })), xodimlar, qarzlar: [], men: men.id, dir: men.rol === 'direktor' };
+  return { bugun, filiallar: (S.filiallar || []).map((f) => ({ id: f.id, nom: f.nom, ...(f.daftarLimit ? { limit: f.daftarLimit } : {}) })), xodimlar, qarzlar: [], men: men.id, dir: men.rol === 'direktor' };
 }
 export function daftarPinQoy(S, men, yangi) {
   if (!/^\d{4}$/.test(String(yangi || ''))) throw new Error('PIN — 4 ta raqam');
   S.daftar = { ...(S.daftar || {}), pin: true, pinlar: { ...((S.daftar && S.daftar.pinlar) || {}), [men.id]: true } };
   return { ok: true };
+}
+export function daftarLimitQoy(S, men, filialId, limit) {
+  if (men.rol !== 'direktor') throw new Error('Faqat direktor');
+  const l = Number(limit);
+  if (!Number.isSafeInteger(l) || l < 0) throw new Error('Limit noto\'g\'ri');
+  if (l > 0 && l < 10000) throw new Error('Limit juda kichik — so\'mda yozing (masalan 5 000 000)');
+  const f = (S.filiallar || []).find((x) => x.id === filialId);
+  if (!f) throw new Error('Filial topilmadi');
+  if (l) f.daftarLimit = l; else delete f.daftarLimit;
+  return { ok: true, ochiq: 0 };
 }
 export function daftarPinTozala(S, men, id) {
   if (men.rol !== 'direktor') throw new Error('Faqat direktor');

@@ -5,7 +5,7 @@ import * as A from './amallar.mjs';
 import * as H from './hisob.mjs';
 import { API_URL } from './config.mjs';
 import { yukla, saqla, tozala, serverga, rasmOl, faylOl, firmaPraysYukla, filialSuratYukla, reimbYukla, yuklashManzil } from './store.mjs';
-import { retseptBosh, retseptIchida, retseptRuxsat, retseptView } from './retsept.mjs';
+import { retseptBosh, retseptIchida, retseptOrqaga, retseptRuxsat, retseptView } from './retsept.mjs';
 import { renderPunkt } from './punkt.mjs';
 import { serverSorovi, sinovdaBajar } from './ishlar.mjs';
 import { bandBolsaQayta, kutayotganKuzat, kutayotganMatn, kutayotganTashlangan, qoidaXatosi, sorovchi, urinishMatni } from './sorov.mjs';
@@ -28,8 +28,7 @@ import { oyinBanner, oyinBosh, oyinView } from './oyin.mjs';
 import { menDavomat } from './davomat.mjs';
 import { bolimlar, qator as qobiqQator, eskiKorinishmi, haptik, korinishOyna, korinishQolla, orqagaTugma, sozlamaTugmasi } from './qobiq.mjs';
 import { ikon } from './ikon.mjs';
-import { qarzUsta } from './qarz-usta.mjs';
-import { qrKerak, qrOyna, tasdiqHolati, tolovOyna, topshirKarta, yozilgandan } from './qarz-mijoz.mjs';
+import { qrKerak, qrOyna, tasdiqHolati, tolovOyna, topshirKarta } from './qarz-mijoz.mjs';
 import { tanishuvAvto, tanishuvOch } from './tanishuv.mjs';
 import { daftarView } from './qarz-daftar.mjs';
 
@@ -98,10 +97,6 @@ const FORMA = { smenaOchish: 'ochish-', punktBemor: 'punkt-', defekturaYoz: 'def
 // amalX(xatoQoy, nom, ...args) — qoida xatosi (server 400, shu yerdagi tekshiruv) matnini avval xatoQoy(matn) ga beradi
 // (maydon tagiga qo'yish); qo'ymasa yoki xato tarmoq/server/kirishniki bo'lsa — umumiy xabar.
 // Natija: muvaffaqiyatda — server natijasi (bo'sh bo'lsa true), takrorda — TAKROR (sorov.mjs), xatoda — null.
-// Oxirgi muvaffaqiyatsiz amal sababi (audit 09.11): chaqiruvchi xabarni turiga qarab yozsin (qarz-usta.mjs xatoMatni).
-// { tur: 'eskirdi' (401) | 'tarmoq' | 'server' (5xx) | 'band' (boshqa amal ketyapti) | 'qoida' (400, tekshiruv), matn }.
-let oxirgiXato = null;
-const xatoTuri = (e) => (e && e.status === 401 ? 'eskirdi' : e && e.tarmoq ? 'tarmoq' : e && e.status >= 500 ? 'server' : 'qoida');
 // 401 (audit 09.11): Telegram kirish ma'lumoti eskirgan — amal ham, qidiruv ham endi o'tmaydi: tepada «Ilova eskirdi» va
 // «Ilovani yopish» (avval faqat xabar chiqib, xodim qayta-qayta bosardi).
 function eskirdiTekshir(e) {
@@ -128,8 +123,7 @@ function tugmaBand() {
   };
 }
 async function bajar(nom, args, xatoQoy) {
-  oxirgiXato = null;
-  if (band) { oxirgiXato = { tur: 'band', matn: '' }; toast('Oldingi amal saqlanmoqda — bir soniyadan keyin qayta bosing', 'xato'); return null; }
+  if (band) { toast('Oldingi amal saqlanmoqda — bir soniyadan keyin qayta bosing', 'xato'); return null; }
   const men = H.ishdagi((S.xodimlar || []).find((z) => z.id === kim), S) || { id: kim };   // ta'minotchi: faqat id
   let qaytar = null;
   try {
@@ -153,7 +147,6 @@ async function bajar(nom, args, xatoQoy) {
   } catch (e) {
     band = false;
     haptik('xato');
-    oxirgiXato = { tur: xatoTuri(e), matn: e && e.message };
     // Maydon tagiga — faqat qoida xatosi; tarmoq/server/kirish xatosi — umumiy xabar.
     // 10.11 (yangi kirish): server «ilovani yoping, qayta oching» desa — maydon tagiga emas: oyna tepasida va doimiy banner
     // («Ilovani yopish» bilan); oyna yopilmaydi — yozilganlar joyida qoladi.
@@ -335,7 +328,7 @@ function renderXodim(x) {
 }
 let qaytishTab = 'bosh';   // Retsept/Bilimdon qaysi bo'limdan ochilgan
 function orqaga() {
-  if (tab === 'retsept' && retseptIchida()) { retseptBosh(); render(true); return; }
+  if (tab === 'retsept' && retseptIchida()) { retseptOrqaga(); render(true); return; }
   if (tab === 'inventar' && inventarOrqaga()) { render(true); return; }
   tab = qaytishTab; render(true);
 }
@@ -485,40 +478,6 @@ function qarzQator(q, ctx) {
         qol > 0 ? h('a', { class: 'btn', href: 'tel:' + q.tel, 'aria-label': 'Qo\'ng\'iroq qilish: ' + q.tel }, '📞 ' + q.tel) : null));
 }
 
-function qarzSheet(x) {
-  sheet('Qarz yozish', (box, close) => {
-    const forma = { muddatKun: 7 };
-    const ism = input('Mijozning ism-sharifi', { inputmode: 'text', placeholder: 'Familiya Ism' }),
-      tel = input('Telefon raqami', { inputmode: 'tel', placeholder: '90 123 45 67' }), summa = input('Summa, so\'m'),
-      dor = input('Qaysi dorilar? (ixtiyoriy)', { inputmode: 'text', placeholder: 'Masalan: Анальгин, Цитрамон', maxlength: '300' });
-    const res = h('div', { 'aria-live': 'polite' });
-    const btn = h('button', { class: 'p' }, 'Qarzni yozish');
-    const upd = () => {
-      const t = H.qarzTekshir({ ism: ism.i.value, tel: tel.i.value, summa: summa.i.value, muddatKun: forma.muddatKun }, S.qarzlar.filter((q) => q.holat !== 'rad'), x.id, S.sozlama);
-      res.textContent = '';
-      if (t.limit) res.append(h('div', { class: 'msg warn' }, t.limit));
-      t.ogohlantirish.forEach((o) => res.append(h('div', { class: 'msg info' }, o)));
-      btn.textContent = t.limit ? 'Direktordan ruxsat so\'rash' : 'Qarzni yozish';
-    };
-    [ism, tel, summa].forEach((f) => f.i.addEventListener('input', upd));
-    const muddat = pills([[3, '3 kun'], [7, '7 kun'], [14, '14 kun'], [30, '30 kun']], 7, (v) => { forma.muddatKun = v; upd(); }, 'Qaytarish muddati');
-    const muddatX = guruhXato(muddat);
-    btn.addEventListener('click', () => {
-      if (xatolarniKorsat([[ism, String(ism.i.value).trim().length < 3 ? 'Ism-sharifni to\'liq yozing' : null],
-        [tel, H.normTel(tel.i.value) ? null : 'Raqam noto\'g\'ri — masalan: 90 123 45 67'], [summa, pulXato(summa, 'Summani yozing')]])) return;
-      const f = { ism: ism.i.value, tel: tel.i.value, summa: summa.i.value, muddatKun: forma.muddatKun, dorilar: String(dor.i.value).trim() };
-      amalX(xatoJoyla([[ism, /ism/i], [tel, /telefon/i], [summa, /summa/i], [muddatX, /muddat/i]]), 'qarzBer', f).then((r) => {
-        if (!r) return;
-        close();
-        // Takrorda natija yo'q — xabar yangi holatdagi shu qarzdan (ruxsat kutayotgan bo'lsa ogohlantirish yo'qolmaydi).
-        toast(...qarzXabari(r, S, x.id, f));
-        yozilgandan(qarzCtx(x), r, f);   // 09.11: QR yoki «so'rov botga ketdi»
-      });
-    });
-    box.append(ism.el, tel.el, dor.el, summa.el, h('b', {}, 'Qachon qaytaradi?'), muddat, muddatX.el, res, btn);
-  });
-}
-
 function oylikView(m, x) {
   const oy = oyKey(), av = (x.avanslar || []).filter((a) => a.oy === oy && !a.bekor);
   m.append(h('div', { class: 'card hero' }, h('div', { class: 'muted' }, 'Oy oxirida olasiz'), h('div', { class: 'big' }, H.som(H.oyOxiri(x, oy))),
@@ -545,7 +504,6 @@ function oylikView(m, x) {
 // Pastki menyu yo'q. 11.11 dan Bosh sodda (xBosh): katta tugmalar (Defekturaga yozish, Dori qidirish, Bugun nima keldi, 12.11 dan
 // Shtrix-kodlar), «Tez» qatori (Kartaga o'tkazma, Retseptlar), amal kartalari faqat ishi bo'lsa, dori so'rash, «Boshqa bo'limlar» (qarz, inventar,
 // Bilimdon, oylik, Men). Ichki sahifada — Telegram «orqaga» va ‹ (kelgan sahifaga; Bosh'ga qaytganda aylantirish joyi tiklanadi).
-// Qarz yozish — 3 qadamli oyna (qarz-usta.mjs; amal va tekshiruv eski oynadagidek).
 const XY_TAB = { bosh: 'Bosh sahifa', qarz: 'Qarz daftar', men: 'Men', oylik: 'Oyligim', dorilar: 'Dorilar', retsept: 'Retseptlar', oyin: 'Bilimdon', inventar: 'Inventar' };
 let xYol = [];   // ichki sahifalar yo'li (orqaga — shu tartibda)
 // 07.11 tun: sahifa almashishi — View Transition (qo'llamasa — oddiy). sinxron — chizishdan keyin darhol DOM'ga tegiladi
@@ -553,16 +511,13 @@ let xYol = [];   // ichki sahifalar yo'li (orqaga — shu tartibda)
 let boshScroll = 0, boshFokus = null;   // 11.11: Bosh'dan ichkariga o'tishdagi aylantirish joyi va ochgan tugma (qaytganda tiklanadi)
 function xOch(t, d, sinxron) { if (tab === 'bosh' && t !== 'bosh') { boshScroll = window.scrollY || 0; boshFokus = fokusEsla(); } if (tab !== t) xYol.push(tab); tab = t; if (d) dTab = d; if (sinxron) render(true); else sahifaOtish(() => render(true)); }
 function xOrqaga() {
-  if (tab === 'retsept' && retseptIchida()) { retseptBosh(); render(true); return; }
+  if (tab === 'retsept' && retseptIchida()) { retseptOrqaga(); render(true); return; }
   if (tab === 'inventar' && inventarOrqaga()) { render(true); return; }
   tab = xYol.pop() || 'bosh';
   sahifaOtish(() => { render(true); if (tab === 'bosh') { if (boshScroll) window.scrollTo(0, boshScroll); fokusTikla(boshFokus); boshFokus = null; } });
 }
-// 09.11: mijoz qarzi — saqlangach QR (mijoz botda tasdiqlaydi) yoki «so'rov botga ketdi».
-// xatoTuri() — oxirgi saqlanmagan amal sababi (audit 09.11; qarz-usta.mjs xabarni shunga qarab yozadi).
-const qarzCtx = (x) => ({ S: () => S, x, amal, amalX, toast, tg, server: SERVER, yangila: () => (SERVER ? serverdanYukla().catch(() => {}) : null), keyin: (r, f) => yozilgandan(qarzCtx(x), r, f),
-  xatoTuri: () => oxirgiXato });
-const qarzYoz = (x) => (eskiKorinishmi() ? qarzSheet(x) : qarzUsta(qarzCtx(x)));
+// Eski mijoz qarzi (09.11) — ko'rish, to'lov, QR. 12.12: telefondan yangi qarz yozish yopildi (faqat Qarz daftar).
+const qarzCtx = (x) => ({ S: () => S, x, amal, amalX, toast, tg, server: SERVER, yangila: () => (SERVER ? serverdanYukla().catch(() => {}) : null) });
 
 function renderXodimYangi(x) {
   if (!XY_TAB[tab]) tab = 'bosh';

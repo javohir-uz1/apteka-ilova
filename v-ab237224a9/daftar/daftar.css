@@ -40,7 +40,11 @@ button { cursor: pointer; -webkit-tap-highlight-color: transparent; }
   display: inline-flex; align-items: center; justify-content: center; padding: 0; font-size: 17px; transition: transform .18s var(--chiq), background-color .2s; }
 .oddiy:hover { background: #FAFAFC; }
 button:active:not(:disabled) { transform: scale(.96); }
-button:disabled { opacity: .5; cursor: progress; }
+button:disabled { opacity: .5; cursor: not-allowed; }
+/* Saqlanayotganda (audit 11.12): tugmalar xira bo'lib ketmaydi — faqat bosilmaydi; asosiy tugmada aylanma belgi. */
+.forma.band { cursor: progress; }
+.forma.band button:disabled { opacity: 1; cursor: progress; }
+.forma.band .asosiy::after { content: ""; width: 14px; height: 14px; border-radius: 50%; border: 2px solid rgba(255, 255, 255, .45); border-top-color: #fff; }
 .havola { background: none; border: 0; color: var(--urgu); font-weight: 600; padding: 4px; }
 .havola:hover { text-decoration: underline; }
 
@@ -227,6 +231,26 @@ button:disabled { opacity: .5; cursor: progress; }
 .foiz-belgi { font-size: 11.5px; color: var(--sariq); background: var(--sariq-och); border-radius: 6px; padding: 1px 6px; margin-left: 6px; font-weight: 650; vertical-align: 1px; }
 [hidden] { display: none !important; }
 
+/* 11.12 audit: summa so'z bilan, saqlashdan oldin tekshirish, tugmalar guruhi, pastdagi xabar */
+.summa-soz { font-size: 13px; color: var(--sust); min-height: 18px; line-height: 1.35; }
+.summa-soz.katta { color: var(--sariq); font-weight: 600; }
+.tasdiq { background: var(--urgu-och); border-radius: 12px; padding: 12px 14px; display: flex; flex-direction: column; gap: 6px; font-size: 14px; }
+.tasdiq > b { color: var(--urgu); }
+.tq { display: grid; grid-template-columns: 112px 1fr; gap: 10px; align-items: baseline; }
+.tq > span:first-child { color: var(--sust); font-size: 13px; }
+.tq > span:last-child { font-weight: 600; }
+.tq-pul b { font-size: 19px; font-weight: 700; font-variant-numeric: tabular-nums; letter-spacing: -.01em; }
+.tq-pul small { display: block; color: var(--sust); font-weight: 500; font-size: 12.5px; }
+.tq-ogoh { background: var(--sariq-och); color: var(--sariq); border-radius: 10px; padding: 8px 10px; font-weight: 600; }
+.kulrang { min-height: 40px; border-radius: 11px; padding: 0 14px; border: 0; background: var(--trek); color: var(--matn); font-weight: 500; font-size: 14px; }
+.kulrang:hover { background: rgba(118, 118, 128, .2); }
+.xavf-joy { display: flex; justify-content: space-between; align-items: center; gap: 12px; flex-wrap: wrap; margin-top: 8px; padding-top: 14px; border-top: .5px solid var(--chiziq); }
+.bildirish { position: fixed; left: 50%; bottom: 20px; transform: translateX(-50%); z-index: 20; display: flex; align-items: center; gap: 10px;
+  max-width: calc(100% - 24px); background: #1C1C1E; color: #fff; border-radius: 14px; padding: 8px 8px 8px 16px; box-shadow: var(--soya-2); font-size: 14.5px; }
+.bildirish span { flex: 1; min-width: 0; }
+.bildirish .havola { color: #7FD6C7; min-height: 40px; padding: 0 8px; }
+.bildirish .yopish { background: rgba(255, 255, 255, .14); color: #fff; }
+
 /* ——— Harakat (faqat transform/opacity; «kamroq harakat»da yo'q) ——— */
 @media (prefers-reduced-motion: no-preference) {
   .aylan .ikon { animation: aylan .9s linear infinite; }
@@ -252,6 +276,8 @@ button:disabled { opacity: .5; cursor: progress; }
   @keyframes varaqKet { to { opacity: 0; transform: translateY(10px) scale(.98); } }
   @keyframes almash { from { opacity: .4; transform: scale(.985); } }
   .xabar:not([hidden]) { animation: kir .35s var(--chiq) both; }
+  .tasdiq:not([hidden]) { animation: kir .3s var(--chiq) both; }
+  .forma.band .asosiy::after { animation: aylan .8s linear infinite; }
 }
 @media (prefers-reduced-motion: no-preference) and (max-width: 759px) {
   @keyframes varaqKir { from { transform: translateY(100%); } }

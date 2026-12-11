@@ -42,13 +42,9 @@ export const ISHLAR = {
   bemorOson: [(S, men, id, o) => A.bemorOson(S, id, o, men.ism), (id, o) => ['bemor_oson', [id, !!o]]],
   osonToplam: [(S, men, p, kun, o, n) => A.osonToplam(S, p, kun, o, n, men.ism), (p, kun, o, n) => ['oson_toplam', [p, m(kun), !!o, n]]],
   osonMijozlar: [(S, men, idlar) => A.osonMijozlar(S, idlar, men.ism), (idlar) => ['oson_mijozlar', [JSON.stringify(idlar)]]],
-  qarzYozish: [(S, men, f) => A.qarzYozish(S, men.id, f),
-    (f) => ['qarz_yozish', [m(f.ism), m(f.tel), p(f.summa), Number(f.muddatKun) || null]]],
   qarzRuxsat: [(S, men, q, r) => A.qarzRuxsat(S, q, r), (q, r) => ['qarz_ruxsat', [q, r]]],
   qarzUndirish: [(S, men, q, s, ham) => A.qarzUndirish(S, q, s, ham, men.id), (q, s, ham) => ['qarz_undirish', [q, p(s), ham]]],
-  // 09.11: mijoz qarzi — dorilar nomi, QR (bot tasdig'i), xodim to'lovi, direktor qabuli, bekor qilish.
-  qarzBer: [(S, men, f) => A.qarzBer(S, men.id, f),
-    (f) => ['qarz_ber', [m(f.ism), m(f.tel), p(f.summa), Number(f.muddatKun) || null, String(f.dorilar || '').slice(0, 300), String(f.filial || '')]]],
+  // 09.11: eski mijoz qarzi — QR (bot tasdig'i), xodim to'lovi, direktor qabuli, bekor qilish. 12.12: yozish yopildi (qarz_yozish, qarz_ber).
   qarzQr: [() => A.qarzQrYoq(), (q) => ['qarz_qr', [q]]],
   qarzTolov: [(S, men, q, s, kun) => A.qarzTolov(S, men.id, q, s, kun), (q, s, kun) => ['qarz_tolov', [q, p(s), Number(kun) || null]]],
   qarzPulBekor: [(S, men, id) => A.qarzPulBekor(S, men.id, id), (id) => ['qarz_pul_bekor', [id]]],
@@ -108,6 +104,7 @@ export const ISHLAR = {
   daftarKorish: [(S, men) => A.daftarKorish(S, men), () => ['daftar_korish', []]],
   daftarPinQoy: [(S, men, yangi, eski) => A.daftarPinQoy(S, men, yangi, eski), (yangi, eski) => ['daftar_pin_qoy', [String(yangi || ''), String(eski || '')]]],
   daftarPinTozala: [(S, men, id) => A.daftarPinTozala(S, men, id), (id) => ['daftar_pin_tozala', [id]]],
+  daftarLimitQoy: [(S, men, f, l) => A.daftarLimitQoy(S, men, f, l), (f, l) => ['daftar_limit_qoy', [String(f || ''), Number(l) || 0]]],
   taTaklifYarat: [(S, men, t) => A.taTaklifYarat(S, t), (t) => ['ta_taklif_yarat', [t]]],
   taminotchiTelefon: [(S, men, t, tel) => A.taminotchiTelefon(S, t, tel), (t, tel) => ['taminotchi_telefon', [t, m(tel)]]],
   taminotchiUzish: [(S, men, t) => A.taminotchiUzish(S, t), (t) => ['taminotchi_uzish', [t]]],

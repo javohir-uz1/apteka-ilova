@@ -15,11 +15,26 @@ export const somOqi = (s) => {
   const t = String(s == null ? '' : s).replace(/so'?m|сўм|сум/gi, '').replace(/[\s.,'’]/g, '');
   return /^\d{1,12}$/.test(t) && Number(t) > 0 ? Number(t) : null;
 };
+// 1850000 → «bir million sakkiz yuz ellik ming so'm» (audit 11.12: summada ortiqcha/kam nol ko'zga tashlansin). 0/xato → ''.
+const BIR = ['', 'bir', 'ikki', 'uch', 'to\'rt', 'besh', 'olti', 'yetti', 'sakkiz', 'to\'qqiz'];
+const ON = ['', 'o\'n', 'yigirma', 'o\'ttiz', 'qirq', 'ellik', 'oltmish', 'yetmish', 'sakson', 'to\'qson'];
+const uchXona = (n) => [Math.floor(n / 100) ? BIR[Math.floor(n / 100)] + ' yuz' : '', ON[Math.floor(n % 100 / 10)], BIR[n % 10]].filter(Boolean).join(' ');
+export const somSoz = (n) => {
+  n = Math.round(Number(n) || 0);
+  if (n <= 0 || n >= 1e12) return '';
+  return [[1e9, 'milliard'], [1e6, 'million'], [1e3, 'ming'], [1, '']].map(([b, nom]) => {
+    const x = Math.floor(n / b) % 1000;
+    return x ? (uchXona(x) + (nom ? ' ' + nom : '')) : '';
+  }).filter(Boolean).join(' ') + ' so\'m';
+};
 // '+998901234567' → '+998 90 123 45 67'
 export const telKor = (t) => {
   const m = /^\+998(\d{2})(\d{3})(\d{2})(\d{2})$/.exec(t || '');
   return m ? '+998 ' + m[1] + ' ' + m[2] + ' ' + m[3] + ' ' + m[4] : (t || '');
 };
+// '2026-12-18' → 'juma' (tekshirish oynasida — mijozga kun nomi bilan aytiladi)
+const HAFTA = ['yakshanba', 'dushanba', 'seshanba', 'chorshanba', 'payshanba', 'juma', 'shanba'];
+export const kunNom = (s) => { const n = kunSon(s); return n == null ? '' : HAFTA[new Date(n * 86400000).getUTCDay()]; };
 // '2026-12-10' → '10.12.2026'
 export const sanaKor = (s) => { const m = /^(\d{4})-(\d{2})-(\d{2})$/.exec(s || ''); return m ? m[3] + '.' + m[2] + '.' + m[1] : ''; };
 
@@ -174,3 +189,9 @@ export function telOchiq(qarzlar, tel) {
   if (t.length !== 9) return [];
   return qarzlar.filter((q) => OCHIQ.has(q.holat) && (q.tel || '').replace(/\D/g, '').slice(-9) === t);
 }
+
+// Filial qarz limiti (11.12): filialning ochiq qarzlari jami — eski qog'oz daftar qarzlari va bekor qilinganlar kirmaydi (= SQL daftar_filial_ochiq).
+// istisno — tahrirlanayotgan qarz id.
+export const filialOchiq = (qarzlar, filialId, istisno = null) => (qarzlar || [])
+  .filter((q) => q.filialId === filialId && !q.eski && !q.bekor && q.id !== istisno)
+  .reduce((a, q) => a + (Number(q.qoldiq) || 0), 0);
