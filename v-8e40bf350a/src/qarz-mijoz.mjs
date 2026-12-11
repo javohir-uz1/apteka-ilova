@@ -153,21 +153,3 @@ export function qabulOyna(ctx, t, ism, uyBor = false) {
   }, { fokus: false });
 }
 
-// Yozilgan qarz (server javobi id beradi; sinovda r.qarz; takrorda — telefon va summa bo'yicha eng yangisi).
-export function yozilganQarz(r, S, xodimId, forma) {
-  const l = (S && S.qarzlar) || [];
-  const id = r && typeof r === 'object' ? (r.id || (r.qarz && r.qarz.id)) : null;
-  if (id) return l.find((z) => z.id === id) || null;
-  const tel = H.normTel(forma && forma.tel), summa = H.pul(forma && forma.summa);
-  return l.filter((z) => z.xodimId === xodimId && H.normTel(z.tel) === tel && z.summa === summa)
-    .sort((a, b) => (a.berildi || 0) - (b.berildi || 0)).pop() || null;
-}
-
-// Qarz saqlangandan keyin: mijoz oldin tasdiqlagan bo'lsa — so'rov botga o'zi ketdi (xabar); aks holda — QR (faqat serverda).
-// ctx: { S: () => holat, x, amal, toast, tg, server }
-export function yozilgandan(ctx, r, forma) {
-  const q = yozilganQarz(r, ctx.S(), ctx.x.id, forma);
-  if (!q || q.holat !== 'ochiq') return;
-  if ((r && r.chatBor) || q.tasdiq === 'kutilmoqda') { ctx.toast('Qarz yozildi ✓ Mijozga botda tasdiqlash so\'rovi yuborildi', 'ok'); return; }
-  if (ctx.server && qrKerak(q)) qrOyna(ctx, q);
-}

@@ -865,16 +865,52 @@ export function nusxaOl(matn, t, okMatn = 'Nusxa olindi ✓') {
   return cb.writeText(matn).then(() => { if (t) t(okMatn); return true; }, () => { qolda(); return false; });
 }
 
-// Mavzu: doim yorug' (dizayn B "Yalpiz"). Telegram sarlavhasi va foni ham shu ranglarda.
-export const RANG = { fon: '#F2F2F7', karta: '#FFFFFF' };   // 07.11 kech: iOS qatlami foni (style.css)
-export function mavzu(tg) {
-  document.documentElement.dataset.theme = 'light';
+// Mavzu (12.12, C «Kristall»): yorug' yoki tun. Tanlov shu telefonda (localStorage 'apteka-mavzu': 'yorug' | 'tun';
+// bo'lmasa — avto: Telegram mavzusi, brauzerda — tizim sozlamasi). Telegram sarlavhasi va foni ham shu rangda.
+export const RANG = { fon: '#e9ecff', karta: '#f5f6ff' };
+export const RANG_TUN = { fon: '#05061a', karta: '#0f1230' };
+const MAVZU = 'apteka-mavzu';
+export function mavzuTanlov() { try { const v = localStorage.getItem(MAVZU); return v === 'yorug' || v === 'tun' ? v : 'avto'; } catch (e) { return 'avto'; } }
+export function tunmi(tg) {
+  const t = mavzuTanlov();
+  if (t !== 'avto') return t === 'tun';
+  if (tg && tg.colorScheme) return tg.colorScheme === 'dark';
+  try { return !!(window.matchMedia && window.matchMedia('(prefers-color-scheme: dark)').matches); } catch (e) { return false; }
+}
+let mavzuTg = null, mavzuUlandi = false;
+function mavzuQolla() {
+  const tg = mavzuTg;
+  const tun = tunmi(tg);
+  const r = document.documentElement;
+  r.classList.toggle('tun', tun);
+  r.dataset.theme = tun ? 'dark' : 'light';
+  const m = document.querySelector('meta[name="color-scheme"]');
+  if (m) m.setAttribute('content', tun ? 'dark' : 'light');
+  const tc = document.querySelector('meta[name="theme-color"]');
+  if (tc) tc.setAttribute('content', (tun ? RANG_TUN : RANG).fon);
   if (!tg) return;
+  const R = tun ? RANG_TUN : RANG;
   try {
-    if (tg.setHeaderColor) tg.setHeaderColor(RANG.fon);
-    if (tg.setBackgroundColor) tg.setBackgroundColor(RANG.fon);
-    if (tg.setBottomBarColor) tg.setBottomBarColor(RANG.karta);
+    if (tg.setHeaderColor) tg.setHeaderColor(R.fon);
+    if (tg.setBackgroundColor) tg.setBackgroundColor(R.fon);
+    if (tg.setBottomBarColor) tg.setBottomBarColor(R.karta);
   } catch (e) { /* eski Telegram */ }
+}
+export function mavzu(tg) {
+  mavzuTg = tg || null;
+  mavzuQolla();
+  if (mavzuUlandi) return;
+  mavzuUlandi = true;
+  try { if (tg && tg.onEvent) tg.onEvent('themeChanged', () => { if (mavzuTanlov() === 'avto') mavzuQolla(); }); } catch (e) { /* eski Telegram */ }
+  try {
+    const mq = window.matchMedia && window.matchMedia('(prefers-color-scheme: dark)');
+    if (mq && mq.addEventListener) mq.addEventListener('change', () => { if (mavzuTanlov() === 'avto') mavzuQolla(); });
+  } catch (e) { /* eski brauzer */ }
+}
+// v: 'avto' | 'yorug' | 'tun'
+export function mavzuQoy(v) {
+  try { if (v === 'yorug' || v === 'tun') localStorage.setItem(MAVZU, v); else localStorage.removeItem(MAVZU); } catch (e) { /* yopiq xotira */ }
+  mavzuQolla();
 }
 
 // Telefon ekraniga qo'shish (Telegram Bot API 8.0+): ekrandagi ikonka bosilsa ilova to'g'ridan-to'g'ri ochiladi.

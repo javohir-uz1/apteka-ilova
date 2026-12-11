@@ -42,13 +42,9 @@ export const ISHLAR = {
   bemorOson: [(S, men, id, o) => A.bemorOson(S, id, o, men.ism), (id, o) => ['bemor_oson', [id, !!o]]],
   osonToplam: [(S, men, p, kun, o, n) => A.osonToplam(S, p, kun, o, n, men.ism), (p, kun, o, n) => ['oson_toplam', [p, m(kun), !!o, n]]],
   osonMijozlar: [(S, men, idlar) => A.osonMijozlar(S, idlar, men.ism), (idlar) => ['oson_mijozlar', [JSON.stringify(idlar)]]],
-  qarzYozish: [(S, men, f) => A.qarzYozish(S, men.id, f),
-    (f) => ['qarz_yozish', [m(f.ism), m(f.tel), p(f.summa), Number(f.muddatKun) || null]]],
   qarzRuxsat: [(S, men, q, r) => A.qarzRuxsat(S, q, r), (q, r) => ['qarz_ruxsat', [q, r]]],
   qarzUndirish: [(S, men, q, s, ham) => A.qarzUndirish(S, q, s, ham, men.id), (q, s, ham) => ['qarz_undirish', [q, p(s), ham]]],
-  // 09.11: mijoz qarzi — dorilar nomi, QR (bot tasdig'i), xodim to'lovi, direktor qabuli, bekor qilish.
-  qarzBer: [(S, men, f) => A.qarzBer(S, men.id, f),
-    (f) => ['qarz_ber', [m(f.ism), m(f.tel), p(f.summa), Number(f.muddatKun) || null, String(f.dorilar || '').slice(0, 300), String(f.filial || '')]]],
+  // 09.11: eski mijoz qarzi — QR (bot tasdig'i), xodim to'lovi, direktor qabuli, bekor qilish. 12.12: yozish yopildi (qarz_yozish, qarz_ber).
   qarzQr: [() => A.qarzQrYoq(), (q) => ['qarz_qr', [q]]],
   qarzTolov: [(S, men, q, s, kun) => A.qarzTolov(S, men.id, q, s, kun), (q, s, kun) => ['qarz_tolov', [q, p(s), Number(kun) || null]]],
   qarzPulBekor: [(S, men, id) => A.qarzPulBekor(S, men.id, id), (id) => ['qarz_pul_bekor', [id]]],
@@ -203,11 +199,6 @@ export const ISHLAR = {
   otkazmaJavob: [() => A.osonYoq(), (id, tushdi) => ['otkazma_javob', [m(id), !!tushdi]]],
   otkazmaRoyxat: [() => A.osonYoq(), () => ['otkazma_royxat', []]],
   otkazmaQaytar: [() => A.osonYoq(), (id, sabab) => ['otkazma_qaytar', [m(id), m(sabab)]]],
-  // 10.11 kunduz: Oson'dan filialga kelgan dorilar (kirim.mjs) — farq: [{n, s}] (haqiqatda kelgan soni).
-  kirimRoyxat: [() => A.osonYoq(), () => ['filial_kirim_royxat', []]],
-  // versiya — ro'yxat imzosi (oyna ochilgandan keyin Oson'da o'zgargan bo'lsa server rad etadi).
-  kirimJavob: [() => A.osonYoq(), (id, farq, izoh, versiya) => ['filial_kirim_javob', [m(id), JSON.stringify(Array.isArray(farq) ? farq : []), m(izoh), m(versiya)]]],
-  kirimHal: [() => A.osonYoq(), (id, izoh) => ['filial_kirim_hal', [m(id), m(izoh)]]],
   kassaFarq: [() => A.osonYoq(), (kun) => ['kassa_farq', [Number(kun) || 14]]],
   kassaKun: [() => A.osonYoq(), (kun) => ['kassa_kun', [m(kun)]]],
   kassaYop: [() => A.osonYoq(), (f, xodim, izoh, summa) => ['kassa_yop', [m(f), m(xodim || ''), m(izoh), Number.isSafeInteger(Number(summa)) ? Number(summa) : null]]],
