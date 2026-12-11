@@ -11,7 +11,7 @@ import { doira, RANGLAR } from './diagramma.mjs';
 import { BOT_USERNAME, UY_PULI } from './config.mjs';
 import { DEF_HOLAT, amalToast, aslNomEl, defBuyurtma, defKerakka, defQoldiqEl, defQoldiqXatoEl, defQoldiqYukla, defekturaYozKarta, keldiTasdiq, kelganKarta, nomTuzatOyna, praysQidiruv, yozganEl, yozganlar } from './bolimlar.mjs';
 import { shtrixDirektor } from './shtrix.mjs';
-import { punktlarView, retseptBosh, retseptIchida, retseptView } from './retsept.mjs';
+import { punktlarView, retseptBosh, retseptIchida, retseptOrqaga, retseptView } from './retsept.mjs';
 import { sanashXabari } from './xabar.mjs';
 import { oyinBanner, oyinView } from './oyin.mjs';
 import { davomatBugun, davomatView } from './davomat.mjs';
@@ -186,7 +186,7 @@ export function renderDirektor(root, ctx) {
   // Yangi ko'rinish: orqaga — kelgan yo'l bo'yicha (retsept punkti / inventar ichida — avval o'sha ichki sahifa yopiladi).
   const yOrqaga = () => {
     if (tab === 'qoldiq' && sub === 'inventar' && inventarOrqaga()) { ctx.rerender(true); return; }
-    if (tab === 'retsept' && !sub && retseptIchida()) { retseptBosh(); ctx.rerender(true); return; }
+    if (tab === 'retsept' && !sub && retseptIchida()) { retseptOrqaga(); ctx.rerender(true); return; }
     const p = yol.pop();
     tab = p ? p.tab : 'bosh'; sub = p ? p.sub : null;
     sahifaOtish(() => ctx.rerender(true));
@@ -197,7 +197,7 @@ export function renderDirektor(root, ctx) {
   // Audit 06.11: Telegram «orqaga» (Android tugmasi) ham shu — ilova yopilmasin; asosiy bo'limlardan — Bosh'ga.
   if (yangi) orqagaQoy(orqaga || (yTab !== 'bugun' ? () => { yTab = 'bugun'; sahifaOtish(() => ctx.rerender(true)); } : null));
   else {
-    orqagaQoy(orqaga || (tab === 'retsept' && retseptIchida() ? () => { retseptBosh(); ctx.rerender(true); }   // qayta audit: punkt ichidan — Retseptlar
+    orqagaQoy(orqaga || (tab === 'retsept' && retseptIchida() ? () => { retseptOrqaga(); ctx.rerender(true); }   // qayta audit: punkt ichidan — Retseptlar
       : tab !== 'bosh' ? () => go('bosh') : null));
   }
   // Retsept punkti ichida o'zining «‹ Retseptlar» tugmasi bor — ikkita qaytish chiqmasin (audit 05.11 qoidasi).

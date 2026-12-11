@@ -15,11 +15,26 @@ export const somOqi = (s) => {
   const t = String(s == null ? '' : s).replace(/so'?m|сўм|сум/gi, '').replace(/[\s.,'’]/g, '');
   return /^\d{1,12}$/.test(t) && Number(t) > 0 ? Number(t) : null;
 };
+// 1850000 → «bir million sakkiz yuz ellik ming so'm» (audit 11.12: summada ortiqcha/kam nol ko'zga tashlansin). 0/xato → ''.
+const BIR = ['', 'bir', 'ikki', 'uch', 'to\'rt', 'besh', 'olti', 'yetti', 'sakkiz', 'to\'qqiz'];
+const ON = ['', 'o\'n', 'yigirma', 'o\'ttiz', 'qirq', 'ellik', 'oltmish', 'yetmish', 'sakson', 'to\'qson'];
+const uchXona = (n) => [Math.floor(n / 100) ? BIR[Math.floor(n / 100)] + ' yuz' : '', ON[Math.floor(n % 100 / 10)], BIR[n % 10]].filter(Boolean).join(' ');
+export const somSoz = (n) => {
+  n = Math.round(Number(n) || 0);
+  if (n <= 0 || n >= 1e12) return '';
+  return [[1e9, 'milliard'], [1e6, 'million'], [1e3, 'ming'], [1, '']].map(([b, nom]) => {
+    const x = Math.floor(n / b) % 1000;
+    return x ? (uchXona(x) + (nom ? ' ' + nom : '')) : '';
+  }).filter(Boolean).join(' ') + ' so\'m';
+};
 // '+998901234567' → '+998 90 123 45 67'
 export const telKor = (t) => {
   const m = /^\+998(\d{2})(\d{3})(\d{2})(\d{2})$/.exec(t || '');
   return m ? '+998 ' + m[1] + ' ' + m[2] + ' ' + m[3] + ' ' + m[4] : (t || '');
 };
+// '2026-12-18' → 'juma' (tekshirish oynasida — mijozga kun nomi bilan aytiladi)
+const HAFTA = ['yakshanba', 'dushanba', 'seshanba', 'chorshanba', 'payshanba', 'juma', 'shanba'];
+export const kunNom = (s) => { const n = kunSon(s); return n == null ? '' : HAFTA[new Date(n * 86400000).getUTCDay()]; };
 // '2026-12-10' → '10.12.2026'
 export const sanaKor = (s) => { const m = /^(\d{4})-(\d{2})-(\d{2})$/.exec(s || ''); return m ? m[3] + '.' + m[2] + '.' + m[1] : ''; };
 
@@ -63,14 +78,22 @@ export function boLim(qarzlar, tur) {
     : tartib[a.holat] - tartib[b.holat] || (a.kun ?? 1e9) - (b.kun ?? 1e9) || a.ism.localeCompare(b.ism)));
 }
 
-// Qidiruv: ism (katta-kichik harf, kirill/lotin farqsiz emas — oddiy) yoki telefon raqamlari.
+// Solishtirish uchun «skelet» (audit 10.12 №3): kirill → lotin, tutuq belgisi tushadi, q≈k, h≈x (sh/ch dan tashqari) —
+// eski daftardagi «Тойир ака» lotincha «toyir» yoki «Hamid» → «Хамид» bilan topilsin; ye≈e («Yelena» → «Елена», «Aliyev» → «Алиев»).
+const KL = { а: 'a', б: 'b', в: 'v', г: 'g', д: 'd', е: 'e', ё: 'yo', ж: 'j', з: 'z', и: 'i', й: 'y', к: 'k', л: 'l', м: 'm', н: 'n', о: 'o', п: 'p',
+  р: 'r', с: 's', т: 't', у: 'u', ф: 'f', х: 'x', ц: 'ts', ч: 'ch', ш: 'sh', щ: 'sh', ъ: '', ы: 'i', ь: '', э: 'e', ю: 'yu', я: 'ya', ў: 'o', қ: 'k', ғ: 'g', ҳ: 'x' };
+export const skelet = (s) => String(s == null ? '' : s).toLowerCase()
+  .replace(/[а-яёўқғҳ]/g, (c) => (KL[c] != null ? KL[c] : c))
+  .replace(/['’‘ʻʼ`]/g, '').replace(/q/g, 'k').replace(/(^|[^sc])h/g, '$1x').replace(/ye/g, 'e').replace(/\s+/g, ' ').trim();
+
+// Qidiruv: ism yoki izoh (kirill/lotin farqsiz — skelet) yoki telefon raqamlari.
 export function qidir(qarzlar, matn) {
-  const s = String(matn || '').trim().toLowerCase();
+  const s = skelet(matn);
   if (!s) return qarzlar;
   const raqam = s.replace(/\D/g, '');
-  return qarzlar.filter((q) => q.ism.toLowerCase().includes(s)
+  return qarzlar.filter((q) => skelet(q.ism).includes(s)
     || (raqam.length >= 3 && (q.tel || '').replace(/\D/g, '').includes(raqam))
-    || (q.izoh || '').toLowerCase().includes(s));
+    || skelet(q.izoh).includes(s));
 }
 
 export function xulosa(qarzlar, bugun) {
@@ -87,10 +110,10 @@ export function xulosa(qarzlar, bugun) {
 
 // Yangi qarz yozilayotganda: shu mijozning (telefon yoki aynan shu ism) muddati o'tgan qarzi.
 export function otganBormi(qarzlar, ism, tel) {
-  const i = String(ism || '').trim().toLowerCase().replace(/\s+/g, ' ');
+  const i = skelet(ism);
   const t = String(tel || '').replace(/\D/g, '').slice(-9);
   return qarzlar.filter((q) => q.holat === 'otgan'
-    && ((t.length === 9 && (q.tel || '').replace(/\D/g, '').slice(-9) === t) || (i.length >= 3 && q.ism.toLowerCase().replace(/\s+/g, ' ') === i)));
+    && ((t.length === 9 && (q.tel || '').replace(/\D/g, '').slice(-9) === t) || (i.length >= 3 && skelet(q.ism) === i)));
 }
 
 // Excel (CSV, ; ajratgich, UTF-8 BOM — Excel kirillni to'g'ri ochadi). Formula bilan boshlanadigan matn ' bilan (CSV injection).
@@ -166,3 +189,9 @@ export function telOchiq(qarzlar, tel) {
   if (t.length !== 9) return [];
   return qarzlar.filter((q) => OCHIQ.has(q.holat) && (q.tel || '').replace(/\D/g, '').slice(-9) === t);
 }
+
+// Filial qarz limiti (11.12): filialning ochiq qarzlari jami — eski qog'oz daftar qarzlari va bekor qilinganlar kirmaydi (= SQL daftar_filial_ochiq).
+// istisno — tahrirlanayotgan qarz id.
+export const filialOchiq = (qarzlar, filialId, istisno = null) => (qarzlar || [])
+  .filter((q) => q.filialId === filialId && !q.eski && !q.bekor && q.id !== istisno)
+  .reduce((a, q) => a + (Number(q.qoldiq) || 0), 0);

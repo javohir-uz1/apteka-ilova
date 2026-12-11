@@ -5,7 +5,7 @@ import * as A from './amallar.mjs';
 import * as H from './hisob.mjs';
 import { API_URL } from './config.mjs';
 import { yukla, saqla, tozala, serverga, rasmOl, faylOl, firmaPraysYukla, filialSuratYukla, reimbYukla, yuklashManzil } from './store.mjs';
-import { retseptBosh, retseptIchida, retseptRuxsat, retseptView } from './retsept.mjs';
+import { retseptBosh, retseptIchida, retseptOrqaga, retseptRuxsat, retseptView } from './retsept.mjs';
 import { renderPunkt } from './punkt.mjs';
 import { serverSorovi, sinovdaBajar } from './ishlar.mjs';
 import { bandBolsaQayta, kutayotganKuzat, kutayotganMatn, kutayotganTashlangan, qoidaXatosi, sorovchi, urinishMatni } from './sorov.mjs';
@@ -335,7 +335,7 @@ function renderXodim(x) {
 }
 let qaytishTab = 'bosh';   // Retsept/Bilimdon qaysi bo'limdan ochilgan
 function orqaga() {
-  if (tab === 'retsept' && retseptIchida()) { retseptBosh(); render(true); return; }
+  if (tab === 'retsept' && retseptIchida()) { retseptOrqaga(); render(true); return; }
   if (tab === 'inventar' && inventarOrqaga()) { render(true); return; }
   tab = qaytishTab; render(true);
 }
@@ -553,7 +553,7 @@ let xYol = [];   // ichki sahifalar yo'li (orqaga — shu tartibda)
 let boshScroll = 0, boshFokus = null;   // 11.11: Bosh'dan ichkariga o'tishdagi aylantirish joyi va ochgan tugma (qaytganda tiklanadi)
 function xOch(t, d, sinxron) { if (tab === 'bosh' && t !== 'bosh') { boshScroll = window.scrollY || 0; boshFokus = fokusEsla(); } if (tab !== t) xYol.push(tab); tab = t; if (d) dTab = d; if (sinxron) render(true); else sahifaOtish(() => render(true)); }
 function xOrqaga() {
-  if (tab === 'retsept' && retseptIchida()) { retseptBosh(); render(true); return; }
+  if (tab === 'retsept' && retseptIchida()) { retseptOrqaga(); render(true); return; }
   if (tab === 'inventar' && inventarOrqaga()) { render(true); return; }
   tab = xYol.pop() || 'bosh';
   sahifaOtish(() => { render(true); if (tab === 'bosh') { if (boshScroll) window.scrollTo(0, boshScroll); fokusTikla(boshFokus); boshFokus = null; } });

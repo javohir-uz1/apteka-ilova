@@ -182,20 +182,7 @@ button.iq:active { transform: none; background: var(--bg); }
 .belgi.yoq { color: var(--chiqim); background: var(--chiqim-bg); }
 .belgi.nav { color: var(--info); background: var(--info-bg); }
 .belgi.ogoh { color: var(--warn); background: var(--warn-bg); }
-/* Retseptlar (30.10): punkt ro'yxati kartasi — 4 bosqich (Ro'yxat keldi → DMED'da berildi → O'raldi → Oson). */
-button.toplam-s { display: flex; justify-content: space-between; align-items: baseline; gap: 10px; width: 100%; min-height: 44px; padding: 0; background: transparent; border-radius: 0; text-align: left; font-weight: 400; color: var(--ink); }
-button.toplam-s:active { transform: none; }
-.toplam-s b { font-size: 17px; font-weight: 700; }
-.toplam-s .muted { white-space: nowrap; }
-.bosqich { list-style: none; margin: 2px 0; padding: 0; display: grid; gap: 4px; }
-.bosqich-q { display: flex; flex-direction: column; align-items: center; gap: 3px; text-align: center; font-size: 13px; line-height: 1.25; color: var(--muted); }
-.bosqich-d { width: 30px; height: 30px; border-radius: 15px; display: flex; align-items: center; justify-content: center; font-size: 14px; font-weight: 700; background: var(--soft); color: var(--muted); }
-.bosqich-q.bor .bosqich-d { background: var(--accent); color: var(--on-accent); }
-.bosqich-q.hoz .bosqich-d { background: var(--card); color: var(--accent); box-shadow: inset 0 0 0 2px var(--accent); }
-.bosqich-q.hoz { color: var(--ink); font-weight: 700; }
-.bosqich-son { font-variant-numeric: tabular-nums; }
 .toplam-ogoh { color: var(--warn); font-weight: 600; font-size: 14px; }
-.toplam-tayyor { color: var(--kirim); font-weight: 600; }
 
 /* ---- Maydonlar ---- */
 label.f { display: flex; flex-direction: column; gap: 6px; font-size: 14px; color: var(--muted); font-weight: 500; }
@@ -230,7 +217,6 @@ label.f input:disabled { background: var(--bg); color: var(--muted); }
 .bar.over > i { background: var(--warn); }
 .qadam { display: flex; gap: 10px; align-items: center; font-size: 15px; color: var(--ink); }
 .qadam b { flex: none; width: 26px; height: 26px; border-radius: 13px; background: var(--soft); color: var(--accent); display: inline-flex; align-items: center; justify-content: center; font-size: 13px; }
-.ok-belgi { color: var(--accent); font-weight: 700; }
 summary { min-height: 44px; padding: 11px 0; cursor: pointer; font-weight: 600; border-radius: 8px; }
 
 /* ---- Soddalashtirish (26.10): ochiladigan bo'lim, qisqa yo'riqnoma, guruhlangan ro'yxat ---- */
@@ -2329,7 +2315,6 @@ button.rq-xavf { color: var(--red); box-shadow: inset 0 0 0 1.5px var(--red); ba
 .aslida-yoq { color: var(--warn); font-weight: 600; }
 .aslida-bel { display: flex; flex-direction: column; gap: 2px; padding-left: 12px; color: var(--accent); font-size: 14px; font-weight: 600; overflow-wrap: anywhere; }
 .aslida-ogoh { padding-left: 12px; color: var(--warn); font-size: 13px; font-weight: 600; }
-.aslida-tugmalar { flex-wrap: wrap; align-self: flex-start; }
 .aslida-yoriq { margin: 0; font-size: 14px; }
 .aslida-q { display: flex; flex-direction: column; gap: 8px; padding: 12px 0; border-top: .5px solid var(--sep); }
 .aslida-mnn { font-size: 15px; overflow-wrap: anywhere; }
@@ -2547,50 +2532,11 @@ button.dq-btn .dq-q b::after { content: ' ›'; color: var(--muted); font-weight
 .orash-yorliq-q { display: flex; flex-direction: column; gap: 4px; }
 .orash-yorliq-q > button { min-height: 44px; }
 
-/* 08.12: Retseptlar — egasi tanlagan «B — vazifa navbati» (bosh ekran), «C + A» (O'rash: bitta bemor, dori oldindan tanlangan) va
-   MNN bo'yicha Oson jadvali (savdo nomi va quti urg'u rangida). Gemini maketlari asosida. */
-.vz-bosh { display: flex; justify-content: space-between; align-items: center; gap: 12px; margin-top: 4px; }
-.vz-bosh h2 { font-size: 22px; font-weight: 800; margin: 0; }
-.vz-bosh .muted { font-size: 14px; }
-button.vz-kirit { flex: none; min-height: 44px; padding: 0 14px; border-radius: 12px; background: var(--soft); color: var(--accent); font-weight: 700; }
-.card.vz { display: flex; flex-direction: column; gap: 6px; padding: 14px 16px; border: 1.5px solid var(--sep); }
-.card.vz.qizil { border-color: var(--red-line); }
-.card.vz.yashil { border-color: var(--accent); }
-.vz-teg { align-self: flex-start; padding: 3px 8px; border-radius: 6px; font-size: 12px; font-weight: 800; letter-spacing: .02em; background: var(--fill); color: var(--muted); }
-.vz.qizil .vz-teg { background: var(--red-bg); color: var(--red); }
-.vz.yashil .vz-teg { background: var(--soft); color: var(--accent); }
-.vz.sariq .vz-teg { background: var(--warn-bg); color: var(--warn); }
-.vz-nom { font-size: 18px; font-weight: 700; overflow-wrap: anywhere; }
-.vz-iz { font-size: 15px; color: var(--muted); }
-button.vz-tugma { margin-top: 6px; min-height: 52px; border-radius: 14px; font-size: 17px; font-weight: 700; }
-button.vz-tugma.qizil { background: var(--red); color: #FFFFFF; }
-button.vz-tugma.ikkinchi { background: var(--card); color: var(--accent); border: 1.5px solid var(--accent); }
-.vz-bosh-yoq { display: flex; flex-direction: column; gap: 4px; }
-button.vz-hammasi { min-height: 52px; border-radius: 14px; background: var(--fill); color: var(--ink); font-weight: 600; }
+/* 08.12: O'rash yakuni (ok-tugma, ok-tayyor) — 11.12 «B» da ham ishlatiladi. */
 
-.ok-yol { display: flex; justify-content: space-between; align-items: center; gap: 8px; }
-.ok-son { font-size: 18px; font-weight: 800; color: var(--accent); }
-.ok-nav { display: flex; gap: 8px; }
-.ok-nav > button { min-height: 44px; padding: 0 12px; }
-.card.ok-karta { display: flex; flex-direction: column; gap: 10px; padding: 14px; }
-.ok-bemor { display: flex; flex-direction: column; gap: 2px; padding: 10px 12px; border: 1.5px solid var(--accent); border-radius: 12px; }
-.ok-teg { font-size: 12px; font-weight: 800; color: var(--accent); letter-spacing: .02em; }
-.ok-ism { font-size: 22px; font-weight: 800; overflow-wrap: anywhere; }
-.ok-q { display: flex; flex-direction: column; gap: 4px; padding: 12px; border-radius: 12px; background: var(--fill-2, #F6F6F8); }
-.ok-q.tanlanmagan { background: var(--warn-bg); }
-.ok-q.oddiy { background: transparent; border: 1px dashed var(--sep); }
-.ok-mnn { font-size: 14px; color: var(--muted); overflow-wrap: anywhere; }
-.ok-dori { font-size: 18px; font-weight: 800; line-height: 1.25; overflow-wrap: anywhere; }
-.ok-dori.yoq { color: var(--warn); font-size: 16px; }
-.ok-iz { font-size: 13px; color: var(--muted); }
-.ok-iz.ogoh { color: var(--warn); font-weight: 600; }
-button.ok-almash { margin-top: 4px; min-height: 46px; border-radius: 12px; background: var(--card); color: var(--ink); border: 1.5px solid var(--sep); font-weight: 600; }
-.ok-pastki { position: sticky; bottom: 0; z-index: 2; display: flex; flex-direction: column; gap: 4px; padding: 8px 0 calc(8px + env(safe-area-inset-bottom, 0px)); background: var(--bg); }
 button.ok-tugma { min-height: 56px; border-radius: 14px; font-size: 18px; font-weight: 800; }
-.ok-pastki-iz { font-size: 13px; text-align: center; }
 .card.ok-tayyor { display: flex; flex-direction: column; gap: 6px; }
 .card.ok-tayyor > b { font-size: 18px; color: var(--accent); }
-.ok-royxat { display: flex; flex-direction: column; }
 
 .oj-karta { padding: 14px 16px; }
 .oj-bosh > b { font-size: 17px; }
@@ -2600,8 +2546,6 @@ button.ok-tugma { min-height: 56px; border-radius: 14px; font-size: 18px; font-w
 .oj-son { font-size: 17px; color: var(--accent); }
 .oj-q.kiritilmagan .oj-son { color: var(--warn); }
 .oj-amallar > button.oj-asosiy { flex-basis: 100%; min-height: 56px; font-size: 17px; }
-/* Audit 08.12: eski ko'rinishda pastki menyu (.nav, fixed) bor — «O'raldi» paneli uning ustida tursin. */
-html:not(.yangi-qobiq) .ok-pastki { bottom: calc(61px + env(safe-area-inset-bottom, 0px)); padding-bottom: 8px; }
 /* 08.12: Aptekadagi mijozlar — «B ixcham ro'yxat»: har mijoz bitta qator, bosilsa oyna. */
 .mq-royxat { padding: 0 14px; gap: 0; }
 .mq { display: flex; align-items: center; gap: 10px; width: 100%; min-height: 60px; padding: 10px 0; border-radius: 0; background: none; text-align: left; font-weight: 400; color: var(--ink); }
@@ -2622,3 +2566,79 @@ html:not(.yangi-qobiq) .ok-pastki { bottom: calc(61px + env(safe-area-inset-bott
 .qd-qidir:focus-visible { outline: 3px solid var(--accent); outline-offset: 2px; }
 .qd-qator { text-align: left; width: 100%; }
 .qd-bekor { opacity: .6; text-decoration: line-through; }
+
+/* 11.12: Retseptlar — egasi tanlagan «B — Bosqichlar» (docs/maket/retsept-v2-variantlar.html): bosh ekranda 3 plitka (Kompyuterda ·
+   O'rash · Oson), punkt ro'yxatlari nuqtalar bilan, «Boshqa»; bosqich ekranida — hamma punkt birga; o'rash — to'liq ro'yxat,
+   chapda doiracha (Eslatmalar uslubi). */
+.rs-bosh { display: flex; justify-content: space-between; align-items: center; gap: 12px; min-height: 44px; }
+button.rs-kirit { flex: none; min-height: 44px; padding: 0 14px; border-radius: 12px; background: var(--soft); color: var(--accent); font-weight: 700; }
+.rs-plit { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 8px; }
+button.rs-p { display: flex; flex-direction: column; align-items: flex-start; justify-content: space-between; gap: 6px; min-height: 112px; padding: 12px;
+  border-radius: 18px; background: var(--card); color: var(--ink); text-align: left; font-weight: 400; box-shadow: var(--shadow); }
+button.rs-p .yq-d { width: 36px; height: 36px; border-radius: 11px; }
+button.rs-p .yq-d .ikon { width: 21px; height: 21px; }
+button.rs-p > b { font-size: 30px; font-weight: 800; line-height: 1; letter-spacing: -.5px; font-variant-numeric: tabular-nums; }
+button.rs-p > span:last-child { font-size: 14px; font-weight: 600; color: var(--muted); }
+button.rs-p.hoz { box-shadow: inset 0 0 0 2px var(--accent), var(--shadow); }
+button.rs-p.bosh > b { color: var(--muted); }
+button.rs-p:active { opacity: .7; transform: none; }
+.rs-royxat .yq { min-height: 66px; }
+.yq.rs-q .yq-m .muted { font-size: 14px; }
+.yq.rs-q.tugagan .yq-m b { font-weight: 500; color: var(--muted); }
+.rs-nuqta { flex: none; display: flex; gap: 4px; align-items: center; }
+.rs-nuqta i { width: 9px; height: 9px; border-radius: 5px; background: #D1D1D6; }
+.rs-nuqta i.bor { background: var(--accent); }
+.rs-nuqta i.hoz { background: var(--warn); box-shadow: 0 0 0 2px var(--warn-bg); }
+.rs-izoh { margin: 0 6px; font-size: 13px; }
+details.ochil.rs-tug { padding: 0 0 0 0; overflow: hidden; }
+details.ochil.rs-tug > summary { padding: 12px 18px; }
+details.ochil.rs-tug .ochil-ich { padding-bottom: 0; gap: 0; }
+.rs-seg .pills { flex-wrap: nowrap; background: var(--fill, #E9E9EE); border-radius: 12px; padding: 3px; gap: 2px; }
+.rs-seg .pill { min-height: 44px; padding: 0 6px; border-radius: 10px; font-size: 14.5px; white-space: nowrap; }
+.rs-seg .pill[aria-pressed="true"] { color: var(--ink); }
+button.rs-sar { display: flex; align-items: center; gap: 8px; width: 100%; min-height: 44px; margin-top: 8px; padding: 0 6px; background: transparent;
+  border-radius: 10px; color: var(--ink); text-align: left; font-weight: 400; }
+button.rs-sar > b { flex: 1; min-width: 0; font-size: 15px; font-weight: 700; color: var(--muted); text-transform: uppercase; letter-spacing: .2px; overflow-wrap: anywhere; }
+.rs-sar-iz { flex: none; font-size: 15px; font-weight: 600; color: var(--accent); font-variant-numeric: tabular-nums; }
+button.rs-sar:active { opacity: .6; transform: none; }
+button.rs-rasm { align-self: flex-start; min-height: 44px; background: var(--warn-bg); color: var(--warn); }
+
+.card.ob-royxat { padding: 2px 0; gap: 0; overflow: hidden; }
+.ob-q { position: relative; display: flex; align-items: flex-start; gap: 2px; padding: 0 12px 0 4px; }
+.ob-q + .ob-q::before { content: ''; position: absolute; top: 0; left: 56px; right: 0; border-top: 1px solid var(--sep); }
+button.ob-chk { flex: none; width: 52px; min-height: 52px; height: 52px; padding: 0; margin-top: 4px; display: flex; align-items: center; justify-content: center;
+  background: transparent; border-radius: 26px; }
+.ob-d { width: 30px; height: 30px; border-radius: 15px; border: 2px solid #8E8E93; display: flex; align-items: center; justify-content: center; color: #FFFFFF;
+  transition: background-color .15s, border-color .15s; }
+.ob-d .ikon { width: 18px; height: 18px; stroke-width: 3; }
+button.ob-chk[aria-pressed="true"] .ob-d { background: var(--accent); border-color: var(--accent); }
+button.ob-chk[aria-disabled="true"] { opacity: .5; }
+button.ob-chk:active { transform: none; opacity: .6; }
+button.ob-m { flex: 1; min-width: 0; display: flex; flex-direction: column; align-items: stretch; gap: 3px; min-height: 60px; padding: 12px 0; background: transparent;
+  border-radius: 0; color: var(--ink); text-align: left; font-weight: 400; }
+button.ob-m:active { opacity: .6; transform: none; }
+.ob-ism { display: flex; align-items: baseline; gap: 6px; }
+.ob-ism b { font-size: 17px; font-weight: 650; overflow-wrap: anywhere; }
+.ob-n { flex: none; font-size: 15px; font-weight: 600; color: var(--muted); font-variant-numeric: tabular-nums; }
+.ob-dori { display: flex; flex-direction: column; gap: 1px; }
+.ob-mnn { display: flex; justify-content: space-between; gap: 10px; font-size: 15px; color: #3A3A3C; }
+.ob-mnn > span:first-child { min-width: 0; overflow-wrap: anywhere; }
+.ob-son { flex: none; white-space: nowrap; color: var(--muted); font-variant-numeric: tabular-nums; }
+.ob-asl { font-size: 14.5px; font-weight: 600; color: var(--accent); overflow-wrap: anywhere; }
+.ob-asl.taklif { font-weight: 500; }
+.ob-asl.ogoh, .ob-asl.yoq { color: var(--warn); }
+.ob-boshqa { font-size: 14px; color: var(--muted); }
+.ob-kim { font-size: 13px; font-weight: 600; color: var(--accent); }
+.ob-kim.info { color: var(--info); }
+.ob-q.tayyor .ob-ism b, .ob-q.tayyor .ob-mnn { color: var(--muted); }
+.ob-q.tayyor .ob-asl { color: var(--muted); }
+@media (prefers-reduced-motion: reduce) { .ob-d { transition: none; } }
+html.matn-katta .ob-ism b { font-size: 19px; }
+html.matn-katta .ob-mnn { font-size: 17px; }
+html.matn-katta .ob-asl { font-size: 16px; }
+html.matn-katta button.rs-p > b { font-size: 32px; }
+.rs-s { display: flex; justify-content: space-between; align-items: center; gap: 8px; }
+button.rs-yangila { min-height: 44px; padding: 0 6px; font-size: 15px; }
+/* Audit 11.12: segment tor ekranda va katta matnda sig'sin (yorliq qisqarsa — «…»). */
+.rs-seg .pill { flex: 1 1 0; min-width: 0; overflow: hidden; text-overflow: ellipsis; }
+html.matn-katta .rs-seg .pill { font-size: 15px; }
