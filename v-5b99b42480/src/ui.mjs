@@ -867,8 +867,8 @@ export function nusxaOl(matn, t, okMatn = 'Nusxa olindi ✓') {
 
 // Mavzu (12.12, C «Kristall»): yorug' yoki tun. Tanlov shu telefonda (localStorage 'apteka-mavzu': 'yorug' | 'tun';
 // bo'lmasa — avto: Telegram mavzusi, brauzerda — tizim sozlamasi). Telegram sarlavhasi va foni ham shu rangda.
-export const RANG = { fon: '#e9ecff', karta: '#f5f6ff' };
-export const RANG_TUN = { fon: '#05061a', karta: '#0f1230' };
+export const RANG = { fon: '#e8f3ee', karta: '#f3f9f6' };
+export const RANG_TUN = { fon: '#04120e', karta: '#0b1c17' };
 const MAVZU = 'apteka-mavzu';
 export function mavzuTanlov() { try { const v = localStorage.getItem(MAVZU); return v === 'yorug' || v === 'tun' ? v : 'avto'; } catch (e) { return 'avto'; } }
 export function tunmi(tg) {
@@ -886,6 +886,8 @@ function mavzuQolla() {
   r.dataset.theme = tun ? 'dark' : 'light';
   const m = document.querySelector('meta[name="color-scheme"]');
   if (m) m.setAttribute('content', tun ? 'dark' : 'light');
+  const tc = document.querySelector('meta[name="theme-color"]');
+  if (tc) tc.setAttribute('content', (tun ? RANG_TUN : RANG).fon);
   if (!tg) return;
   const R = tun ? RANG_TUN : RANG;
   try {
