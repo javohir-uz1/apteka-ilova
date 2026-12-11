@@ -28,7 +28,6 @@ import { chiqarishView } from './chiqarish.mjs';
 import { kassaView, narxFarqSoni, narxView } from './nazorat.mjs';
 import { balansView } from './balans.mjs';
 import { kassaKun, kassaKunJami, kassaKunXato, kassaNazoratView, kassaYangila, naqdFarqSoz, otkazmaKarta } from './kassa.mjs';
-import { kirimQongiroq } from './kirim.mjs';
 import { keldiKarta, keldiOyna } from './keldi.mjs';
 import { funksiyalarView, ochiqSoni } from './funksiya.mjs';
 import { auditView } from './audit.mjs';
@@ -216,7 +215,6 @@ export function renderDirektor(root, ctx) {
     } }, ikon('qidir')) : null;
   root.append(h('header', { class: 'top' + (yangi ? ' yh' : '') }, back || h('span', { class: 'avatar', 'aria-hidden': 'true' }, 'D'),
     h('div', { class: 't' }, h('h1', {}, title), h('span', {}, kunNomi() + ' · Direktor')),
-    ctx.server ? kirimQongiroq(ctx.retseptCtx(), () => ctx.rerender()) : null,   // 02.12: Kelgan dorilar — hamma sahifada
     qidirTugma, yozuvTugma(ctx.rerender, x.id)));
   const m = h('main', { class: yangi ? (ildiz ? 'y-ildiz' : 'y-ichki') : null });
   root.append(m);
@@ -1090,7 +1088,9 @@ function ishlarOyna(nom, l) {
 }
 
 // Defektura bloki (07.11 dizayn: "defekturani savdo kartasi tagiga, butun ekranni egallab olgan"): ixcham guruhlangan
-// ro'yxat — sarlavha qatori (sonlar, bosilsa Defektura), eng yangi 3 ta «kerak» dori, «Aqlli buyurtma» qatori.
+// ro'yxat. 12.12 (C «Kristall» maketi, egasi so'radi): sarlavhada «Hammasi ›» (to'liq Defektura: Kerak / Buyurtma / Keldi),
+// tagida «Dori nomini yozing» maydoni va «+» (yozish oynasi), eng yangi 3 ta «kerak» dori — har birida «Buyurtma»
+// (defBuyurtma: 5 soniya «Bekor qilish» bilan), oxirida «Aqlli buyurtma» qatori.
 const DEF_KORINADI = 3;
 function defekturaBlok(ctx, go) {
   const { S } = ctx;
@@ -1102,18 +1102,23 @@ function defekturaBlok(ctx, go) {
       h('span', { class: 'yq-m' }, h('b', {}, 'Defektura'),
         h('span', { class: 'muted yd-son' }, h('span', {}, 'Kerak: ', h('b', {}, String(kerak.length))), ' · ',
           h('span', {}, 'Buyurtma berilgan: ', h('b', {}, String(berilgan.length))))),
-      kerak.length ? h('span', { class: 'yq-son' }, String(kerak.length)) : null,
-      h('span', { class: 'yq-o' }, ikon('oldinga'))));
+      h('span', { class: 'yd-hammasi' }, 'Hammasi', ikon('oldinga'))));
+  // Yozish maydoni: bosilsa — «Defekturaga yozish» oynasi (prays/Oson'dan qidirish, filial, «Shu dorimi?»).
+  k.append(h('div', { class: 'yd-yoz-q' },
+    h('button', { type: 'button', class: 'yd-yoz-m', onclick: () => defYozOyna(ctx) }, 'Dori nomini yozing'),
+    h('button', { type: 'button', class: 'yd-yoz-plus', 'aria-label': 'Defekturaga dori yozish', onclick: () => defYozOyna(ctx) }, ikon('plus'))));
   if (!kerak.length) k.append(h('div', { class: 'yd-bosh-holat' }, ikon('check'), h('span', {}, berilgan.length ? 'Hammasiga buyurtma berilgan' : 'Hozir kerak dori yo\'q')));
   else {
-    k.append(royxatHarakat(h('div', { class: 'yd-r' }, ...kerak.slice(0, DEF_KORINADI).map((d) => h('button', { type: 'button', class: 'yd-q', 'data-rk': d.nom, onclick: () => och('kerak') },
-      h('span', { class: 'yd-q-m' }, h('b', { 'data-asl': '' }, d.nom),
-        h('span', { class: 'muted' }, d.filiallar.map((id) => filNomi(S, id)).join(', ') + (d.soni > 1 ? ' · ' + d.soni + ' marta' : '') + ' · ' + sana(d.ts)))))), 'yd'));
+    k.append(royxatHarakat(h('div', { class: 'yd-r' }, ...kerak.slice(0, DEF_KORINADI).map((d) => {
+      const yoz = yozganlar(S, d);
+      const meta = [yoz, d.filiallar.map((id) => filNomi(S, id)).join(', '), d.soni > 1 ? d.soni + ' marta' : null, sana(d.ts)].filter(Boolean).join(' · ');
+      return h('div', { class: 'yd-q', 'data-rk': d.nom },
+        h('button', { type: 'button', class: 'yd-q-b', onclick: () => och('kerak') }, h('i', { class: 'yd-nuqta', 'aria-hidden': 'true' }),
+          h('span', { class: 'yd-q-m' }, h('b', { 'data-asl': '' }, d.nom), h('span', { class: 'muted' }, meta))),
+        h('button', { type: 'button', class: 'yd-buy', 'aria-label': '«' + d.nom + '» — buyurtma berdim', onclick: () => defBuyurtma(ctx, d.nom) }, 'Buyurtma'));
+    })), 'yd'));
     if (kerak.length > DEF_KORINADI) k.append(h('button', { type: 'button', class: 'yd-yana', onclick: () => och('kerak') }, 'Yana ' + (kerak.length - DEF_KORINADI) + ' ta dori'));
   }
-  k.append(h('button', { type: 'button', class: 'yq yd-aqlli yd-yoz', onclick: () => defYozOyna(ctx) },
-    kvadrat('defektura', 'yashil'), h('span', { class: 'yq-m' }, h('b', {}, 'Dori yozish'), h('span', { class: 'muted' }, 'Kam qolgan dorini defekturaga qo\'shish')),
-    h('span', { class: 'yq-o' }, ikon('oldinga'))));
   k.append(h('button', { type: 'button', class: 'yq yd-aqlli', onclick: () => (ctx.server ? go('qoldiq', 'buyurtma') : ctx.toast('Aqlli buyurtma faqat Telegram ilovasida (serverda) ishlaydi', 'xato')) },
     kvadrat('aqlli', 'binafsha'), h('span', { class: 'yq-m' }, h('b', {}, 'Aqlli buyurtma'), h('span', { class: 'muted' }, 'Nima va qancha olish kerak')),
     h('span', { class: 'yq-o' }, ikon('oldinga'))));

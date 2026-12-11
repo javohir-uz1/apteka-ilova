@@ -4,8 +4,8 @@
 // - Telegram: Sozlamalar tugmasi (⋮ menyu, SettingsButton), tebranish (HapticFeedback) — eski Telegram'da va brauzerda jim;
 // - pastki menyu (4 bo'lim, yozuvli), Telegram sozlamalari kabi guruhlangan ro'yxat, «Diqqat qiling» qatori, dumaloq tugmalar,
 //   kichik son kartalari.
-// Qoidalar (CLAUDE.md, UX): doim yorug' «Yalpiz», kontrast ≥ 4,5:1, teginish ≥ 48 px, asosiy matn ≥ 17 px; harakat faqat CSS.
-import { h, pills, sheet, tgKechikmi, tgQollashga } from './ui.mjs';
+// Qoidalar (CLAUDE.md, UX): 12.12 dan C «Kristall» (yorug' va tun), kontrast ≥ 4,5:1, teginish ≥ 48 px, asosiy matn ≥ 17 px; harakat faqat CSS.
+import { h, mavzuQoy, mavzuTanlov, pills, sheet, tgKechikmi, tgQollashga } from './ui.mjs';
 import { ikon } from './ikon.mjs';
 
 // ---- Ko'rinish (shu telefonda, localStorage) ----
@@ -79,8 +79,12 @@ export function korinishOyna(o = {}) {
       kattaMatnQoy(v === 'katta'); haptik('tanlov');
       korinishQolla(document.documentElement.classList.contains('yangi-qobiq'));
     }, 'Harf o\'lchami');
+    // 12.12: yorug' / tun (C «Kristall»). Avto — Telegram mavzusiga qarab.
+    const rejim = pills([['avto', 'Avto'], ['yorug', 'Yorug\''], ['tun', 'Tun']], mavzuTanlov(), (v) => { mavzuQoy(v); haptik('tanlov'); }, 'Mavzu');
     box.append(almash,
       h('div', { class: 'muted' }, 'Tanlov shu telefonda eslab qolinadi. Eski ko\'rinish bir hafta turadi.'),
+      h('b', { class: 'yk-s' }, 'Mavzu'), rejim,
+      h('div', { class: 'muted' }, 'Avto — Telegram qanday bo\'lsa, shunday (kunduz yorug\', kechasi tun).'),
       h('b', { class: 'yk-s' }, 'Harf o\'lchami'), harf,
       // 07.11 tun: tanishtiruv (3 ekran) — faqat yangi ko'rinishda (u yangi panelni tushuntiradi).
       o.tanishuv && !eski ? h('button', { type: 'button', class: 'yq yk-havola', onclick: () => { close(); o.tanishuv(); } },

@@ -1,7 +1,7 @@
 // Qarz daftar — telefonda (10.12, egasi: «qarz faqat kompyuterdan yoziladi va o'chiriladi, telefonda emas»; «har xodim qarz
 // berganda PIN kodi so'raladi — PIN'ni o'z Mini App panelidan o'zgartiradi»; «xodimda undirilgan qarzdan foiz bo'limi bo'lsin»).
 // Telefonda: PIN kod (qo'yish/almashtirish), undirilgan qarzdan foiz, daftarni ko'rish (yozish, to'lov, bekor — yo'q).
-// Direktor: xodimlar PIN holati (tozalash), xodimlar foizi. Server: daftar_korish (OQISH), daftar_pin_qoy, daftar_pin_tozala.
+// Direktor: filial qarz limiti (11.12), xodimlar PIN holati (tozalash), xodimlar foizi. Server: daftar_korish (OQISH), daftar_pin_qoy, daftar_pin_tozala, daftar_limit_qoy.
 import * as D from '../daftar/hisob.mjs';
 import { h, input, kartaSarlavha, pills, sheet, tasdiqlash } from './ui.mjs';
 
@@ -41,7 +41,7 @@ export function daftarView(m, ctx) {
   m.append(h('div', { class: 'grid2' },
     h('div', { class: 'card' }, h('span', { class: 'muted' }, 'Undirilmagan · ' + x.ochiqSoni + ' ta'), h('b', {}, D.som(x.jami) + ' so\'m')),
     h('div', { class: 'card' + (x.otganSoni ? ' warn' : '') }, h('span', { class: x.otganSoni ? '' : 'muted' }, 'Muddati o\'tgan · ' + x.otganSoni + ' ta'), h('b', {}, D.som(x.otganSumma) + ' so\'m'))));
-  if (dir) { m.append(xodimFoizKarta(d, xn)); m.append(pinlarKarta(ctx, d)); }
+  if (dir) { m.append(limitKarta(ctx, d)); m.append(xodimFoizKarta(d, xn)); m.append(pinlarKarta(ctx, d)); }
   m.append(h('div', { class: 'msg info' }, 'Qarz yozish, to\'lov qabul qilish va bekor qilish — aptekadagi kompyuterda «Qarz daftar» dasturida, PIN kod bilan. Bu yerda — faqat ko\'rish.'));
   const soni = { otgan: D.boLim(d.qarzlar, 'otgan').length, hafta: D.boLim(d.qarzlar, 'hafta').length, ochiq: x.ochiqSoni };
   m.append(pills([['otgan', 'O\'tgan · ' + soni.otgan], ['hafta', 'Shu hafta · ' + soni.hafta], ['ochiq', 'Hammasi · ' + soni.ochiq], ['yopiq', 'Yopilgan']], K.bolim,
@@ -152,6 +152,39 @@ function xodimFoizKarta(d, xn) {
     c.append(h('div', { class: 'line' }, h('span', { 'data-asl': '' }, (xn[o.xodimId] || '—') + ' · ' + D.som(o.undirildi)), h('b', {}, o.foiz ? 'foiz ' + D.som(o.foiz) : '—')));
   }
   return c;
+}
+
+// 11.12 (egasi: «jami filial limiti bo'lsin … direktor o'z panelida qo'ya olsin»): filialning ochiq qarzlari jami.
+// Eski qog'oz daftar qarzlari kirmaydi; oshsa — sotuvchi yoza olmaydi, direktor o'z PIN'i bilan yozadi (server tekshiradi).
+function limitKarta(ctx, d) {
+  const c = h('div', { class: 'card list' }, kartaSarlavha('Filial qarz limiti'));
+  for (const f of d.filiallar || []) {
+    const o = D.filialOchiq(d.qarzlar, f.id);
+    c.append(h('div', { class: 'line' + (f.limit && o > f.limit ? ' warn' : '') },
+      h('span', {}, f.nom, h('small', { class: 'muted', style: 'display:block' }, f.limit ? 'ochiq ' + D.som(o) + ' / ' + D.som(f.limit) + ' so\'m' : 'ochiq ' + D.som(o) + ' so\'m · limit yo\'q')),
+      h('button', { type: 'button', class: 'link', onclick: () => limitOyna(ctx, f, o) }, f.limit ? 'O\'zgartirish' : 'Limit qo\'yish')));
+  }
+  c.append(h('div', { class: 'muted' }, 'Filialning ochiq qarzlari jami limitdan oshsa, sotuvchi kompyuterda yangi qarz yoza olmaydi — ortig\'ini direktor o\'z PIN\'i bilan yozadi. Eski qog\'oz daftardan kiritilgan qarzlar hisobga kirmaydi.'));
+  return c;
+}
+
+export function limitOyna(ctx, f, ochiq) {
+  sheet(f.nom + ': qarz limiti', (box, close) => {
+    const l = input('Limit (so\'m)', { value: f.limit ? String(f.limit) : '', placeholder: '5 000 000' });
+    const xato = h('div', { class: 'msg warn', role: 'alert', hidden: true });
+    const saqla = (v) => Promise.resolve(ctx.amalX((m) => { xato.textContent = m; xato.hidden = false; return true; }, 'daftarLimitQoy', f.id, v))
+      .then((r) => { if (r && r.ok) { ctx.toast(v ? 'Limit saqlandi ✓' : 'Limit olib tashlandi'); close(); yukla(ctx, true); } });
+    const btn = h('button', { type: 'button', class: 'p' }, 'Saqlash');
+    btn.addEventListener('click', () => {
+      xato.hidden = true;
+      const v = D.somOqi(l.i.value);
+      if (!v) { l.xato('Summani yozing'); l.i.focus(); return; }
+      if (v < 10000) { l.xato('Juda kichik — so\'mda yozing (masalan 5 000 000)'); l.i.focus(); return; }
+      saqla(v);
+    });
+    box.append(h('div', { class: 'muted' }, 'Hozir ochiq: ' + D.som(ochiq) + ' so\'m (eski daftar qarzlarisiz).'), l.el, xato, btn,
+      f.limit ? h('button', { type: 'button', class: 's', onclick: () => saqla(0) }, 'Limitni olib tashlash') : null);
+  });
 }
 
 function pinlarKarta(ctx, d) {
