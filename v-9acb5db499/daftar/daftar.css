@@ -332,3 +332,26 @@ body::before { content: ''; position: fixed; inset: 0; z-index: -1; pointer-even
 @media (prefers-reduced-transparency: reduce) and (prefers-color-scheme: dark) {
   :root { --shisha: #10241d; --bar: #061612; }
 }
+
+/* ——— Pul topshirish cheki (12.12): ekranda ko'rinmaydi; chop etishda faqat chek, kassa lentasi kengligida (≈72 mm) ——— */
+.kichik.xato-matn { color: var(--qizil); }
+.chek-chop { display: none; }
+@media print {
+  @page { margin: 2mm; }
+  html, body { background: #fff !important; }
+  body::before { display: none !important; }
+  body > *:not(.chek-chop) { display: none !important; }
+  .chek-chop { display: block; }
+  /* Varaqdagidek: tashkilot, Р/С, bank markazda, summa markazda katta, so'z bilan, kupyuralar ustun-ustun */
+  .chek { width: 72mm; color: #000; font: 11.5pt/1.4 Arial, "Segoe UI", sans-serif; }
+  .chek-qalin { font-weight: 700; font-size: 12.5pt; }
+  .chek-hisob { font-variant-numeric: tabular-nums; }
+  .chek-markaz { text-align: center; margin-top: 1mm; }
+  .chek-summa { text-align: center; font-weight: 700; font-size: 17pt; margin-top: 3mm; font-variant-numeric: tabular-nums; }
+  .chek-soz { text-align: center; }
+  .chek-kupyuralar { margin-top: 3mm; display: grid; grid-template-columns: auto auto 1fr; column-gap: 2.5mm; font-variant-numeric: tabular-nums; }
+  .chek-kup { display: contents; }
+  .chek-kup span:nth-child(1) { text-align: right; }
+  .chek-kup span:nth-child(3) { text-align: right; }
+  .chek-kichik { margin-top: 2.5mm; font-size: 8.5pt; text-align: center; }
+}

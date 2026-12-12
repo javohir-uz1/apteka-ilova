@@ -27,6 +27,7 @@ import { inventarOrqaga, inventarView } from './inventar.mjs';
 import { chiqarishView } from './chiqarish.mjs';
 import { kassaView, narxFarqSoni, narxView } from './nazorat.mjs';
 import { balansView } from './balans.mjs';
+import { pulChekView } from './pul-chek.mjs';
 import { kassaKun, kassaKunJami, kassaKunXato, kassaNazoratView, kassaYangila, naqdFarqSoz, otkazmaKarta } from './kassa.mjs';
 import { keldiKarta, keldiOyna } from './keldi.mjs';
 import { funksiyalarView, ochiqSoni } from './funksiya.mjs';
@@ -43,7 +44,7 @@ export const SAHIFA_NOM = { bosh: 'Direktor paneli', daftar: 'Kunlik daftar', sm
   qarz: 'Mijozlar qarzi', oylik: 'Oyliklar', stat: 'Statistika', oqim: 'Kirim va chiqim', xulosa: 'Kechki xulosa', sozlama: 'Sozlamalar', xabar: 'Bot xabarlari',
   uy: 'Uy puli', defektura: 'Defektura', prays: 'Prays-list', shtrix: 'Shtrix-kodlar', retsept: 'Retseptlar', punktlar: 'Punktlar', oyin: 'Bilimdon o\'yini', davomat: 'Davomat', firmalar: 'Firma prayslari', qoldiq: 'Oson qoldig\'i', pul: 'Pul nazorati', buyurtma: 'Aqlli buyurtma', kochirish: 'Ko\'chirish', inventar: 'Inventar', narx: 'Narx farqi', kassa: 'Kassa ↔ Oson', kassaNazorat: 'Kassa nazorati', balans: 'Filiallar balansi',
   hamyon: 'Hamyonlar', funksiyalar: 'Funksiyalar', chiqarish: 'Hisobdan chiqarilganlar', audit: 'O\'zgarishlar tarixi', xodimlar: 'Xodimlar ro\'yxati', taTahlil: 'Ta\'minotchilar tahlili',
-  reimb: 'Reimbursatsiya puli', raqobat: 'Raqobatchilar narxi' };
+  reimb: 'Reimbursatsiya puli', raqobat: 'Raqobatchilar narxi', pulChek: 'Pul topshirish cheki' };
 
 let tab = 'bosh';
 // Yangi ko'rinish (07.11, variant A): pastki menyuda 4 bo'lim; ichki sahifalar — eski ekranlar (tab/sub), menyusiz, «orqaga» bilan.
@@ -751,6 +752,7 @@ export function renderDirektor(root, ctx) {
   if (tab === 'qoldiq' && sub === 'kassa') kassaView(m, { ...ctx.retseptCtx(), rerender: ctx.rerender });
   if (tab === 'qoldiq' && sub === 'kassaNazorat') kassaNazoratView(m, { ...ctx.retseptCtx(), rerender: ctx.rerender });
   if (tab === 'qoldiq' && sub === 'balans') balansView(m, { ...ctx.retseptCtx(), rerender: ctx.rerender });
+  if (tab === 'qoldiq' && sub === 'pulChek') pulChekView(m, { ...ctx.retseptCtx(), rerender: ctx.rerender });   // 12.12: pul topshirish cheki
   if (tab === 'qoldiq' && sub === 'raqobat') raqobatView(m, { ...ctx.retseptCtx(), rerender: ctx.rerender });   // 02.12: raqobatchilar narxi
   // 07.11 tun: hisobdan chiqarilganlar va firmaga qaytarilganlar (20261107260000_hisobdan_chiqarish).
   if (tab === 'qoldiq' && sub === 'chiqarish') chiqarishView(m, { ...ctx.retseptCtx(), rerender: ctx.rerender }, fil);
@@ -1008,6 +1010,7 @@ const KATALOG = [
   ['kassa', ['qoldiq', 'kassa'], 'kassa', 'Pul · hisobot', 'oson sotuv solishtirish', true],
   ['kassaNazorat', ['qoldiq', 'kassaNazorat'], 'kassa', 'Pul · hisobot', 'kassa farq kamomad naqd otkazma o\'tkazma payme click qoldiq', true],
   ['balans', ['qoldiq', 'balans'], 'nazorat', 'Pul · hisobot', 'filial balans kochirish ko\'chirish dori pul topshirdi', true],
+  ['pulChek', ['qoldiq', 'pulChek'], 'kassa', 'Pul', 'chek printer kupyura bank topshirish inkassatsiya kassa cheki', true],
   ['defektura', ['more', 'defektura'], 'defektura', 'Ombor', 'kam qolgan buyurtma kerak'],
   ['qoldiq', ['qoldiq'], 'ombor', 'Ombor', 'tugadi kam qoldi tugayapti', true],
   ['buyurtma', ['qoldiq', 'buyurtma'], 'aqlli', 'Ombor', 'nima olish kerak', true],
@@ -1154,6 +1157,12 @@ function bugunView(m, ctx, go, bugun) {
     // 07.11 (egasi: "Retseptlarni asosiy ekran savdo, qarzlarning yoniga").
     ['retsept', 'Retsept', 'yashil', () => { retseptBosh(); go('retsept'); }],
     ['buyurtma', 'Buyurtma', 'kok', () => { DEF_TAB.v = 'buyurtma'; go('more', 'defektura'); }]]));
+  // 12.12 (egasi: «Pul topshirish chekini asosiy ekranga chiqarib ber»): dumaloq tugmalar tagida keng qator —
+  // 6-dumaloq 375px da tegish oralig'ini 8px dan kichraytirardi. Faqat serverda (chek kompyuterga server orqali boradi).
+  if (ctx.server) m.append(h('div', { class: 'card yb-r yb-pulchek' },
+    h('button', { type: 'button', class: 'yq', onclick: () => go('qoldiq', 'pulChek') }, kvadrat('kassa', 'yashil'),
+      h('span', { class: 'yq-m' }, h('b', {}, 'Pul topshirish cheki'), h('span', { class: 'muted' }, 'Kupyuralar → kassa printerida chek')),
+      h('span', { class: 'yq-o' }, ikon('oldinga')))));
   // 07.11 kech: filiallararo dori so'rovlari — tugmalar ostida, ajralib turadi (filial-sorov.mjs).
   // 10.11 tun: «Kartaga tushdimi?» — xodim so'rovlari (Tushdi / Tushmadi), kassa.mjs.
   if (ctx.server) { const ok = otkazmaKarta(ctx.retseptCtx(), () => ctx.rerender()); if (ok) m.append(ok); }
@@ -1180,7 +1189,8 @@ function pulBolim(m, ctx, go, bugun) {
     { nom: 'Har kuni', qatorlar: [
       { ikon: 'daftar', rang: 'yashil', l: 'Kunlik daftar', izoh: 'Kirim, chiqim, yozuvlar', onclick: () => go('daftar') },
       { ikon: 'savdo', rang: 'yashil', l: 'Savdo va smenalar', izoh: 'Bugun ' + H.som(sv.jami), onclick: () => go('smena') },
-      { ikon: 'hamyon', rang: 'kok', l: 'Hamyonlar', izoh: 'Seyf, bank' + (UY_PULI ? ', uy' : '') + ' · bugun kirdi / chiqdi', qiymat: H.som(qoldiq(S, 'kassa')), onclick: () => go('more', 'hamyon') }] },
+      { ikon: 'hamyon', rang: 'kok', l: 'Hamyonlar', izoh: 'Seyf, bank' + (UY_PULI ? ', uy' : '') + ' · bugun kirdi / chiqdi', qiymat: H.som(qoldiq(S, 'kassa')), onclick: () => go('more', 'hamyon') },
+      ctx.server ? { ikon: 'kassa', rang: 'yashil', l: 'Pul topshirish cheki', izoh: 'Kupyuralar → kassa printerida chek', onclick: () => go('qoldiq', 'pulChek') } : null] },
     { nom: 'Qarzlar', qatorlar: [
       { ikon: 'tamin', rang: 'sariq', l: 'Ta\'minotchilar', izoh: taIzohEl(S, taIsh || (S.taminotchilar.length + ' ta'), taIsh ? '' : ' · qarzimiz'), diqqat: !!taIsh,
         qiymat: H.som(taJami(S).qarz), onclick: () => go('tamin') },

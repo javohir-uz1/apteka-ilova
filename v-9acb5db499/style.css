@@ -2685,3 +2685,47 @@ button.yd-buy { flex: none; min-height: 44px; padding: 0 14px; border-radius: 22
 .yd-bosh-holat { margin-left: 16px; }
 button.yd-yana { width: calc(100% - 16px); margin-left: 16px; }
 html.matn-katta button.yd-buy { font-size: 17px; min-height: 44px; }
+
+/* 12.12 kech: direktorning pastki menyusi — SUZUVCHI shisha (egasi: «Suzuvchi menyuni ham qilib ber»).
+   Chetlardan 12 px, pastdan 10 px ajralgan, yumaloq; tanlangan bo'lim — yumshoq yashil «tabletka».
+   Bo'limlar o'zgarmadi (Bugun / Pul / Ombor / Xodimlar). Blur faqat shu yerda (@supports yuqorida). */
+.yangi-qobiq .yn-nav { left: 12px; right: 12px; bottom: calc(10px + env(safe-area-inset-bottom)); max-width: 536px; margin: 0 auto;
+  padding: 6px; gap: 2px; border-radius: 30px; border: 1px solid var(--glb); border-top: 1px solid var(--glb);
+  box-shadow: 0 18px 40px -16px rgba(15, 36, 27, .38), inset 0 1px 0 rgba(255, 255, 255, .7); }
+html.tun.yangi-qobiq .yn-nav { box-shadow: 0 18px 40px -12px rgba(0, 0, 0, .6), inset 0 1px 0 rgba(255, 255, 255, .08); }
+.yangi-qobiq .yn-nav button { min-height: 56px; border-radius: 24px; font-size: 12px; }
+.yangi-qobiq .yn-nav button[aria-current="page"] { background: var(--soft); color: var(--accent-txt); font-weight: 700; }
+.yangi-qobiq .yn-nav button:active { background: var(--fill); }
+html.matn-katta.yangi-qobiq .yn-nav button { font-size: 14px; }
+/* Menyu endi pastdan ajralgan — ro'yxat oxiri va xabarcha (toast) uning ostida qolmasin. */
+.yangi-qobiq main.y-ildiz { padding-bottom: calc(112px + env(safe-area-inset-bottom)); }
+.yangi-qobiq .toast { bottom: calc(96px + env(safe-area-inset-bottom)); }
+@media (prefers-reduced-transparency: reduce) {
+  .yangi-qobiq .yn-nav { background: var(--bar); }
+}
+
+/* ——— Pul topshirish cheki (12.12, pul-chek.mjs) ——— */
+.pc-rek { gap: 4px; }
+.pc-rek span { font-size: 15px; color: var(--muted); font-variant-numeric: tabular-nums; }
+.pc-royxat { display: flex; flex-direction: column; }
+.pc-qator { display: grid; grid-template-columns: 7.5em 1fr auto; align-items: center; gap: 10px; min-height: 48px; border-top: 1px solid var(--sep); }
+.pc-qator:first-child { border-top: 0; }
+.pc-nom { font-weight: 700; font-variant-numeric: tabular-nums; white-space: nowrap; }
+.pc-qator input { width: 100%; min-height: 44px; padding: 8px 12px; font-size: 17px; text-align: center; border-radius: var(--r-ctl);
+  border: 1px solid var(--field-line); background: var(--fill); color: var(--ink); font-variant-numeric: tabular-nums; }
+.pc-sum { min-width: 6.5em; text-align: right; font-variant-numeric: tabular-nums; color: var(--muted); }
+.pc-jami { gap: 6px; }
+.pc-soz { font-size: 15px; }
+.pc-chek { display: flex; flex-direction: column; gap: 6px; padding: 10px 0; border-top: 1px solid var(--sep); }
+.pc-chek:first-child { border-top: 0; padding-top: 0; }
+.pc-chek .s { align-self: flex-start; }
+.pc-chek-bosh { display: flex; justify-content: space-between; gap: 8px; flex-wrap: wrap; }
+.pc-holat { font-size: 14px; font-weight: 600; color: var(--muted); }
+.pc-holat.ok { color: var(--accent-txt); }
+.pc-holat.warn { color: var(--warn); }
+/* 12.12 audit: «Chekni tekshiring» oynasi — chekda nima chiqishi */
+.pc-tek { display: flex; flex-direction: column; }
+.pc-tek-q { display: flex; justify-content: space-between; gap: 12px; min-height: 40px; align-items: center; border-top: 1px solid var(--sep); font-size: 17px; font-variant-numeric: tabular-nums; }
+.pc-tek-q:first-child { border-top: 0; }
+.pc-tek-jami { display: flex; flex-direction: column; gap: 2px; padding: 10px 0 4px; border-top: 2px solid var(--sep); }
+.pc-tek-jami .big { font-variant-numeric: tabular-nums; }
