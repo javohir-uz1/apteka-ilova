@@ -44,9 +44,30 @@ export function kupyuraHisob(sonlar = {}) {
   return { qatorlar, jami, xato };
 }
 
+// Chek matni (12.12 kech) — tayyor qatorlar. Sahifa (chekEl) ham, QarzDaftar.exe (o'zi printerga chiqaradi) ham shuni chizadi —
+// ikkalasida yozuv bir xil. m — {tashkilot, hisob, bank, kupyuralar: [{n, s}], jami, belgi?}; belgi — faqat sinov chekida («Namuna»).
+export function chekMatn(m) {
+  const kup = Array.isArray(m.kupyuralar) ? m.kupyuralar : [];
+  const yig = kup.reduce((a, k) => a + (Number(k.n) || 0) * (Number(k.s) || 0), 0);
+  const jami = Number(m.jami) || yig;
+  return {
+    tashkilot: String(m.tashkilot || ''),
+    hisob: 'Р/С: ' + String(m.hisob || ''),
+    bank: String(m.bank || ''),
+    summa: raqam(jami),
+    soz: '(' + sonSoz(jami) + ')',
+    // [kupyura, soni, summa] — «—» va «=» ni chizuvchi o'z ustuniga qo'yadi (egasi 12.12: «= lar bir tekis bo'lishi kerak»).
+    kup: kup.map((k) => [raqam(k.n), raqam(k.s), raqam((Number(k.n) || 0) * (Number(k.s) || 0))]),
+    // Pastda — qatorlar yig'indisi qaytadan (egasining varag'idagidek: chiziq va tagida jami). Tepadagi summa bilan solishtiriladi.
+    yakun: raqam(yig),
+    belgi: m.belgi ? String(m.belgi) : '',
+  };
+}
+
 // Chek elementi — egasining qo'lda yozilgan varag'idek (12.12 rasm): tashkilot, Р/С, bank (markazda), summa (markazda, katta),
 // so'z bilan qavsda, keyin har kupyura «100 000 — 15 = 1 500 000». Sarlavha, sana, imzo yo'q (varaqda yo'q).
-// m — {tashkilot, hisob, bank, kupyuralar: [{n, s}], jami, belgi?}; belgi — faqat sinov chekida («Namuna»).
+// Oxirida — yirtish uchun bo'sh joy (egasi 12.12: «yirtib olganda zarar yetmasligi uchun»): bo'sh joy tagida kichik nuqta bor,
+// aks holda printer drayveri bo'sh qismni kesib tashlaydi.
 export function chekEl(doc, m) {
   const el = (tag, cls, ...bola) => {
     const e = doc.createElement(tag);
@@ -54,15 +75,20 @@ export function chekEl(doc, m) {
     for (const b of bola) if (b != null && b !== false) e.append(b);
     return e;
   };
-  const kup = Array.isArray(m.kupyuralar) ? m.kupyuralar : [];
-  const jami = Number(m.jami) || kup.reduce((a, k) => a + (Number(k.n) || 0) * (Number(k.s) || 0), 0);
+  const t = chekMatn(m);
   return el('div', 'chek',
-    el('div', 'chek-qalin', String(m.tashkilot || '')),
-    el('div', 'chek-hisob', 'Р/С: ' + String(m.hisob || '')),
-    el('div', 'chek-markaz', String(m.bank || '')),
-    el('div', 'chek-summa', raqam(jami)),
-    el('div', 'chek-soz', '(' + sonSoz(jami) + ')'),
-    el('div', 'chek-kupyuralar', ...kup.map((k) => el('div', 'chek-kup',
-      el('span', '', raqam(k.n)), el('span', '', '— ' + raqam(k.s)), el('span', '', '= ' + raqam((Number(k.n) || 0) * (Number(k.s) || 0)))))),
-    m.belgi ? el('div', 'chek-kichik', String(m.belgi)) : null);
+    // Tashkilot nomi so'zlar orasidan bo'linadi («Шахноза-» / «Динора» bo'lib qolmasin — 40 mm chekda).
+    el('div', 'chek-qalin', ...t.tashkilot.split(/\s+/).filter(Boolean).flatMap((s, i) => [i ? ' ' : null, el('span', '', s)])),
+    el('div', 'chek-hisob', t.hisob),
+    el('div', 'chek-markaz', t.bank),
+    el('div', 'chek-summa', t.summa),
+    el('div', 'chek-soz', t.soz),
+    // Jadval: kupyura (o'ngga) — soni (o'ngga) = summa (o'ngga). «—» va «=» har biri bitta ustunda — hamma qatorda bir chiziqda.
+    // Juda uzun summalar (11+ belgi) bo'lsa — kichikroq harf (40 mm ga sig'sin).
+    el('div', 'chek-kupyuralar' + (t.kup.some((q) => q[0].length + q[1].length + q[2].length > 22) ? ' tor' : ''),
+      ...t.kup.map((q) => el('div', 'chek-kup', el('span', '', q[0]), el('span', 'chek-belgi', '—'), el('span', '', q[1]), el('span', 'chek-belgi', '='), el('span', '', q[2])))),
+    el('div', 'chek-chiziq'),
+    el('div', 'chek-yakun', t.yakun),
+    t.belgi ? el('div', 'chek-kichik', t.belgi) : null,
+    el('div', 'chek-oxir', '.'));
 }
