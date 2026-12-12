@@ -1157,6 +1157,12 @@ function bugunView(m, ctx, go, bugun) {
     // 07.11 (egasi: "Retseptlarni asosiy ekran savdo, qarzlarning yoniga").
     ['retsept', 'Retsept', 'yashil', () => { retseptBosh(); go('retsept'); }],
     ['buyurtma', 'Buyurtma', 'kok', () => { DEF_TAB.v = 'buyurtma'; go('more', 'defektura'); }]]));
+  // 12.12 (egasi: «Pul topshirish chekini asosiy ekranga chiqarib ber»): dumaloq tugmalar tagida keng qator —
+  // 6-dumaloq 375px da tegish oralig'ini 8px dan kichraytirardi. Faqat serverda (chek kompyuterga server orqali boradi).
+  if (ctx.server) m.append(h('div', { class: 'card yb-r yb-pulchek' },
+    h('button', { type: 'button', class: 'yq', onclick: () => go('qoldiq', 'pulChek') }, kvadrat('kassa', 'yashil'),
+      h('span', { class: 'yq-m' }, h('b', {}, 'Pul topshirish cheki'), h('span', { class: 'muted' }, 'Kupyuralar → kassa printerida chek')),
+      h('span', { class: 'yq-o' }, ikon('oldinga')))));
   // 07.11 kech: filiallararo dori so'rovlari — tugmalar ostida, ajralib turadi (filial-sorov.mjs).
   // 10.11 tun: «Kartaga tushdimi?» — xodim so'rovlari (Tushdi / Tushmadi), kassa.mjs.
   if (ctx.server) { const ok = otkazmaKarta(ctx.retseptCtx(), () => ctx.rerender()); if (ok) m.append(ok); }

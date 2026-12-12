@@ -2723,3 +2723,9 @@ html.matn-katta.yangi-qobiq .yn-nav button { font-size: 14px; }
 .pc-holat { font-size: 14px; font-weight: 600; color: var(--muted); }
 .pc-holat.ok { color: var(--accent-txt); }
 .pc-holat.warn { color: var(--warn); }
+/* 12.12 audit: «Chekni tekshiring» oynasi — chekda nima chiqishi */
+.pc-tek { display: flex; flex-direction: column; }
+.pc-tek-q { display: flex; justify-content: space-between; gap: 12px; min-height: 40px; align-items: center; border-top: 1px solid var(--sep); font-size: 17px; font-variant-numeric: tabular-nums; }
+.pc-tek-q:first-child { border-top: 0; }
+.pc-tek-jami { display: flex; flex-direction: column; gap: 2px; padding: 10px 0 4px; border-top: 2px solid var(--sep); }
+.pc-tek-jami .big { font-variant-numeric: tabular-nums; }

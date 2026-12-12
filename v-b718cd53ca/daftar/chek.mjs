@@ -57,12 +57,13 @@ export function chekEl(doc, m) {
   const kup = Array.isArray(m.kupyuralar) ? m.kupyuralar : [];
   const jami = Number(m.jami) || kup.reduce((a, k) => a + (Number(k.n) || 0) * (Number(k.s) || 0), 0);
   return el('div', 'chek',
-    el('div', 'chek-qalin', String(m.tashkilot || '')),
+    // Tashkilot nomi so'zlar orasidan bo'linadi («Шахноза-» / «Динора» bo'lib qolmasin — 40 mm chekda).
+    el('div', 'chek-qalin', ...String(m.tashkilot || '').split(/\s+/).filter(Boolean).flatMap((s, i) => [i ? ' ' : null, el('span', '', s)])),
     el('div', 'chek-hisob', 'Р/С: ' + String(m.hisob || '')),
     el('div', 'chek-markaz', String(m.bank || '')),
     el('div', 'chek-summa', raqam(jami)),
     el('div', 'chek-soz', '(' + sonSoz(jami) + ')'),
     el('div', 'chek-kupyuralar', ...kup.map((k) => el('div', 'chek-kup',
-      el('span', '', raqam(k.n)), el('span', '', '— ' + k.s), el('span', '', '= ' + raqam((Number(k.n) || 0) * (Number(k.s) || 0)))))),
+      el('span', '', raqam(k.n)), el('span', '', '— ' + raqam(k.s)), el('span', '', '= ' + raqam((Number(k.n) || 0) * (Number(k.s) || 0)))))),
     m.belgi ? el('div', 'chek-kichik', String(m.belgi)) : null);
 }

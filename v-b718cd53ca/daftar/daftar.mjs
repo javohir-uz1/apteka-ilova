@@ -14,7 +14,7 @@ const SUPABASE = 'https://pxhnbtkaghmtnvyimvgd.supabase.co/functions/v1/api/komp
 const WORKER = 'https://apteka.javohir-abdullayev2025.workers.dev/api/kompyuter/';
 const KATTA = 1000000;   // shundan katta summa tekshirishda sariq ogohlantirish bilan
 const K = { kalit: 'daftar.kalit', xodim: 'daftar.xodim', filial: 'daftar.filial', kompyuter: 'daftar.kompyuter', eslatma: 'daftar.eslatma', bolim: 'daftar.bolim',
-  chek: 'daftar.chek' };   // 12.12: shu kompyuter qaysi filialning pul topshirish chekini chiqaradi (bo'sh — chiqarmaydi)
+  chek: 'daftar.chek' };   // 12.12: pul topshirish chekini chiqaradimi (asosiy filial id; bo'sh — chiqarmaydi). Filial tanlanmaydi (egasi)
 const CHEK_DAVR = 30000;   // navbatdagi chekni so'rash oralig'i
 
 export function ishgaTushir({ fetchFn = (...a) => fetch(...a), saqla = window.localStorage, ildiz = document.getElementById('ilova'), soat = () => Date.now(),
@@ -806,33 +806,54 @@ export function ishgaTushir({ fetchFn = (...a) => fetch(...a), saqla = window.lo
     const quti = h('div', { class: 'chek-chop', 'aria-hidden': 'true' }, chekEl(doc, m));
     doc.querySelectorAll('.chek-chop').forEach((e) => e.remove());
     doc.body.append(quti);
+    const t0 = Date.now();
     try { win.print(); } finally { win.setTimeout(() => quti.remove(), 1000); }
+    // 12.12 aptekada sinov: oyna exe'siz ochilsa «Печать» oynasi chiqadi va print() u yopilguncha kutadi. So'ramasdan chiqqanda
+    // bir zumda qaytadi — 4 soniyadan uzoq bo'lsa, oyna chiqqan: kassirga qanday tuzatishni aytamiz.
+    if (Date.now() - t0 > 4000) {
+      S.chekOynaChiqdi = true;
+      bildir('Chop etish oynasi chiqdi. Chek o\'zi chiqishi uchun: Qarz daftarni yoping va ish stolidagi «Qarz daftar» (QarzDaftar.exe) bilan qayta oching.');
+    }
   }
 
+  let chekKeyingi = null;
   async function chekTekshir() {
     const fil = ol(K.chek);
     if (!fil || !ol(K.kalit) || S.kalitBuzuq || S.chekBand) return;
     S.chekBand = true;
+    let keyingi = false;
     try {
       const r = await sor('daftar_chek', { filialId: fil });
       S.chekXato = '';
       if (r && r.chek) {
+        // 12.12 audit: chop etishdan oldin — kupyuralar yig'indisi jamiga teng bo'lmasa (buzilgan ma'lumot) chiqarilmaydi;
+        // tasdiq yuborilmaydi → Mini App'da «Chiqmagan bo'lishi mumkin».
+        const kup = Array.isArray(r.chek.kupyuralar) ? r.chek.kupyuralar : [];
+        const yig = kup.reduce((a, k) => a + (Number(k.n) || 0) * (Number(k.s) || 0), 0);
+        if (!kup.length || !(yig > 0) || yig !== Number(r.chek.jami)) throw new Error('Chek ma\'lumoti buzilgan — chiqarilmadi');
         chekChop(r.chek);
-        S.chekOxirgi = { jami: Number(r.chek.jami) || 0, vaqt: soat() };
+        S.chekOxirgi = { jami: yig, vaqt: soat() };
+        // Printerga yuborildi — serverga tasdiq (Mini App'da «✓ Chiqdi»). Tasdiq yo'qolsa chek qayta chiqarilmaydi.
+        await sor('daftar_chek_chiqdi', { id: r.chek.id }).catch((e) => { S.chekXato = 'Chek chiqdi, lekin serverga yetmadi: ' + ((e && e.message) || ''); });
+        // Navbatda yana chek bo'lsa — 30 soniya kutmasdan.
+        keyingi = true;
       }
     } catch (e) {
       S.chekXato = (e && e.message) || 'Chek olinmadi';
     } finally { S.chekBand = false; }
+    if (keyingi) chekKeyingi = win.setTimeout(() => { chekKeyingi = null; chekTekshir(); }, 2000);
   }
 
   function sozlamaOyna() {
     const nom = h('input', { type: 'text', maxlength: 40, value: ol(K.kompyuter), placeholder: 'Masalan: Osnovnoy kassa' });
+    // Filial so'ralmaydi — hammasi bitta joydan topshiriladi; ichki qiymat asosiy filial (ro'yxatda birinchi).
+    const asosiyFil = (((S.malumot && S.malumot.filiallar) || [])[0] || {}).id || ol(K.chek) || 'osnovnoy';
     const chekFil = h('select', { 'aria-label': 'Kassa cheki' },
-      h('option', { value: '' }, 'Chiqarmaydi'),
-      ...((S.malumot && S.malumot.filiallar) || []).map((f) => h('option', { value: f.id }, f.nom + ' — chekini chiqaradi')));
+      h('option', { value: '' }, 'Chiqarmaydi'), h('option', { value: ol(K.chek) || asosiyFil }, 'Chiqaradi'));
     chekFil.value = ol(K.chek);
     chekFil.addEventListener('change', () => { yoz(K.chek, chekFil.value); S.chekXato = ''; if (chekFil.value) chekTekshir(); });
-    const chekHolat = !ol(K.chek) ? '' : S.chekXato ? 'Xato: ' + S.chekXato
+    const chekHolat = !ol(K.chek) ? '' : S.chekOynaChiqdi ? 'Chop etish oynasi chiqyapti — Qarz daftarni yopib, QarzDaftar.exe bilan qayta oching. Yangi .exe: '+new URL('QarzDaftar.exe', win.location.href).href
+      : S.chekXato ? 'Xato: ' + S.chekXato
       : S.chekOxirgi ? 'Oxirgi chek: ' + D.som(S.chekOxirgi.jami) + ' — ' + new Date(S.chekOxirgi.vaqt).toLocaleTimeString('uz', { hour: '2-digit', minute: '2-digit' })
         : 'Yoqilgan ✓ — Mini App\'dan yuborilgan chek 30 soniyagacha chiqadi.';
     const N = win.Notification;
@@ -845,7 +866,7 @@ export function ishgaTushir({ fetchFn = (...a) => fetch(...a), saqla = window.lo
       N && N.permission === 'default' ? h('button', { class: 'ikkinchi', type: 'button', onclick: () => N.requestPermission().then(() => { yop(); eslat(); }) }, 'Bildirishnomani yoqish') : null,
       h('h3', {}, 'Kassa cheki (pul topshirish)'),
       h('div', { class: 'kichik' }, 'Direktor Telegram → Apteka ilovasi → Pul → «Pul topshirish cheki» dan yuborsa — chek shu kompyuterning asosiy (Windows) printeridan chiqadi.'),
-      maydon('Bu kompyuter', chekFil, chekHolat ? h('div', { class: 'kichik' + (S.chekXato ? ' xato-matn' : '') }, chekHolat) : null),
+      maydon('Bu kompyuter', chekFil, chekHolat ? h('div', { class: 'kichik' + (S.chekXato || S.chekOynaChiqdi ? ' xato-matn' : '') }, chekHolat) : null),
       h('button', { class: 'ikkinchi', type: 'button', onclick: () => chekChop({ tashkilot: 'Sinov cheki', hisob: '00000000000000000000', bank: 'Printer sinovi',
         kupyuralar: [{ n: 100000, s: 1 }, { n: 5000, s: 2 }], belgi: 'Namuna — haqiqiy chek emas' }) }, 'Sinov chekini chiqarish'),
       h('h3', {}, 'Eski qog\'oz daftar'),
@@ -912,7 +933,7 @@ export function ishgaTushir({ fetchFn = (...a) => fetch(...a), saqla = window.lo
 
   chiz();
   if (ol(K.kalit)) yukla(); else kalitOyna('');
-  return { S, yukla, chekTekshir, toxtat: () => { win.clearInterval(takror); win.clearInterval(chekTakror); win.clearTimeout(chekBirinchi); } };
+  return { S, yukla, chekTekshir, toxtat: () => { win.clearInterval(takror); win.clearInterval(chekTakror); win.clearTimeout(chekBirinchi); if (chekKeyingi) win.clearTimeout(chekKeyingi); } };
 }
 
 if (typeof window !== 'undefined' && !window.__DAFTAR_SINOV) {
