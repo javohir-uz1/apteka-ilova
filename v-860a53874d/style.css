@@ -2703,3 +2703,29 @@ html.matn-katta.yangi-qobiq .yn-nav button { font-size: 14px; }
 @media (prefers-reduced-transparency: reduce) {
   .yangi-qobiq .yn-nav { background: var(--bar); }
 }
+
+/* ——— Pul topshirish cheki (12.12, pul-chek.mjs) ——— */
+.pc-rek { gap: 4px; }
+.pc-rek span { font-size: 15px; color: var(--muted); font-variant-numeric: tabular-nums; }
+.pc-royxat { display: flex; flex-direction: column; }
+.pc-qator { display: grid; grid-template-columns: 7.5em 1fr auto; align-items: center; gap: 10px; min-height: 48px; border-top: 1px solid var(--sep); }
+.pc-qator:first-child { border-top: 0; }
+.pc-nom { font-weight: 700; font-variant-numeric: tabular-nums; white-space: nowrap; }
+.pc-qator input { width: 100%; min-height: 44px; padding: 8px 12px; font-size: 17px; text-align: center; border-radius: var(--r-ctl);
+  border: 1px solid var(--field-line); background: var(--fill); color: var(--ink); font-variant-numeric: tabular-nums; }
+.pc-sum { min-width: 6.5em; text-align: right; font-variant-numeric: tabular-nums; color: var(--muted); }
+.pc-jami { gap: 6px; }
+.pc-soz { font-size: 15px; }
+.pc-chek { display: flex; flex-direction: column; gap: 6px; padding: 10px 0; border-top: 1px solid var(--sep); }
+.pc-chek:first-child { border-top: 0; padding-top: 0; }
+.pc-chek .s { align-self: flex-start; }
+.pc-chek-bosh { display: flex; justify-content: space-between; gap: 8px; flex-wrap: wrap; }
+.pc-holat { font-size: 14px; font-weight: 600; color: var(--muted); }
+.pc-holat.ok { color: var(--accent-txt); }
+.pc-holat.warn { color: var(--warn); }
+/* 12.12 audit: «Chekni tekshiring» oynasi — chekda nima chiqishi */
+.pc-tek { display: flex; flex-direction: column; }
+.pc-tek-q { display: flex; justify-content: space-between; gap: 12px; min-height: 40px; align-items: center; border-top: 1px solid var(--sep); font-size: 17px; font-variant-numeric: tabular-nums; }
+.pc-tek-q:first-child { border-top: 0; }
+.pc-tek-jami { display: flex; flex-direction: column; gap: 2px; padding: 10px 0 4px; border-top: 2px solid var(--sep); }
+.pc-tek-jami .big { font-variant-numeric: tabular-nums; }

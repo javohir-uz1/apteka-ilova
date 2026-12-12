@@ -12,6 +12,7 @@ export function p(v) {
   return n;
 }
 const p0 = (v) => p(v) ?? 0;
+const serverda = () => { throw new Error('Bu faqat Telegram ilovasida (serverda) ishlaydi'); };
 const m = (v) => (v == null || v === '' ? null : String(v));
 
 export const ISHLAR = {
@@ -229,6 +230,12 @@ export const ISHLAR = {
   filialBalans: [() => A.osonYoq(), (dan, gacha) => ['filial_balans', [m(dan), m(gacha)]]],
   chiqarishOson: [() => A.osonYoq(), (dan, gacha) => ['chiqarish_oson', [m(dan), m(gacha)]]],
   filialBalansHujjatlar: [() => A.osonYoq(), (fil, dan, gacha) => ['filial_balans_hujjatlar', [m(fil), m(dan), m(gacha)]]],
+  // 12.12: pul topshirish cheki (faqat serverda, pul-chek.mjs): kupyuralar {nominal: soni} → kompyuterdagi Qarz daftar chiqaradi.
+  pulCheklar: [() => serverda(), () => ['pul_cheklar', []]],
+  pulChekYubor: [() => serverda(), (fil, kup) => ['pul_chek_yubor', [String(fil || ''), JSON.stringify(kup && typeof kup === 'object' ? kup : {})]]],
+  pulChekQayta: [() => serverda(), (id) => ['pul_chek_qayta', [id]]],
+  pulChekBekor: [() => serverda(), (id) => ['pul_chek_bekor', [id]]],
+  chekRekvizitQoy: [() => serverda(), (r) => ['chek_rekvizit_qoy', [JSON.stringify(r && typeof r === 'object' ? r : {})]]],
   partiyaNazorat: [() => A.osonYoq(), () => ['partiya_nazorat', []]],
   partiyaNarx: [() => A.osonYoq(), (id, narx) => ['partiya_narx', [m(id), p(narx)]]],
   partiyaNarxOson: [() => A.osonYoq(), () => ['partiya_narx_oson', []]],
