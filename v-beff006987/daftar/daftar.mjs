@@ -8,7 +8,7 @@
 // Sahifa Cloudflare «apteka»dan (miniapp/daftar/) ochiladi — .exe qobig'i (tools/qarz-daftar/) Edge ilova oynasida ochadi.
 // Server: Edge api → /kompyuter/daftar_* (kalit — X-Kalit, direktor Mini App'da oladi).
 import * as D from './hisob.mjs';
-import { chekEl } from './chek.mjs';
+import { chekEl, chekMatn } from './chek.mjs';
 
 const SUPABASE = 'https://pxhnbtkaghmtnvyimvgd.supabase.co/functions/v1/api/kompyuter/';
 const WORKER = 'https://apteka.javohir-abdullayev2025.workers.dev/api/kompyuter/';
@@ -16,11 +16,15 @@ const KATTA = 1000000;   // shundan katta summa tekshirishda sariq ogohlantirish
 const K = { kalit: 'daftar.kalit', xodim: 'daftar.xodim', filial: 'daftar.filial', kompyuter: 'daftar.kompyuter', eslatma: 'daftar.eslatma', bolim: 'daftar.bolim',
   chek: 'daftar.chek' };   // 12.12: pul topshirish chekini chiqaradimi (asosiy filial id; bo'sh — chiqarmaydi). Filial tanlanmaydi (egasi)
 const CHEK_DAVR = 30000;   // navbatdagi chekni so'rash oralig'i
+export const VERSIYA = 'v6';   // sahifa versiyasi = sw.js KESH oxiri (test tekshiradi)
+const EXE = 'http://127.0.0.1:47219';   // QarzDaftar.exe 1.5 chek xizmati (faqat shu kompyuter ichida)
 
 export function ishgaTushir({ fetchFn = (...a) => fetch(...a), saqla = window.localStorage, ildiz = document.getElementById('ilova'), soat = () => Date.now(),
-  qrChiz = null } = {}) {
+  qrChiz = null, exeFetch } = {}) {
   const doc = ildiz.ownerDocument;
   const win = doc.defaultView;
+  // 12.12 (exe 1.5): chekni QarzDaftar.exe o'zi chiqaradi — shu kompyuterning ichki manzili (tashqariga chiqmaydi).
+  const exeSor = exeFetch !== undefined ? exeFetch : (typeof win.fetch === 'function' ? (...a) => win.fetch(...a) : null);
   const ol = (k) => { try { return saqla.getItem(k) || ''; } catch { return ''; } };
   const yoz = (k, v) => { try { if (v) saqla.setItem(k, v); else saqla.removeItem(k); } catch { /* xotira yopiq */ } };
 
@@ -802,11 +806,51 @@ export function ishgaTushir({ fetchFn = (...a) => fetch(...a), saqla = window.lo
   // Direktor Mini App'da yuboradi → shu kompyuter (Sozlamalar → «Kassa cheki» yoqilgan bo'lsa) har 30 soniyada so'raydi va
   // Windows'dagi asosiy printerga chiqaradi. .exe Edge'ni «--kiosk-printing» bilan ochadi — chop etish oynasi chiqmaydi
   // (eski .exe'da oyna chiqadi — «Chop etish»ni bosish kifoya). Chek oyna yoki daftar ochiq bo'lsa ham chiqadi.
-  function chekChop(m) {
+  // 12.12 kech: Edge --app oynasida «--kiosk-printing» ishlamadi → avval QarzDaftar.exe (1.5) ga beriladi: u fonda ishlaydi va
+  // chekni Windows printeriga oynasiz yuboradi. .exe yo'q bo'lsa (eski .exe) — eskicha, brauzer orqali.
+  // Qaytaradi: 'exe' | 'brauzer'. .exe javob berib xato qilsa (printer) yoki javob bermasa — xato (chek takror chiqib ketmasin).
+  async function chekChop(m) {
+    if (exeSor) {
+      const ctrl = typeof win.AbortController === 'function' ? new win.AbortController() : null;
+      const t = ctrl ? win.setTimeout(() => ctrl.abort(), 10000) : null;
+      let r = null;
+      try {
+        r = await exeSor(EXE + '/chop', { method: 'POST', headers: { 'Content-Type': 'text/plain' }, body: JSON.stringify(chekMatn(m)), signal: ctrl && ctrl.signal });
+      } catch (e) {
+        if (e && e.name === 'AbortError') throw new Error('Kompyuterdagi Qarz daftar dasturi javob bermadi — chek chiqqanini tekshiring');
+        r = null;   // .exe ishlamayapti — brauzer orqali
+      } finally { if (t) win.clearTimeout(t); }
+      if (r) {
+        if (r.ok) { S.chekUsul = 'exe'; S.chekOynaChiqdi = false; return 'exe'; }
+        const j = await r.json().catch(() => ({}));
+        throw new Error((j && j.xato) || ('Kompyuterdagi dastur: ' + r.status));
+      }
+    }
+    S.chekUsul = 'brauzer';
     const quti = h('div', { class: 'chek-chop', 'aria-hidden': 'true' }, chekEl(doc, m));
     doc.querySelectorAll('.chek-chop').forEach((e) => e.remove());
     doc.body.append(quti);
+    const t0 = Date.now();
     try { win.print(); } finally { win.setTimeout(() => quti.remove(), 1000); }
+    // 12.12 aptekada sinov: oyna exe'siz ochilsa «Печать» oynasi chiqadi va print() u yopilguncha kutadi. So'ramasdan chiqqanda
+    // bir zumda qaytadi — 4 soniyadan uzoq bo'lsa, oyna chiqqan: kassirga qanday tuzatishni aytamiz.
+    if (Date.now() - t0 > 4000) {
+      S.chekOynaChiqdi = true;
+      bildir('Chop etish oynasi chiqdi. Chek o\'zi chiqishi uchun yangi QarzDaftar.exe (1.6) ni o\'rnating va u bilan oching (Sozlamalar → Kassa cheki).');
+    }
+    return 'brauzer';
+  }
+
+  // Sozlamalarda: .exe ulanganmi (birinchi so'rovda Edge «mahalliy qurilmalarga ruxsat» so'rashi mumkin — «Разрешить»).
+  async function exeHolat() {
+    if (!exeSor) return null;
+    // Audit 12.12: Edge ruxsat so'rab turgan bo'lsa ham cheksiz kutilmaydi.
+    const ctrl = typeof win.AbortController === 'function' ? new win.AbortController() : null;
+    const t = ctrl ? win.setTimeout(() => ctrl.abort(), 10000) : null;
+    try {
+      const r = await exeSor(EXE + '/holat', { method: 'GET', signal: ctrl && ctrl.signal });
+      return r.ok ? await r.json() : null;
+    } catch { return null; } finally { if (t) win.clearTimeout(t); }
   }
 
   let chekKeyingi = null;
@@ -824,7 +868,7 @@ export function ishgaTushir({ fetchFn = (...a) => fetch(...a), saqla = window.lo
         const kup = Array.isArray(r.chek.kupyuralar) ? r.chek.kupyuralar : [];
         const yig = kup.reduce((a, k) => a + (Number(k.n) || 0) * (Number(k.s) || 0), 0);
         if (!kup.length || !(yig > 0) || yig !== Number(r.chek.jami)) throw new Error('Chek ma\'lumoti buzilgan — chiqarilmadi');
-        chekChop(r.chek);
+        await chekChop(r.chek);
         S.chekOxirgi = { jami: yig, vaqt: soat() };
         // Printerga yuborildi — serverga tasdiq (Mini App'da «✓ Chiqdi»). Tasdiq yo'qolsa chek qayta chiqarilmaydi.
         await sor('daftar_chek_chiqdi', { id: r.chek.id }).catch((e) => { S.chekXato = 'Chek chiqdi, lekin serverga yetmadi: ' + ((e && e.message) || ''); });
@@ -845,9 +889,26 @@ export function ishgaTushir({ fetchFn = (...a) => fetch(...a), saqla = window.lo
       h('option', { value: '' }, 'Chiqarmaydi'), h('option', { value: ol(K.chek) || asosiyFil }, 'Chiqaradi'));
     chekFil.value = ol(K.chek);
     chekFil.addEventListener('change', () => { yoz(K.chek, chekFil.value); S.chekXato = ''; if (chekFil.value) chekTekshir(); });
-    const chekHolat = !ol(K.chek) ? '' : S.chekXato ? 'Xato: ' + S.chekXato
+    const chekHolat = !ol(K.chek) ? '' : S.chekOynaChiqdi ? 'Chop etish oynasi chiqyapti — yangi QarzDaftar.exe (1.6) kerak (pastda).'
+      : S.chekXato ? 'Xato: ' + S.chekXato
       : S.chekOxirgi ? 'Oxirgi chek: ' + D.som(S.chekOxirgi.jami) + ' — ' + new Date(S.chekOxirgi.vaqt).toLocaleTimeString('uz', { hour: '2-digit', minute: '2-digit' })
         : 'Yoqilgan ✓ — Mini App\'dan yuborilgan chek 30 soniyagacha chiqadi.';
+    const exeQator = h('div', { class: 'kichik', 'aria-live': 'polite' }, ol(K.chek) ? 'Kompyuterdagi dastur tekshirilmoqda…' : '');
+    const exeHavola = new URL('QarzDaftar.exe', win.location.href).href;   // oldindan — oyna yopilgach ham ishlatiladi
+    const exeYoq = 'QarzDaftar.exe (1.6) ishlamayapti — chek chiqqanda «Печать» oynasi chiqadi. Yangi .exe: ' + exeHavola;
+    const versiyaQator = h('div', { class: 'kichik', 'aria-live': 'polite' }, 'QarzDaftar.exe: tekshirilmoqda…');
+    // 1.6 dan boshlab .exe o'zi yangilanadi; undan eskisini bir marta qo'lda almashtirish kerak.
+    const ozIYangilanadi = (v) => { const [a, b] = String(v || '0').split('.').map(Number); return a > 1 || (a === 1 && b >= 6); };
+    const versiyaKorsat = (x) => { versiyaQator.textContent = x ? 'QarzDaftar.exe: ' + (x.versiya || '?') + ' ✓ (belgisi soat yonida)'
+        + (ozIYangilanadi(x.versiya) ? ' — o\'zi yangilanadi.' : ' — eski, o\'zi yangilanmaydi. Bir marta yangisini o\'rnating: ' + exeHavola)
+      : 'QarzDaftar.exe: topilmadi yoki eski (1.4 yoki undan oldingi). Yangisi: ' + exeHavola; };
+    const exeKorsat = (x) => {
+      versiyaKorsat(x);
+      if (!ol(K.chek)) return;   // «Kassa cheki» o'chiq — chek qatori bo'sh qoladi
+      exeQator.textContent = x ? 'QarzDaftar.exe ' + (x.versiya || '') + ' ulangan ✓ — chek oynasiz chiqadi' + (x.printer ? ' (printer: ' + x.printer + ')' : '') + '.' : exeYoq;
+      exeQator.classList.toggle('xato-matn', !x);
+    };
+    if (!exeSor) exeKorsat(null); else exeHolat().then(exeKorsat);
     const N = win.Notification;
     const holat = !N ? 'Bu oynada bildirishnoma yo\'q.' : N.permission === 'granted' ? 'Yoqilgan ✓ — har kuni birinchi ochilganda eslatadi.' : N.permission === 'denied' ? 'O\'chirilgan (oyna sozlamalaridan yoqiladi).' : '';
     oyna('Sozlamalar', () => [
@@ -858,9 +919,12 @@ export function ishgaTushir({ fetchFn = (...a) => fetch(...a), saqla = window.lo
       N && N.permission === 'default' ? h('button', { class: 'ikkinchi', type: 'button', onclick: () => N.requestPermission().then(() => { yop(); eslat(); }) }, 'Bildirishnomani yoqish') : null,
       h('h3', {}, 'Kassa cheki (pul topshirish)'),
       h('div', { class: 'kichik' }, 'Direktor Telegram → Apteka ilovasi → Pul → «Pul topshirish cheki» dan yuborsa — chek shu kompyuterning asosiy (Windows) printeridan chiqadi.'),
-      maydon('Bu kompyuter', chekFil, chekHolat ? h('div', { class: 'kichik' + (S.chekXato ? ' xato-matn' : '') }, chekHolat) : null),
+      maydon('Bu kompyuter', chekFil, chekHolat ? h('div', { class: 'kichik' + (S.chekXato || S.chekOynaChiqdi ? ' xato-matn' : '') }, chekHolat) : null),
+      exeQator,
       h('button', { class: 'ikkinchi', type: 'button', onclick: () => chekChop({ tashkilot: 'Sinov cheki', hisob: '00000000000000000000', bank: 'Printer sinovi',
-        kupyuralar: [{ n: 100000, s: 1 }, { n: 5000, s: 2 }], belgi: 'Namuna — haqiqiy chek emas' }) }, 'Sinov chekini chiqarish'),
+        kupyuralar: [{ n: 100000, s: 1 }, { n: 5000, s: 2 }], belgi: 'Namuna — haqiqiy chek emas' })
+        .then((u) => { if (u === 'exe') bildir('Sinov cheki printerga yuborildi ✓'); })
+        .catch((e) => bildir('Chek chiqmadi: ' + ((e && e.message) || ''))) }, 'Sinov chekini chiqarish'),
       h('h3', {}, 'Eski qog\'oz daftar'),
       h('div', { class: 'kichik' }, 'Faqat direktor: qog\'oz daftardagi eski qarzlarni kiritish (telefonsiz, o\'tgan sana bilan). Direktor PIN\'i so\'raladi.'),
       h('button', { class: 'ikkinchi', type: 'button', onclick: () => qarzOyna(null, { eski: true }) }, 'Eski qarz kiritish'),
@@ -868,7 +932,11 @@ export function ishgaTushir({ fetchFn = (...a) => fetch(...a), saqla = window.lo
       h('div', { class: 'kichik' }, 'Har xodim PIN kodini Telegram → Apteka ilovasi → «Qarz» bo\'limida qo\'yadi va o\'zgartiradi. Unutsa — direktor o\'sha yerda tozalaydi.'),
       h('h3', {}, 'Kalit'),
       h('div', { class: 'kichik' }, 'Direktor yangi kalit olsa — shu yerga qo\'yiladi.'),
-      h('button', { class: 'ikkinchi', type: 'button', onclick: () => kalitOyna('') }, 'Kalitni almashtirish')]);
+      h('button', { class: 'ikkinchi', type: 'button', onclick: () => kalitOyna('') }, 'Kalitni almashtirish'),
+      // 12.12 (egasi: «versiyani qayerdan ko'rsam bo'ladi»): sahifa va .exe versiyasi.
+      h('h3', {}, 'Versiya'),
+      h('div', { class: 'kichik' }, 'Qarz daftar sahifasi: ' + VERSIYA + ' (o\'zi yangilanadi).'),
+      versiyaQator]);
   }
 
   function kalitOyna(xabar) {
