@@ -333,6 +333,87 @@ body::before { content: ''; position: fixed; inset: 0; z-index: -1; pointer-even
   :root { --shisha: #10241d; --bar: #061612; }
 }
 
+/* =====================================================================================================================
+   14.12 AUDIT (egasi: «xodimlarim kompyuterni yaxshi bilmaydi, ular ham ishlata olsin»): kattaroq harf, maydon chegarasi
+   ko'rinadi (≥ 3:1), hamma tugma ≥ 44 px, xira yozuvlar to'qroq (≥ 4,5:1), PIN alohida yorliq bilan, summa katta.
+   ===================================================================================================================== */
+:root { font-size: 16px; --chegara: #6f8a80; }
+@media (prefers-color-scheme: dark) { :root { --chegara: #6f9284; } }
+.maydon > span { font-size: 14.5px; color: var(--matn); }
+.kichik { font-size: 14px; }
+.xabar { font-size: 15px; }
+.mijoz small, .pul small { font-size: 13.5px; }
+.karta .yorliq { font-size: 13px; }
+.karta .kichik { font-size: 13.5px; }
+/* Maydon chegarasi (WCAG 1.4.11): oq oynada och kulrang to'ldirish ko'rinmasdi */
+.maydon input, .maydon select, .maydon textarea, .tel, .qidiruv, .maydon input.pin, .pin { border: 1.5px solid var(--chegara); background-color: var(--oq); }
+.maydon .tel input { border: 0 !important; }
+.qidiruv { min-height: 44px; background-color: var(--oq); }
+.maydon input::placeholder, .maydon textarea::placeholder, .qidiruv::placeholder, .tel input::placeholder { color: var(--sust); opacity: 1; }
+/* Kichik tugmalar ≥ 44 px (sana chiplari, «Hammasi», qo'ng'iroq natijasi, tahrir, yopish) */
+.chip, .tez .chip { min-height: 44px; padding: 0 15px; font-size: 14.5px; font-weight: 600; border: 1.5px solid transparent; }
+.kulrang { min-height: 44px; font-size: 15px; }
+.yopish { width: 44px; height: 44px; min-width: 44px; }
+.yopish::after { display: none; }
+.havola { min-height: 44px; padding: 0 6px; font-size: 15px; }
+.bolim { min-height: 44px; font-size: 14.5px; }
+/* Summa — o'z qatorida, katta, ichida «so'm»; so'z bilan yozilgani to'q va kattaroq */
+.summa-qut { display: flex; align-items: center; border: 1.5px solid var(--chegara); border-radius: 11px; background: var(--oq); transition: box-shadow .18s; }
+.summa-qut:focus-within { box-shadow: 0 0 0 2.5px var(--urgu); }
+.maydon .summa-qut input { border: 0 !important; box-shadow: none !important; background: transparent !important; min-height: 54px; font-size: 24px; font-weight: 700;
+  font-variant-numeric: tabular-nums; letter-spacing: -.01em; }
+.summa-qut > span { padding: 0 14px 0 4px; color: var(--sust); font-weight: 600; }
+.summa-soz { font-size: 15px; color: var(--matn); font-weight: 600; min-height: 1.4em; }   /* joy oldindan band — forma sakramaydi */
+.sana-soz { font-size: 15px; font-weight: 600; color: var(--urgu); min-height: 1.4em; }
+.yashirin { visibility: hidden; }
+/* PIN — alohida yorliq, bo'sh katak (oldin «••••» yozilgandek ko'rinardi) */
+.pin-qator { display: flex; flex-direction: column; gap: 5px; margin-top: 8px; }
+.pin-qator > span { font-size: 14.5px; font-weight: 600; }
+.kim-chip { min-height: 44px; font-size: 15px; border: 1.5px solid var(--chegara); background: var(--oq); }
+.kim-chip.faol { border-color: var(--urgu); }
+.kim-chip:disabled { opacity: 1; color: var(--sust); border-style: dashed; background: transparent; }
+/* Muddati o'tgan kartasi — shaffof emas (qizil matn loyqa fonda 4:1 edi) */
+.karta.qizil { background: linear-gradient(var(--qizil-och), var(--qizil-och)), var(--oq); }
+/* Tafsilot: qoldiq — muddati o'tgan bo'lsa qizil (ro'yxatdagidek) */
+.uch .asosiy-son.qizil-son { background: var(--qizil-och); color: var(--qizil); }
+.uch .asosiy-son.qizil-son small { color: var(--qizil); }
+.batafsil { background: var(--trek); border-radius: 12px; padding: 0 12px; }
+.batafsil > summary { min-height: 44px; display: flex; align-items: center; cursor: pointer; font-weight: 600; color: var(--urgu); }
+.batafsil .juftlar { background: transparent; padding: 0; }
+/* Formadagi tugmalar: asosiy — keng, yonida «Yopish» */
+.forma .amallar .asosiy, .forma .amallar .xavfli { flex: 1 1 220px; min-height: 50px; font-size: 16px; }
+.past .havola { font-size: 14px; }
+.past { background: var(--bar); padding: 4px 10px; border-radius: 12px; }
+/* Bosilgan sana chipi; xato maydon — qizil chegara; yangi yozilgan qator belgilanadi */
+.chip.faol { background: var(--urgu-och); border-color: var(--urgu); color: var(--urgu); }
+[aria-invalid="true"], .maydon input[aria-invalid="true"], .maydon select[aria-invalid="true"] { border-color: var(--qizil) !important; box-shadow: 0 0 0 1.5px var(--qizil); }
+.summa-qut:has(input[aria-invalid="true"]), .tel:has(input[aria-invalid="true"]) { border-color: var(--qizil); box-shadow: 0 0 0 1.5px var(--qizil); }
+.qator.yoritilgan { background: var(--urgu-och); box-shadow: inset 4px 0 0 var(--urgu); }
+/* Formadagi tugmalar oyna pastiga yopishadi — tasdiqdan keyin «Ha, to'g'ri» doim ko'rinadi */
+.forma > .amallar { position: sticky; bottom: -20px; z-index: 2; background: var(--oq); margin: 0 -18px -20px; padding: 12px 18px 20px;
+  border-top: .5px solid var(--chiziq); }
+.bildirish { font-size: 16px; padding: 10px 10px 10px 18px; }
+.tasdiq { scroll-margin-bottom: 120px; scroll-margin-top: 20px; }   /* pastdagi yopishgan tugmalar ostida qolmasin */
+.t-qator .havola { color: var(--qizil); font-weight: 500; }
+
+/* WCAG auditi (14.12): shisha ustidagi matn ≥ 4,5:1 — shisha qalinroq, qizil va tun xira matni to'qroq/ochroq (o'lchab ko'rildi) */
+@media not (prefers-color-scheme: dark) { :root { --shisha: rgba(255, 255, 255, .85); --qizil: #a8182e; --qizil-tola: #a8182e; } }
+@media (prefers-color-scheme: dark) { :root { --sust: #c2dbd0; } }
+.ikkinchi:hover { color: var(--urgu-bos); }
+.h-bekor { opacity: 1; }
+.h-bekor .mijoz b, .h-bekor .pul b { color: var(--sust); }
+/* Tanlangan bo'lim — rang bilan emas, aniq chegara bilan ham (≥ 3:1) */
+.surgich, .bolimlar:not(.surgichli) .bolim.faol { box-shadow: inset 0 0 0 1.5px var(--urgu), 0 3px 8px rgba(0, 0, 0, .12); }
+/* Katta summa kesilmaydi (tor oyna, 200% kattalashtirish) */
+.karta .raqam { white-space: normal; overflow: visible; text-overflow: clip; overflow-wrap: anywhere; }
+@media (max-width: 360px) { .xulosa { grid-template-columns: 1fr; } }
+.qator:focus-visible { outline-offset: -3px; }
+html { scroll-padding-top: 90px; }
+.jonli-hudud { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }
+
+/* Sichqoncha bilan ishlanadi — iOS «tortish» chizig'i kerak emas */
+@media (pointer: fine) { .oyna::before { display: none; } }
+
 /* ——— Pul topshirish cheki (12.12): ekranda ko'rinmaydi; chop etishda faqat chek, kassa lentasi kengligida (≈72 mm) ——— */
 .kichik.xato-matn { color: var(--qizil); }
 .chek-chop { display: none; }
@@ -355,10 +436,19 @@ body::before { content: ''; position: fixed; inset: 0; z-index: -1; pointer-even
   .chek-soz { text-align: center; overflow-wrap: normal; }
   /* Har qator: kupyura (o'ngga tekis, 7 belgi) — soni — summa (o'ng chetda). Summa sig'masa — chetga chiqmaydi, keyingi qatorga tushadi. */
   /* 9pt — «100 000 — 999 = 99 900 000» ham 46 mm ga bitta qatorda sig'adi (10 mln dan katta topshirish, 12.12). */
-  .chek-kupyuralar { margin-top: 2mm; font-size: 8.5pt; font-variant-numeric: tabular-nums; }
-  .chek-kup { display: flex; flex-wrap: wrap; column-gap: 0.8mm; }
-  .chek-kup span { white-space: nowrap; }
-  .chek-kup span:nth-child(1) { min-width: 7ch; text-align: right; }
-  .chek-kup span:nth-child(3) { margin-left: auto; text-align: right; }
+  /* 12.12 kech (egasi: «= lar bir tekis»): 5 ustun — kupyura | — | soni | = | summa. Raqamlar o'ngga tekis (tabular raqamlar),
+     «—» va «=» o'z ustunida; «=» summa ustuniga yopishgan, summa o'ng chetda. */
+  .chek-kupyuralar { margin-top: 2mm; font-size: 8.5pt; font-variant-numeric: tabular-nums; display: grid;
+    grid-template-columns: auto auto auto 1fr auto; column-gap: 1mm; row-gap: 0.3mm; white-space: nowrap; }
+  .chek-kupyuralar.tor { font-size: 7.5pt; column-gap: 0.7mm; }
+  .chek-kup { display: contents; }
+  .chek-kup span { text-align: right; }
+  .chek-kup span.chek-belgi { text-align: center; }
+  .chek-kup span:nth-child(4) { text-align: right; }
+  /* Pastda: chiziq va qatorlar yig'indisi (qaytadan hisoblangan) — varaqdagidek. */
+  .chek-chiziq { margin-top: 1.5mm; border-top: 0.4mm solid #000; }
+  .chek-yakun { margin-top: 1mm; text-align: center; font-weight: 700; font-size: 16pt; font-variant-numeric: tabular-nums; white-space: nowrap; }
   .chek-kichik { margin-top: 2.5mm; font-size: 8.5pt; text-align: center; }
+  /* Yirtish uchun bo'sh joy: printer kesadigan joy bosh qismidan ~15 mm yuqorida — matn yirtilmasin. */
+  .chek-oxir { margin-top: 25mm; font-size: 6pt; line-height: 1; text-align: center; }
 }

@@ -1,7 +1,8 @@
 // Qarz daftar — telefonda (10.12, egasi: «qarz faqat kompyuterdan yoziladi va o'chiriladi, telefonda emas»; «har xodim qarz
 // berganda PIN kodi so'raladi — PIN'ni o'z Mini App panelidan o'zgartiradi»; «xodimda undirilgan qarzdan foiz bo'limi bo'lsin»).
 // Telefonda: PIN kod (qo'yish/almashtirish), undirilgan qarzdan foiz, daftarni ko'rish (yozish, to'lov, bekor — yo'q).
-// Direktor: filial qarz limiti (11.12), xodimlar PIN holati (tozalash), xodimlar foizi. Server: daftar_korish (OQISH), daftar_pin_qoy, daftar_pin_tozala, daftar_limit_qoy.
+// Direktor: filial qarz limiti (11.12), xodimlar PIN holati (tozalash), xodimlar foizi, qarzga «Undirgan xodimga foiz» (14.12).
+// Server: daftar_korish (OQISH), daftar_pin_qoy, daftar_pin_tozala, daftar_limit_qoy, daftar_foiz_qoy.
 import * as D from '../daftar/hisob.mjs';
 import { h, input, kartaSarlavha, pills, sheet, tasdiqlash } from './ui.mjs';
 
@@ -50,7 +51,7 @@ export function daftarView(m, ctx) {
   const l = h('div', { class: 'card list', role: 'list' });
   const chiz = () => {
     const r = D.boLim(D.qidir(d.qarzlar, K.qidir), K.qidir ? (K.bolim === 'yopiq' ? 'yopiq' : 'ochiq') : K.bolim);
-    l.replaceChildren(...(r.length ? r.slice(0, K.soni).map((q) => qator(q, d, xn, fn)) : [h('div', { class: 'muted' }, K.qidir ? 'Topilmadi.' : K.bolim === 'otgan' ? 'Muddati o\'tgan qarz yo\'q ✓' : 'Bu bo\'limda qarz yo\'q.')]));
+    l.replaceChildren(...(r.length ? r.slice(0, K.soni).map((q) => qator(q, d, xn, fn, ctx)) : [h('div', { class: 'muted' }, K.qidir ? 'Topilmadi.' : K.bolim === 'otgan' ? 'Muddati o\'tgan qarz yo\'q ✓' : 'Bu bo\'limda qarz yo\'q.')]));
     if (r.length > K.soni) l.append(h('button', { type: 'button', class: 'link', onclick: () => { K.soni += 30; chiz(); } }, 'Yana ' + Math.min(30, r.length - K.soni) + ' ta'));
   };
   qi.addEventListener('input', () => { K.qidir = qi.value; K.soni = 30; chiz(); });
@@ -58,10 +59,10 @@ export function daftarView(m, ctx) {
   m.append(qi, l);
 }
 
-function qator(q, d, xn, fn) {
+function qator(q, d, xn, fn, ctx) {
   const iz = D.oxirgiIzoh(q);
   const ogoh = q.holat === 'otgan' || q.holat === 'bugun';
-  return h('button', { type: 'button', class: 'item qd-qator', role: 'listitem', onclick: () => tafsilot(q, d, xn, fn) },
+  return h('button', { type: 'button', class: 'item qd-qator', role: 'listitem', onclick: () => tafsilot(q, d, xn, fn, ctx) },
     h('div', { class: 'line', style: 'border:0;padding:0' }, h('b', { 'data-asl': '' }, q.ism), h('b', {}, D.som(q.holat === 'bekor' ? q.summa : q.qoldiq))),
     h('div', { class: 'muted', style: ogoh ? 'color:var(--warn);font-weight:600' : '' }, D.holatMatn(q) + (q.muddat ? ' · ' + D.sanaKor(q.muddat) : '')
       + ' · ' + (xn[q.xodimId] || '—') + (q.filialId && fn[q.filialId] ? ' · ' + fn[q.filialId] : '')),
@@ -69,7 +70,7 @@ function qator(q, d, xn, fn) {
 }
 
 const TARIX_NOM = { olingan: 'Qarz berildi', tolov: 'To\'lov', qoshimcha: 'Ustiga qo\'shildi', bekor: 'Qarz bekor qilindi' };
-function tafsilot(q, d, xn, fn) {
+function tafsilot(q, d, xn, fn, ctx) {
   sheet(q.ism, (box, close) => {
     box.append(h('div', { class: 'grid2' },
       h('div', { class: 'card' }, h('span', { class: 'muted' }, 'Qarz (jami)'), h('b', {}, D.som(q.summa))),
@@ -79,7 +80,7 @@ function tafsilot(q, d, xn, fn) {
       q.tel ? h('div', { class: 'line' }, h('span', { class: 'muted' }, 'Telefon'), h('a', { href: 'tel:' + q.tel }, D.telKor(q.tel))) : null,
       juft('Holat', D.holatMatn(q)), juft('Olingan', D.sanaKor(q.olingan)), juft('Qaytarish', q.muddat ? D.sanaKor(q.muddat) : 'yozilmagan'),
       juft('Bergan', xn[q.xodimId]), juft('Filial', fn[q.filialId]), juft('Izoh', q.izoh),
-      q.foiz ? juft('Undirsa foiz', q.foiz + '%') : null, q.eski ? juft('Manba', 'qog\'oz daftardan') : null,
+      q.foiz ? juft('Undirgan xodimga foiz', q.foiz + '%') : null, q.eski ? juft('Manba', 'qog\'oz daftardan') : null,
       juft('Bot', q.ulangan ? 'mijoz ulangan — xabarlar boradi' : '')));
     const t = h('div', { class: 'card list' }, kartaSarlavha('Tarix'));
     for (const e of D.tarix(q)) {
@@ -89,7 +90,31 @@ function tafsilot(q, d, xn, fn) {
         h('div', { class: 'muted' }, [D.sanaKor(e.kun), xn[e.xodimId], e.matn, e.foizSumma ? 'foiz ' + D.som(e.foizSumma) : '',
           e.bekor ? 'bekor qilingan' + (e.bekorSabab ? ': ' + e.bekorSabab : '') : ''].filter(Boolean).join(' · '))));
     }
-    box.append(t, h('button', { type: 'button', class: 'p', onclick: close }, 'Yopish'));
+    // 14.12 (egasi): foizni direktor o'z panelidan qo'yadi — faqat ochiq (to'lanmagan, bekor qilinmagan) qarzga.
+    const foizTugma = ctx && ctx.dir && q.holat !== 'bekor' && q.holat !== 'yopildi'
+      ? h('button', { type: 'button', class: 's', onclick: () => { close(); foizOyna(ctx, q); } }, q.foiz ? 'Foizni o\'zgartirish (' + q.foiz + '%)' : 'Undirgan xodimga foiz')
+      : null;
+    box.append(...[foizTugma, t, h('button', { type: 'button', class: 'p', onclick: close }, 'Yopish')].filter(Boolean));
+  });
+}
+
+export function foizOyna(ctx, q) {
+  sheet('Undirgan xodimga foiz', (box, close) => {
+    const f = input('Foiz (%)', { value: q.foiz ? String(q.foiz) : '', inputmode: 'numeric', placeholder: '10', pul: false });
+    const xato = h('div', { class: 'msg warn', role: 'alert', hidden: true });
+    const tanla = (n) => { f.i.value = String(n); };
+    const chiplar = h('div', { class: 'qd-chiplar', style: 'display:flex;gap:8px;flex-wrap:wrap' },
+      ...[0, 5, 10, 15, 20].map((n) => h('button', { type: 'button', class: 's', style: 'min-width:56px', onclick: () => tanla(n) }, n + '%')));
+    const btn = h('button', { type: 'button', class: 'p' }, 'Saqlash');
+    btn.addEventListener('click', () => {
+      xato.hidden = true;
+      const v = Number(String(f.i.value || '').trim());
+      if (f.i.value.trim() === '' || !Number.isInteger(v) || v < 0 || v > 50) { f.xato('0 dan 50 gacha butun son'); f.i.focus(); return; }
+      Promise.resolve(ctx.amalX((m) => { xato.textContent = m; xato.hidden = false; return true; }, 'daftarFoizQoy', q.id, v))
+        .then((r) => { if (r && r.ok) { ctx.toast(v ? 'Foiz saqlandi: ' + v + '% ✓' : 'Foiz olib tashlandi'); close(); yukla(ctx, true); } });
+    });
+    box.append(h('div', { class: 'muted' }, h('b', { 'data-asl': '' }, q.ism), ' qarzidan pul olib kelgan xodim (kompyuterda to\'lovni o\'z PIN\'i bilan yozgan) shu summaning foizini oladi. Masalan, 10% va 300 000 so\'m — xodimga 30 000 so\'m. 0 — foiz yo\'q.'),
+      f.el, chiplar, xato, btn);
   });
 }
 
@@ -132,7 +157,7 @@ function foizKarta(d, menId, foizOy) {
   if (!d) return c;
   const f = D.foizlar(d.qarzlar, menId);
   const oylar = f.oylar.filter((o) => o.foiz > 0 || o.oy === d.bugun.slice(0, 7));
-  if (!f.tolovlar.length) c.append(h('div', { class: 'muted' }, 'Direktor ba\'zi eski qarzlarga «undirsa foiz» qo\'yadi. Shunday qarzdan pul olib, kompyuterda o\'z ismingiz va PIN\'ingiz bilan to\'lovni yozsangiz — foiz shu yerda ko\'rinadi.'));
+  if (!f.tolovlar.length) c.append(h('div', { class: 'muted' }, 'Direktor ba\'zi eski qarzlarga «undirgan xodimga foiz» qo\'yadi. Shunday qarzdan pul olib, kompyuterda o\'z ismingiz va PIN\'ingiz bilan to\'lovni yozsangiz — foiz shu yerda ko\'rinadi.'));
   for (const o of oylar.slice(0, 6)) {
     c.append(h('div', { class: 'line' }, h('span', {}, D.oyMatn(o.oy) + ' · undirildi ' + D.som(o.undirildi)), h('b', {}, D.som(o.foiz))));
   }
@@ -147,7 +172,7 @@ function xodimFoizKarta(d, xn) {
   const oy = d.bugun.slice(0, 7);
   const f = D.foizlar(d.qarzlar).oylar.filter((o) => o.oy === oy);
   const c = h('div', { class: 'card list' }, kartaSarlavha('Xodimlar: shu oy undirgani va foizi'));
-  if (!f.length) c.append(h('div', { class: 'muted' }, 'Shu oy hali qarz undirilmagan. Foizni qarzga kompyuterda qo\'yasiz (qarzni oching → «Foiz»).'));
+  if (!f.length) c.append(h('div', { class: 'muted' }, 'Shu oy hali qarz undirilmagan. Foizni shu yerda qo\'yasiz: pastdagi ro\'yxatdan qarzni bosing → «Undirgan xodimga foiz».'));
   for (const o of f.sort((a, b) => b.undirildi - a.undirildi)) {
     c.append(h('div', { class: 'line' }, h('span', { 'data-asl': '' }, (xn[o.xodimId] || '—') + ' · ' + D.som(o.undirildi)), h('b', {}, o.foiz ? 'foiz ' + D.som(o.foiz) : '—')));
   }
