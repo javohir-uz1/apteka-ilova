@@ -1397,6 +1397,12 @@ export function daftarLimitQoy(S, men, filialId, limit) {
   if (l) f.daftarLimit = l; else delete f.daftarLimit;
   return { ok: true, ochiq: 0 };
 }
+export function daftarFoizQoy(S, men, id, foiz) {
+  if (men.rol !== 'direktor') throw new Error('Faqat direktor');
+  const f = Number(foiz);
+  if (!Number.isInteger(f) || f < 0 || f > 50) throw new Error('Foiz 0 dan 50 gacha');
+  return { ok: true, id, foiz: f };
+}
 export function daftarPinTozala(S, men, id) {
   if (men.rol !== 'direktor') throw new Error('Faqat direktor');
   if (S.daftar && S.daftar.pinlar) delete S.daftar.pinlar[id];

@@ -105,6 +105,7 @@ export const ISHLAR = {
   daftarKorish: [(S, men) => A.daftarKorish(S, men), () => ['daftar_korish', []]],
   daftarPinQoy: [(S, men, yangi, eski) => A.daftarPinQoy(S, men, yangi, eski), (yangi, eski) => ['daftar_pin_qoy', [String(yangi || ''), String(eski || '')]]],
   daftarPinTozala: [(S, men, id) => A.daftarPinTozala(S, men, id), (id) => ['daftar_pin_tozala', [id]]],
+  daftarFoizQoy: [(S, men, id, f) => A.daftarFoizQoy(S, men, id, f), (id, f) => ['daftar_foiz_qoy', [String(id || ''), Number(f) || 0]]],
   daftarLimitQoy: [(S, men, f, l) => A.daftarLimitQoy(S, men, f, l), (f, l) => ['daftar_limit_qoy', [String(f || ''), Number(l) || 0]]],
   taTaklifYarat: [(S, men, t) => A.taTaklifYarat(S, t), (t) => ['ta_taklif_yarat', [t]]],
   taminotchiTelefon: [(S, men, t, tel) => A.taminotchiTelefon(S, t, tel), (t, tel) => ['taminotchi_telefon', [t, m(tel)]]],
