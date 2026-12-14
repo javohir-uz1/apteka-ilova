@@ -15,6 +15,7 @@ import * as H from './hisob.mjs';
 import { h, input, kartaSarlavha, nusxaOl, ochiladi, sana, sheet, tasdiqlash, vaqt } from './ui.mjs';
 import { osonVaqtEl, qoldiqMatn, yanaRoyxat } from './oson-qoldiq.mjs';
 import { skanerTugma } from './shtrix-skan.mjs';
+import { kxBosh, kxKarta, kxOrqaga, kxUnut, kxView } from './kunlik-sanash.mjs';
 
 const IB = () => ({ holat: null, holatXato: null, holatVaqt: 0, holatYuk: null, inv: null, invNom: '', kunlik: null,
   royxat: null, royxatVaqt: 0, royxatXato: null, royxatYuk: null, hammasi: false,
@@ -24,14 +25,20 @@ const IB = () => ({ holat: null, holatXato: null, holatVaqt: 0, holatYuk: null, 
   natOchiq: {},       // natija: Kam / Ortiq — nechta qator ochilgan
   el: {} });
 const I = IB();
-export function inventarUnut() { clearTimeout(I.taymer); clearTimeout(I.el.yangilaT); Object.assign(I, IB()); }
+export function inventarUnut() { clearTimeout(I.taymer); clearTimeout(I.el.yangilaT); Object.assign(I, IB()); kxUnut(); }
 // Testlar uchun: kamera o'qigan shtrix-kodni berish (kamerasiz).
 export const inventarSkan = (kod) => { if (I.el.skan) I.el.skan(kod); };
 // «Orqaga» (Telegram tugmasi ham): sanash yoki natija sahifasidan — filiallar ro'yxatiga. true — shu yerda hal bo'ldi.
 export function inventarOrqaga() {
+  if (kxOrqaga()) { I.holat = null; return true; }   // 15.12: «Bugungi sanash» ro'yxati yoki hisoboti — filial kartalariga (sonlar yangilanadi)
   if (!I.inv && !I.natijaId) return false;
   Object.assign(I, { inv: null, natijaId: null, natija: null, natijaXato: null, royxat: null, royxatXato: null, holat: null, top: null, soz: '', hammasi: false, kunlik: null, natOchiq: {} });
   return true;
+}
+// 15.12: Bosh sahifadagi «Bugungi sanash» — inventar ekrani filial kartalaridan (filial bitta bo'lsa — ro'yxat o'zi ochiladi).
+export function inventarBugungi() {
+  Object.assign(I, { inv: null, natijaId: null, natija: null, natijaXato: null, royxat: null, royxatXato: null, holat: null, top: null, soz: '', hammasi: false, kunlik: null, natOchiq: {} });
+  kxBosh();
 }
 // Bugungi sanash sabablari (server kunlik_sanash_hisob).
 const SABAB = { nol: 'Oson\'da 0 — tasdiqlang', abc: 'A toifa', qimmat: 'hech sanalmagan' };
@@ -91,6 +98,7 @@ export function inventarView(m, ctx, fil) {
   if (I.natijaId) return natijaView(m, ctx, chiz);
   if (I.inv) return sanashView(m, ctx, chiz);
   holatYukla(ctx, chiz);
+  if (kxView(m, ctx, chiz, I.holat, fil, !!I.holatXato)) return;   // 15.12: «Har kuni 15 ta» — ro'yxat / direktor hisoboti
   m.append(h('div', { class: 'muted' }, 'Javondagi qutilarni telefon bilan sanang: shtrix-kodni kamera bilan o\'qing yoki dori nomini yozing. '
     + 'Tugatgach ilova Oson qoldig\'i bilan solishtiradi — nima kam, nima ortiq. Bir necha xodim birga sanashi mumkin.'));
   if (!I.holat) {
@@ -108,9 +116,15 @@ export function inventarView(m, ctx, fil) {
     const nom = f.f ? fil(f.f) : f.n;
     const k = h('div', { class: 'card' }, kartaSarlavha(asl(nom)));
     if (f.aniqlik && f.aniqlik.jami) k.append(aniqlikEl(f.aniqlik));
-    const kunlikBor = !!(f.kunlik && f.kunlik.holat === 'yangi' && f.kunlik.soni > 0 && !f.ochiq);
-    if (f.kunlik) k.append(kunlikEl(ctx, chiz, f, nom));
+    // 15.12 (20261215040000): server «kx» bersa — har xodimning o'z bugungi ro'yxati (xodimga asosiy tugma), direktorga — 30 kun qisqacha.
+    const yangiKx = 'kx' in f;
+    const kunlikBor = yangiKx ? !direktor && !f.ochiq : !!(f.kunlik && f.kunlik.holat === 'yangi' && f.kunlik.soni > 0 && !f.ochiq);
+    if (yangiKx) k.append(kxKarta(ctx, chiz, f, nom, direktor));
+    else if (f.kunlik) k.append(kunlikEl(ctx, chiz, f, nom));
     if (f.ochiq) {
+      // Audit (15.12): eski usuldagi (filial bo'yicha) «Bugungi sanash» ochiq qolgan bo'lsa — tugatilsin, aks holda to'liq inventarizatsiya boshlanmaydi.
+      if (yangiKx && f.ochiq.tur === 'kunlik') k.append(h('div', { class: 'msg info' }, 'Eski usuldagi «Bugungi sanash» ochiq qolgan. «Davom ettirish» → oxirida «Tugatish». '
+        + 'Endi har xodim yuqoridagi o\'z ro\'yxatini sanaydi.'));
       k.append(h('div', { class: 'muted' }, 'Sanalmoqda: ' + f.ochiq.xil + ' xil, ' + son(f.ochiq.quti) + ' quti · boshladi ' + (f.ochiq.kim || '?') + ', '
         + sana(f.ochiq.boshlandi) + ' ' + vaqt(f.ochiq.boshlandi)),
         h('div', { class: 'row' }, h('button', { class: 'p', onclick: () => { Object.assign(I, { inv: f.ochiq.id, invNom: nom, royxat: null, royxatXato: null, soz: '', top: null, hammasi: false }); chiz(); } }, 'Davom ettirish'),

@@ -251,6 +251,11 @@ export const ISHLAR = {
   muddatSiyosat: [() => A.osonYoq(), (ogoh, javon) => ['muddat_siyosat', [Math.trunc(Number(ogoh) || 0), Math.trunc(Number(javon) || 0)]]],
   kunlikSanash: [() => A.osonYoq(), (b) => ['kunlik_sanash', [m(b)]]],
   kunlikSanashBoshla: [() => A.osonYoq(), (b) => ['kunlik_sanash_boshla', [m(b)]]],
+  // 15.12 (20261215040000_kunlik_sanash_xodim): «Har kuni 15 ta» — xodimning o'z ro'yxati (faqat serverda).
+  kunlikXOl: [() => A.osonYoq(), (b) => ['kunlik_x_ol', [m(b)]]],
+  kunlikXSana: [() => A.osonYoq(), (id, quti, dona) => ['kunlik_x_sana', [id, Math.trunc(Number(quti) || 0), Math.trunc(Number(dona) || 0)]]],
+  kunlikXHisobot: [() => A.osonYoq(), (b, kun) => ['kunlik_x_hisobot', [m(b), Math.trunc(Number(kun) || 30)]]],
+  kunlikXTuzatildi: [() => A.osonYoq(), (id, belgi) => ['kunlik_x_tuzatildi', [id, belgi !== false]]],
   defekturaMijoz: [() => A.osonYoq(), (id) => ['defektura_mijoz', [id]]],
   defekturaMijozgaYubor: [() => A.osonYoq(), (id) => ['defektura_mijozga_yubor', [id]]],
   // 07.11 kech (20261107220000_mijoz_boti): mijoz botda qilgan bronlar — faqat serverda (bron.mjs).

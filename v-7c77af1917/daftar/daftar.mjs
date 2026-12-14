@@ -3,7 +3,7 @@
 // Egasi qarorlari (10.12): qarz faqat shu yerda yoziladi va bekor qilinadi (telefonda — faqat ko'rish); «kim berdi» — xodim
 // PIN'i (4 raqam, Mini App'da o'zi qo'yadi); telefon majburiy (eski qog'oz daftar qarzida — yo'q, faqat direktor kiritadi);
 // 1 kundan keyin xodim bekor/tahrir qila olmaydi — faqat direktor; yangi qarzga QR — mijoz skaner qilsa bot xabar yuboradi;
-// izohlar (ko'tarmadi, va'da — yangi muddat, pulsiz keldi); ustiga qo'shish — faqat bergan xodim; foiz — direktor Mini App panelida qo'yadi (14.12),
+// izohlar (ko'tarmadi, va'da — yangi muddat, pulsiz keldi); ustiga qo'shish — istalgan xodim o'z PIN'i bilan (15.12); foiz — direktor Mini App panelida qo'yadi (14.12),
 // to'lovni qabul qilgan xodimga. Hamyonlarga va kunlik daftarga yozmaydi. Yozuv o'chirilmaydi — bekor qilinadi.
 // Sahifa Cloudflare «apteka»dan (miniapp/daftar/) ochiladi — .exe qobig'i (tools/qarz-daftar/) Edge ilova oynasida ochadi.
 // Server: Edge api → /kompyuter/daftar_* (kalit — X-Kalit, direktor Mini App'da oladi).
@@ -16,7 +16,7 @@ const KATTA = 1000000;   // shundan katta summa tekshirishda sariq ogohlantirish
 const K = { kalit: 'daftar.kalit', xodim: 'daftar.xodim', filial: 'daftar.filial', kompyuter: 'daftar.kompyuter', eslatma: 'daftar.eslatma', bolim: 'daftar.bolim',
   chek: 'daftar.chek' };   // 12.12: pul topshirish chekini chiqaradimi (asosiy filial id; bo'sh — chiqarmaydi). Filial tanlanmaydi (egasi)
 const CHEK_DAVR = 30000;   // navbatdagi chekni so'rash oralig'i
-export const VERSIYA = 'v8';   // sahifa versiyasi = sw.js KESH oxiri (test tekshiradi)
+export const VERSIYA = 'v10';   // sahifa versiyasi = sw.js KESH oxiri (test tekshiradi)
 const EXE = 'http://127.0.0.1:47219';   // QarzDaftar.exe 1.5 chek xizmati (faqat shu kompyuter ichida)
 
 export function ishgaTushir({ fetchFn = (...a) => fetch(...a), saqla = window.localStorage, ildiz = document.getElementById('ilova'), soat = () => Date.now(),
@@ -808,17 +808,18 @@ export function ishgaTushir({ fetchFn = (...a) => fetch(...a), saqla = window.lo
     const o = oyna('To\'lov', () => forma);
   }
 
-  // Ustiga qo'shish — faqat qarzni bergan xodim, o'z PIN'i bilan (u javob beradi).
+  // Ustiga qo'shish — 15.12 dan istalgan xodim, o'z PIN'i bilan (egasi: eski daftar qarzlari direktor nomida — xodimlar ham qo'shsin).
+  // Kim qo'shgani tarixda ko'rinadi.
   function qoshOyna(q) {
     const summa = summaInput(null);
     const izoh = h('input', { type: 'text', maxlength: 200, autocomplete: 'off', placeholder: 'Masalan: Kardiomagnil' });
     const muddat = h('input', { type: 'date', min: bugun(), value: '' });
-    const kim = kimTanlov({ sarlavha: 'Kim qo\'shyapti?', faqat: [q.xodimId] });
+    const kim = kimTanlov({ sarlavha: 'Kim qo\'shyapti?' });
     const joy = xatoJoy();
     const tugma = h('button', { class: 'asosiy', type: 'submit' }, 'Qo\'shish');
     const tq = tasdiqQatlam(null, [[tugma, 'Ha, to\'g\'ri — qo\'shish']]);
     const forma = h('form', { class: 'forma', novalidate: true },
-      h('div', { class: 'kichik' }, q.ism + ' — hozirgi qoldiq ' + D.som(q.qoldiq) + ' so\'m. Ustiga faqat qarzni bergan xodim (' + (xodimNom()[q.xodimId] || '—') + ') qo\'sha oladi.'),
+      h('div', { class: 'kichik' }, q.ism + ' — hozirgi qoldiq ' + D.som(q.qoldiq) + ' so\'m. Qo\'shgan xodimning ismi tarixda yoziladi.'),
       !q.eski && limitHol(q.filialId) ? h('div', { class: 'kichik' }, limitMatn(q.filialId)) : null,
       maydon('Qancha qo\'shiladi? (so\'m) *', summa.qut, summa.soz), maydon('Nima oldi? (ixtiyoriy)', izoh),
       maydon('Yangi qaytarish kuni (ixtiyoriy)', muddat, sanaChiplar(muddat, [[3, '+3 kun'], [7, '+7 kun'], [14, '+14 kun'], [30, '+30 kun']]), sanaSoz(muddat)),
@@ -875,7 +876,7 @@ export function ishgaTushir({ fetchFn = (...a) => fetch(...a), saqla = window.lo
   }
 
   // Undirsa foiz — faqat direktor (PIN bilan).
-  // Bekor qilish: qarz, to'lov yoki qo'shimcha. Yozgan xodim 1 kun ichida, keyin — faqat direktor. Sabab majburiy.
+  // Bekor qilish: qarz, to'lov yoki qo'shimcha. 15.12 dan istalgan xodim (PIN bilan) 1 kun ichida, keyin — faqat direktor. Sabab majburiy.
   function bekorOyna(nima, obj, q) {
     const sabab = h('input', { type: 'text', maxlength: 200, autocomplete: 'off', autofocus: true, placeholder: 'Masalan: xato yozilgan / kechirildi' });
     const kim = kimTanlov({ sarlavha: 'Kim bekor qilyapti?' });
@@ -886,7 +887,7 @@ export function ishgaTushir({ fetchFn = (...a) => fetch(...a), saqla = window.lo
         + (q.tolangan > 0 ? ' To\'langan ' + D.som(q.tolangan) + ' so\'m daftarda (va xodim foizida) qoladi — to\'lov ham xato bo\'lsa, avval uni tarixdan bekor qiling.' : '')
       : (nima === 'tolov' ? 'To\'lov' : 'Ustiga qo\'shilgan') + ': ' + D.sanaKor(obj.kun) + ', ' + D.som(obj.summa) + ' so\'m.';
     const forma = h('form', { class: 'forma', novalidate: true },
-      h('div', { class: 'kichik' }, matn, ' Yozgan xodim 1 kun ichida bekor qila oladi, keyin — faqat direktor.'),
+      h('div', { class: 'kichik' }, matn, ' Yozilganiga 1 kun bo\'lmagan bo\'lsa — istalgan xodim bekor qila oladi, keyin — faqat direktor.'),
       maydon('Sababi *', sabab), kim.el, joy, h('div', { class: 'amallar' }, tugma));
     forma.addEventListener('submit', (e) => {
       e.preventDefault();

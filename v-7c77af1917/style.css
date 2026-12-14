@@ -933,6 +933,21 @@ button.s[aria-pressed="true"] { background: var(--accent); color: var(--on-accen
 .inv-sabab.nol { background: var(--warn-bg); color: var(--warn); }
 .inv-sabab.abc { background: var(--kirim-bg); color: var(--kirim); }
 .inv-sabab.qimmat { background: var(--info-bg); color: var(--info); }
+/* 15.12: «Har kuni 15 ta» (kunlik-sanash.mjs) — ro'yxat, son oynasi, direktor hisoboti. */
+.kx-q { display: flex; justify-content: space-between; align-items: baseline; gap: 10px; font-size: 15px; }
+.kx-q > span { color: var(--muted); } .kx-q > b { white-space: nowrap; }
+.kx-bar { margin: 2px 0 4px; }
+.kx-yashil { color: var(--accent); } .kx-qizil { color: var(--red); }
+.kx-karta > button { margin-top: 4px; }
+.kx-keyingi { margin-top: 10px; width: 100%; min-height: 52px; font-size: 17px; }
+main.yx .card button.p.kx-keyingi, main.yx .kx-karta button.p { background: var(--accent); color: var(--on-accent); box-shadow: none; }
+.kx-dori, .kx-farq { min-height: 52px; }
+.kx-tayyor { color: var(--accent); white-space: nowrap; font-size: 14px; }
+.inv-sabab.kx-qayta { background: var(--red-bg); color: var(--red); }
+.inv-sabab.kx-sanash { background: var(--soft); color: var(--muted); font-weight: 600; }
+.inv-sabab.kx-kam { background: var(--red-bg); color: var(--red); }
+.kx-farq.tuzatildi { opacity: .75; }
+.kx-yoq { margin-top: 18px; }
 .inv-tayyor { color: var(--kirim); }
 
 /* ==============================================================================================================   YANGI KO'RINISH (07.11, egasi «variant A» ni tanladi) — qobiq.mjs, ikon.mjs, qarz-usta.mjs, direktor.mjs / app.mjs.
