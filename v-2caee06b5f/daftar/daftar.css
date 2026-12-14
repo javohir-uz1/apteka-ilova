@@ -393,7 +393,10 @@ body::before { content: ''; position: fixed; inset: 0; z-index: -1; pointer-even
 .forma > .amallar { position: sticky; bottom: -20px; z-index: 2; background: var(--oq); margin: 0 -18px -20px; padding: 12px 18px 20px;
   border-top: .5px solid var(--chiziq); }
 .bildirish { font-size: 16px; padding: 10px 10px 10px 18px; }
-.tasdiq { scroll-margin-bottom: 120px; scroll-margin-top: 20px; }   /* pastdagi yopishgan tugmalar ostida qolmasin */
+.tasdiq { scroll-margin-bottom: 120px; scroll-margin-top: 20px; }
+/* 15.12: qidiruvda nechta topilgani — bo'sh bo'lsa joy egallamaydi */
+.qidiruv-natija { font-size: 14px; font-weight: 600; color: var(--urgu); padding: 0 4px; }
+.qidiruv-natija:empty { display: none; }   /* pastdagi yopishgan tugmalar ostida qolmasin */
 .t-qator .havola { color: var(--qizil); font-weight: 500; }
 
 /* WCAG auditi (14.12): shisha ustidagi matn ≥ 4,5:1 — shisha qalinroq, qizil va tun xira matni to'qroq/ochroq (o'lchab ko'rildi) */
@@ -452,3 +455,10 @@ html { scroll-padding-top: 90px; }
   /* Yirtish uchun bo'sh joy: printer kesadigan joy bosh qismidan ~15 mm yuqorida — matn yirtilmasin. */
   .chek-oxir { margin-top: 25mm; font-size: 6pt; line-height: 1; text-align: center; }
 }
+
+/* 15.12: qo'shimcha telefonlar (yozish/tahrir oynasi) */
+.tellar { display: grid; gap: 8px; }
+.tellar:empty { display: none; }
+.tellar .tel .havola { min-width: 44px; min-height: 44px; color: var(--sust); }
+.tellar-qut > .havola { justify-self: start; align-self: flex-start; min-height: 44px; }
+.qator .keng small { display: block; font-size: 13px; color: var(--sust); }

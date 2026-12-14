@@ -47,7 +47,7 @@ export function daftarView(m, ctx) {
   const soni = { otgan: D.boLim(d.qarzlar, 'otgan').length, hafta: D.boLim(d.qarzlar, 'hafta').length, ochiq: x.ochiqSoni };
   m.append(pills([['otgan', 'O\'tgan · ' + soni.otgan], ['hafta', 'Shu hafta · ' + soni.hafta], ['ochiq', 'Hammasi · ' + soni.ochiq], ['yopiq', 'Yopilgan']], K.bolim,
     (v) => { K.bolim = v; K.soni = 30; ctx.rerender(); }, 'Qaysi qarzlar'));
-  const qi = h('input', { type: 'search', class: 'qd-qidir', placeholder: 'Ism yoki telefon', value: K.qidir, 'aria-label': 'Qarz daftardan qidirish', autocomplete: 'off' });
+  const qi = h('input', { type: 'search', class: 'qd-qidir', placeholder: 'Ism (lotin/kirill) yoki telefonning oxirgi 4 raqami', value: K.qidir, 'aria-label': 'Qarz daftardan qidirish: ism, telefon yoki uning oxirgi 4 raqami', autocomplete: 'off' });
   const l = h('div', { class: 'card list', role: 'list' });
   const chiz = () => {
     const r = D.boLim(D.qidir(d.qarzlar, K.qidir), K.qidir ? (K.bolim === 'yopiq' ? 'yopiq' : 'ochiq') : K.bolim);
@@ -78,6 +78,7 @@ function tafsilot(q, d, xn, fn, ctx) {
     const juft = (k, v) => (v ? h('div', { class: 'line' }, h('span', { class: 'muted' }, k), h('span', {}, v)) : null);
     box.append(h('div', { class: 'card list' },
       q.tel ? h('div', { class: 'line' }, h('span', { class: 'muted' }, 'Telefon'), h('a', { href: 'tel:' + q.tel }, D.telKor(q.tel))) : null,
+      ...(q.tellar || []).map((t) => h('div', { class: 'line' }, h('span', { class: 'muted' }, 'Qo\'shimcha tel.'), h('a', { href: 'tel:' + t }, D.telKor(t)))),
       juft('Holat', D.holatMatn(q)), juft('Olingan', D.sanaKor(q.olingan)), juft('Qaytarish', q.muddat ? D.sanaKor(q.muddat) : 'yozilmagan'),
       juft('Bergan', xn[q.xodimId]), juft('Filial', fn[q.filialId]), juft('Izoh', q.izoh),
       q.foiz ? juft('Undirgan xodimga foiz', q.foiz + '%') : null, q.eski ? juft('Manba', 'qog\'oz daftardan') : null,
