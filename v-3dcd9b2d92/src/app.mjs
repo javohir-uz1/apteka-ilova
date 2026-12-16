@@ -22,7 +22,7 @@ import { bronKarta, bronYuklanganmi } from './bron.mjs';
 import { sorovKarta } from './filial-sorov.mjs';
 import { otkazmaKarta, otkazmaSorashOch, otkazmaYuklanganmi } from './kassa.mjs';
 import { keldiHolat, keldiKarta, keldiOch } from './keldi.mjs';
-import { inventarOrqaga, inventarView } from './inventar.mjs';
+import { inventarBugungi, inventarOrqaga, inventarView } from './inventar.mjs';
 import { oyinBanner, oyinBosh, oyinView } from './oyin.mjs';
 import { menDavomat } from './davomat.mjs';
 import { bolimlar, qator as qobiqQator, eskiKorinishmi, haptik, korinishOyna, korinishQolla, orqagaTugma, sozlamaTugmasi } from './qobiq.mjs';
@@ -616,7 +616,9 @@ function xBosh(m, x) {
   const tez = (ik, nom, onclick, cls) => h('button', { type: 'button', class: 'yx-tez-t ' + cls, onclick }, h('span', { 'aria-hidden': 'true' }, ikon(ik)), h('span', {}, nom));
   const tezlar = [
     SERVER ? tez('kassa', 'Kartaga o\'tkazma', () => otkazmaSorashOch(ctx, qayta), 'otkazma') : null,
-    retseptRuxsat(S, x) && fy('x_retsept') ? tez('retsept', 'Retseptlar', () => { retseptBosh(); xOch('retsept'); }, 'retsept') : null].filter(Boolean);
+    retseptRuxsat(S, x) && fy('x_retsept') ? tez('retsept', 'Retseptlar', () => { retseptBosh(); xOch('retsept'); }, 'retsept') : null,
+    // 15.12 (egasi: C — «Har kuni 15 ta»): xodimning bugungi sanash ro'yxati — bir bosishda.
+    SERVER && fy('x_inventar') ? tez('inventar', 'Bugungi sanash', () => { inventarBugungi(); xOch('inventar'); }, 'sanash') : null].filter(Boolean);
   if (tezlar.length) m.append(h('nav', { class: 'yx-tez', 'aria-label': 'Tez tugmalar' }, ...tezlar));
 
   // Amal kartalari — faqat ishi bo'lsa.

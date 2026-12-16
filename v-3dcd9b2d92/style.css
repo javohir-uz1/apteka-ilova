@@ -933,6 +933,21 @@ button.s[aria-pressed="true"] { background: var(--accent); color: var(--on-accen
 .inv-sabab.nol { background: var(--warn-bg); color: var(--warn); }
 .inv-sabab.abc { background: var(--kirim-bg); color: var(--kirim); }
 .inv-sabab.qimmat { background: var(--info-bg); color: var(--info); }
+/* 15.12: «Har kuni 15 ta» (kunlik-sanash.mjs) — ro'yxat, son oynasi, direktor hisoboti. */
+.kx-q { display: flex; justify-content: space-between; align-items: baseline; gap: 10px; font-size: 15px; }
+.kx-q > span { color: var(--muted); } .kx-q > b { white-space: nowrap; }
+.kx-bar { margin: 2px 0 4px; }
+.kx-yashil { color: var(--accent); } .kx-qizil { color: var(--red); }
+.kx-karta > button { margin-top: 4px; }
+.kx-keyingi { margin-top: 10px; width: 100%; min-height: 52px; font-size: 17px; }
+main.yx .card button.p.kx-keyingi, main.yx .kx-karta button.p { background: var(--accent); color: var(--on-accent); box-shadow: none; }
+.kx-dori, .kx-farq { min-height: 52px; }
+.kx-tayyor { color: var(--accent); white-space: nowrap; font-size: 14px; }
+.inv-sabab.kx-qayta { background: var(--red-bg); color: var(--red); }
+.inv-sabab.kx-sanash { background: var(--soft); color: var(--muted); font-weight: 600; }
+.inv-sabab.kx-kam { background: var(--red-bg); color: var(--red); }
+.kx-farq.tuzatildi { opacity: .75; }
+.kx-yoq { margin-top: 18px; }
 .inv-tayyor { color: var(--kirim); }
 
 /* ==============================================================================================================   YANGI KO'RINISH (07.11, egasi «variant A» ni tanladi) — qobiq.mjs, ikon.mjs, qarz-usta.mjs, direktor.mjs / app.mjs.
@@ -2729,3 +2744,87 @@ html.matn-katta.yangi-qobiq .yn-nav button { font-size: 14px; }
 .pc-tek-q:first-child { border-top: 0; }
 .pc-tek-jami { display: flex; flex-direction: column; gap: 2px; padding: 10px 0 4px; border-top: 2px solid var(--sep); }
 .pc-tek-jami .big { font-variant-numeric: tabular-nums; }
+
+/* ===== 16.12 «O'rash A» va «Oson A» (egasi tanlagan maket) =====
+   O'rash: chapda bemor va dorilari (Oson'dagi quti nomi, doza belgisi, soni, ✎), o'ngda katta «O'radim» tugmasi.
+   Egizak dozalar: kichigi — to'liq ko'k, kattasi — ko'k hoshiyali; qizil — faqat xato. Oson: belgilanadigan qatorlar. */
+.ob-q { padding: 0 8px 0 12px; gap: 8px; align-items: stretch; }
+.ob-q + .ob-q::before { left: 12px; }
+button.ob-m { padding: 12px 0; gap: 6px; }
+button.ob-chk { width: 68px; min-height: 64px; height: auto; margin: 8px 0; align-self: flex-start; flex-direction: column; gap: 3px;
+  border: 2px solid var(--accent); border-radius: 16px; background: var(--solid); color: var(--accent-txt, var(--accent)); }
+button.ob-chk .ob-d { width: 26px; height: 26px; border-color: var(--accent); }
+.ob-chk-t { font-size: 12px; font-weight: 700; line-height: 1.1; text-align: center; }
+button.ob-chk[aria-pressed="true"] { background: var(--accent); color: var(--on-accent); }
+button.ob-chk[aria-pressed="true"] .ob-d { border-color: var(--on-accent); background: transparent; color: var(--on-accent); }
+button.ob-chk.tanla { border-color: var(--red); background: var(--red-bg); color: var(--red); }
+button.ob-chk.tanla .ob-d { display: none; }
+.ob-q.tayyor button.ob-chk { min-height: 52px; }
+.ob-dori { display: flex; flex-direction: column; gap: 0; }
+.ob-asl { font-size: 15.5px; font-weight: 600; color: var(--ink); line-height: 1.3; }
+.ob-asl.taklif { font-weight: 600; }
+.ob-asl.yoq { color: var(--red); }
+.ob-asl.ogoh { color: var(--ink); }
+.ob-yoq-iz { color: var(--warn); font-weight: 500; font-size: 14px; }
+.ob-son { font-size: 14px; font-weight: 700; color: var(--ink); font-variant-numeric: tabular-nums; }
+.ob-ed { color: var(--accent-txt, var(--accent)); }
+.ob-ogoh { font-size: 13px; color: var(--warn); font-weight: 600; }
+.ob-q.tayyor .ob-ism b { color: var(--muted); }
+.ob-doza { display: inline-block; padding: 0 6px; border-radius: 7px; background: var(--ink); color: var(--on-ink); font-size: 13px; font-weight: 800;
+  line-height: 1.5; white-space: nowrap; vertical-align: 1px; }
+.ob-doza.kichik { background: var(--info); color: var(--on-accent); }
+.ob-doza.katta { background: transparent; color: var(--info); box-shadow: inset 0 0 0 2px var(--info); }
+.card.ob-jarayon { display: flex; flex-direction: column; gap: 6px; padding: 12px 14px; }
+.ob-j-q { display: flex; justify-content: space-between; align-items: baseline; gap: 8px; font-size: 15px; }
+.ob-bar { height: 8px; border-radius: 4px; background: var(--fill); overflow: hidden; }
+.ob-bar > i { display: block; height: 100%; background: var(--accent); border-radius: 4px; }
+button.card.ob-dorilar { display: flex; align-items: center; justify-content: space-between; gap: 10px; width: 100%; min-height: 52px; padding: 10px 14px;
+  text-align: left; color: var(--ink); font-weight: 400; font-size: 15px; }
+button.card.ob-dorilar:active { transform: none; opacity: .7; }
+.ob-dorilar-m { min-width: 0; }
+.ob-dorilar-yoq { color: var(--red); font-weight: 600; }
+.ob-dorilar-t { flex: none; color: var(--accent-txt, var(--accent)); font-weight: 700; font-size: 14px; }
+button.card.ob-dorilar.yoq { box-shadow: inset 0 0 0 2px var(--red-line); }
+button.card.ob-dorilar.yoq .ob-dorilar-t { color: var(--red); }
+.pd-royxat { padding: 4px 14px; gap: 0; }
+.pd-q { display: flex; align-items: center; gap: 10px; padding: 10px 0; border-top: 1px solid var(--sep); }
+.pd-q:first-child { border-top: 0; }
+.pd-m { flex: 1; min-width: 0; display: flex; flex-direction: column; gap: 2px; }
+.pd-mnn { font-size: 15px; overflow-wrap: anywhere; }
+.pd-dori { font-size: 14px; font-weight: 600; color: var(--accent-txt, var(--accent)); overflow-wrap: anywhere; }
+.pd-yoq { font-size: 14px; font-weight: 600; color: var(--red); }
+button.pd-tugma { flex: none; min-height: 44px; padding: 0 14px; border-radius: 12px; font-size: 14px; }
+/* Oson A */
+.oo-qadam { margin: 2px 0 4px; padding-left: 20px; font-size: 14px; color: var(--muted); }
+.oo-qadam li { margin: 2px 0; }
+.oo-yoq-iz { color: var(--red); font-weight: 600; font-size: 14px; }
+.card.oo-royxat { padding: 2px 0; gap: 0; overflow: hidden; }
+.oo-q { position: relative; display: flex; align-items: stretch; gap: 0; }
+.oo-q + .oo-q::before { content: ''; position: absolute; top: 0; left: 12px; right: 0; border-top: 1px solid var(--sep); }
+button.oo-bel { flex: 1; min-width: 0; display: flex; align-items: center; gap: 12px; min-height: 64px; padding: 10px 6px 10px 12px; background: transparent;
+  color: var(--ink); text-align: left; font-weight: 400; border-radius: 0; }
+button.oo-bel:active { transform: none; opacity: .6; }
+.oo-ck { flex: none; width: 28px; height: 28px; border-radius: 8px; border: 2px solid var(--field-line); display: flex; align-items: center; justify-content: center;
+  color: var(--on-accent); }
+.oo-ck .ikon { width: 18px; height: 18px; stroke-width: 3; }
+button.oo-bel[aria-pressed="true"] .oo-ck { background: var(--accent); border-color: var(--accent); }
+.oo-m { flex: 1; min-width: 0; display: flex; flex-direction: column; gap: 2px; }
+.oo-nom { font-size: 15.5px; font-weight: 650; overflow-wrap: anywhere; }
+.oo-iz { font-size: 13px; color: var(--muted); overflow-wrap: anywhere; }
+.oo-son { flex: none; display: flex; flex-direction: column; align-items: flex-end; font-size: 17px; font-weight: 800; line-height: 1.25; white-space: nowrap;
+  font-variant-numeric: tabular-nums; }
+.oo-q.tayyor .oo-nom { text-decoration: line-through; color: var(--muted); }
+.oo-q.tayyor .oo-son { color: var(--muted); }
+button.oo-kim { flex: none; width: 44px; min-height: 44px; padding: 0; background: transparent; color: var(--accent-txt, var(--accent)); font-size: 24px; font-weight: 600; border-radius: 0; }
+button.oo-kim:active { transform: none; opacity: .6; }
+.oo-q.yoq { align-items: center; gap: 12px; padding: 10px 8px 10px 12px; min-height: 64px; }
+.oo-q.yoq .oo-m b { color: var(--red); font-size: 15.5px; overflow-wrap: anywhere; }
+.oo-q.yoq .oo-iz { color: var(--red); }
+button.oo-tanla { flex: none; min-height: 44px; padding: 0 14px; border-radius: 12px; background: var(--red); color: var(--on-accent); font-size: 14px; }
+button.oj-asosiy.oo-yopiq { background: var(--fill); color: var(--muted); box-shadow: none; }
+html.matn-katta .ob-asl { font-size: 17px; }
+html.matn-katta .oo-nom { font-size: 17px; }
+.oo-bosh > .line.oo-sar { border: 0; padding: 0; }
+.oo-p { margin: 0; }
+.oo-un { flex: none; width: 28px; height: 28px; border-radius: 14px; background: var(--red-bg); color: var(--red); display: flex; align-items: center;
+  justify-content: center; font-weight: 800; font-size: 16px; }
