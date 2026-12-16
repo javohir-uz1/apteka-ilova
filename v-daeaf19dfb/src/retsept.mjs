@@ -413,11 +413,11 @@ function punktView(m, ctx, tp, nom, t) {
   m.append(orqaTugma(ctx));
   m.append(h('div', { class: 'punkt-bosh' }, h('h2', { class: 'bolim-s', 'data-asl': '' }, nom + ' · ' + kunQisqa(tp.kun)),
     h('div', { class: 'muted' }, tp.jami + ' bemor · ro\'yxat ' + vaqt(tp.vaqt) + ' da keldi')));
-  m.append(pills([['bemorlar', 'Bemorlar'], ['orash', 'O\'rash' + (tp.oralmagan ? ' · ' + tp.oralmagan : '')], ['oson', 'Oson' + (tp.osonsiz ? ' · ' + tp.osonsiz : '')]],
+  m.append(pills([['bemorlar', 'Bemorlar'], ['orash', 'O\'rash' + (tp.oralmagan ? ' · ' + tp.oralmagan + ' qoldi' : '')], ['oson', 'Oson' + (tp.osonsiz ? ' · ' + tp.osonsiz + ' qoldi' : '')]],
     ichki, (v) => { ichki = v; ctx.rerender(); }, 'Bo\'lim'));
   m.append(jonliBelgi());
   if (ichki === 'orash') orashRoyxat(m, ctx, tp, t, () => { ichki = 'oson'; ctx.rerender(); });
-  else if (ichki === 'oson') osonPunkt(m, ctx, tp, nom);
+  else if (ichki === 'oson') osonPunkt(m, ctx, tp, nom, false, () => { ichki = 'orash'; ctx.rerender(); });
   else m.append(bemorlarKarta(tp, ctx, t.qil, t.qilX));
   const amallar = amallarRoyxati(tp, nom, ctx, t.qil);
   m.append(h('div', { class: 'grid2' }, h('button', { class: 's', onclick: t.yangila }, 'Yangilash'),
@@ -804,7 +804,7 @@ function orashBos(ctx, z0) {
   }
   const oson = osonDori(z0), qulf = aslidaQulf(z0, ctx);
   const { qs, tayyor, saqlangan } = orashTayyor(z0, R && R.tanlov);
-  if (!oson || qulf || saqlangan) return oraldiBelgila(ctx, z0, true);
+  if (!oson || qulf || saqlangan) { oraldiBelgila(ctx, z0, true); oraldiToast(ctx, z0); return; }
   if (!tayyor) return aslidaOyna(ctx, z0, { oraldi: true, tugma: 'O\'radim' });
   orashBand.add(z0.id);
   ctx.rerender();
@@ -823,43 +823,166 @@ function orashBos(ctx, z0) {
     aslidaSaqla(ctx, z, aslidaQatorlar(yangi.qs), true);
   });
 }
-// Bitta qator: chapda doiracha (o'raldi belgisi), o'ngda ism va dorilar (MNN · DMED soni, ostida berilgan/taklif qilingan Oson dorisi).
-// Qatorning o'zi bosilsa — dorini almashtirish oynasi (Oson'dan chiqarilgan bo'lsa — bemor oynasi).
-function orashQator(z, ctx, t) {
+// 16.12 (egasi tanlagan «O'rash A»): egizak dozalar — bitta punktda bir modda ikki (va ko'p) dozada bo'lsa, eng kichigi to'liq ko'k
+// belgi, kattasi ko'k hoshiyali (qizil — faqat xato uchun). Modda — MNN kaliti doza raqamigacha. Natija: q → '' | 'kichik' | 'katta'.
+export function egizakXarita(qlar) {
+  const m = new Map();
+  (qlar || []).forEach((q) => {
+    const md = moddaSozi(q.mnn).toLowerCase(), d = dozalar(q.mnnNom)[0];
+    if (!md || !d) return;
+    if (!m.has(md)) m.set(md, new Set());
+    m.get(md).add(d.b + ':' + d.n);
+  });
+  return (q) => {
+    const s = m.get(moddaSozi(q.mnn).toLowerCase()), d = dozalar(q.mnnNom)[0];
+    if (!s || !d) return '';
+    const bir = [...s].filter((x) => x.startsWith(d.b + ':')).map((x) => Number(x.slice(d.b.length + 1)));
+    if (bir.length < 2) return '';
+    return d.n === Math.min(...bir) ? 'kichik' : 'katta';
+  };
+}
+// Doza belgisi (MNN dozasi: «75 mg»); egizak bo'lsa — rang qoidasi bilan.
+const dozaBelgi = (q, egz) => {
+  const d = dozalar(q.mnnNom)[0];
+  if (!d) return null;
+  const e = egz ? egz(q) : '';
+  return h('span', { class: 'ob-doza' + (e ? ' ' + e : ''), title: e ? 'Egizak doza — ' + (e === 'kichik' ? 'kichigi' : 'kattasi') : null }, d.k);
+};
+// O'rashdagi son (16.12): berilgan dona va javondan nechta quti — «60 dona · 3 quti»; chala quti — «30 dona · sanab».
+// Saqlangan son quti bo'lsa — «2 quti (60 dona)». Qutidagi dona noma'lum — faqat son.
+export function orashSon(q) {
+  const dona = Number(q.dori && q.dori.dona) || 0;
+  if (q.dori && q.soni > 0 && q.birlik === 'quti') return sonDona(q.soni) + ' quti' + (dona ? ' (' + sonGuruh(q.soni * dona) + ' dona)' : '');
+  const n = q.dori && q.soni > 0 ? q.soni : q.dmed;
+  const s = sonGuruh(n) + ' dona';
+  if (!q.dori || !dona) return s;
+  return n % dona === 0 ? s + ' · ' + sonDona(n / dona) + ' quti' : s + ' · sanab';
+}
+// «O'raldi» belgisi qo'yilgach — 10 soniya «Bekor qilish» (16.12, egasi tanlagan «O'rash A»). Ism — data-asl (kirillga o'tmaydi).
+function oraldiToast(ctx, z0) {
+  if (typeof document === 'undefined') return;
+  document.querySelectorAll('.toast').forEach((e) => e.remove());
+  let t = null;
+  const el = h('div', { class: 'toast toast-amal', role: 'status' },
+    h('span', {}, (z0.n ? z0.n + '. ' : ''), h('span', { 'data-asl': '' }, z0.ism || 'Bemor'), ' — o\'raldi'),
+    h('button', { type: 'button', class: 'toast-tugma', onclick: () => {
+      clearTimeout(t); el.remove();
+      const z = (R && R.bemorlar.find((x) => x.id === z0.id)) || z0;
+      if (z.oraldi) oraldiBelgila(ctx, z, false);
+    } }, 'Bekor qilish'));
+  // Fokus yoki barmoq/sichqoncha ustida turganda yopilmaydi (WCAG 2.2.1); ketgach yana 10 soniya.
+  const vaqtQoy = () => { clearTimeout(t); t = setTimeout(() => el.remove(), 10000); };
+  ['focusin', 'pointerenter'].forEach((ev) => el.addEventListener(ev, () => clearTimeout(t)));
+  ['focusout', 'pointerleave'].forEach((ev) => el.addEventListener(ev, vaqtQoy));
+  document.body.append(el);
+  vaqtQoy();
+}
+// Bitta qator (16.12, «O'rash A»): chapda — bemor raqami, ismi va dorilari (Oson'dagi quti nomi, doza belgisi, soni, ✎); o'ngda —
+// katta «O'radim» tugmasi. Qatorning chap qismi bosilsa — dorini almashtirish oynasi (Oson'dan chiqarilgan bo'lsa — bemor oynasi).
+// Dori tanlanmagan bemorda o'ng tugma — qizil «Dori tanlash» (bosilsa o'sha oyna). O'ralgan bemor — ixcham (dorilarsiz) qator.
+function orashQator(z, ctx, t, egz) {
   const qulf = aslidaQulf(z, ctx), oson = osonDori(z);
   const qs = oson ? orashTayyor(z, R && R.tanlov).qs : [];
   const dorilar = Array.isArray(z.dorilar) ? z.dorilar : [];
   const band = orashBand.has(z.id), olindi = !z.oraldi && z.holat === 'olindi';
-  // Ekran o'quvchi: «O'raldi» tugmasi (bosilgan/bosilmagan) — ism tugma matniga qo'shilmaydi (kirillga o'tmasin), yonidagi qatorda.
-  // Audit 11.12: yorliq doim «O'raldi» + bemor ismi (aria-labelledby — ism aria-label'ga yozilmaydi, kirillga o'tmaydi), holat — aria-pressed;
-  // data-k — qayta chizilgach fokus shu tugmaga qaytadi (app.mjs fokusTikla); saqlanayotganda disabled emas (fokus yo'qolardi) —
-  // aria-disabled, takror bosish orashBos'da (orashBand) e'tiborsiz.
-  const chk = h('button', { type: 'button', class: 'ob-chk', 'data-k': 'ob-chk-' + z.id, 'aria-pressed': String(!!z.oraldi), 'aria-disabled': band ? 'true' : null, 'aria-busy': band ? 'true' : null,
+  const tanla = !z.oraldi && !olindi && oson && !qulf && qs.some((q) => !q.dori);
+  // Ekran o'quvchi: yorliq — tugma yozuvi + bemor ismi (aria-labelledby — ism kirillga o'tmaydi), holat — aria-pressed;
+  // data-k — qayta chizilgach fokus shu tugmaga qaytadi; saqlanayotganda aria-disabled (fokus yo'qolmasin).
+  const chk = h('button', { type: 'button', class: 'ob-chk' + (tanla ? ' tanla' : ''), 'data-k': 'ob-chk-' + z.id, 'aria-pressed': String(!!z.oraldi),
+    'aria-disabled': band ? 'true' : null, 'aria-busy': band ? 'true' : null,
     'aria-labelledby': 'ob-l-' + z.id + ' ob-ism-' + z.id, onclick: () => orashBos(ctx, z) },
   h('span', { class: 'ob-d', 'aria-hidden': 'true' }, z.oraldi ? ikon('check') : null),
-  h('span', { class: 'yashirin', id: 'ob-l-' + z.id }, 'O\'raldi'));
+  h('span', { class: 'ob-chk-t', id: 'ob-l-' + z.id }, tanla ? 'Dori tanlash' : z.oraldi ? 'O\'raldi' : 'O\'radim'));
+  // O'ralgan bemorda — faqat dorisi yozilmagan yoki DMED soni o'zgargan qatorlar (qolgani yashirin).
+  const qatorlar = qs.filter((q) => !z.oraldi || !q.saqlangan || q.eskirgan).map((q) => h('span', { class: 'ob-dori' },
+    q.dori ? h('span', { class: 'ob-asl' + (q.eskirgan ? ' ogoh' : q.saqlangan ? '' : ' taklif') }, mahsulotEl(q.dori), ' ', dozaBelgi(q, egz),
+      q.dori.yoq ? h('span', { class: 'ob-yoq-iz' }, ' · Oson\'da yo\'q') : null)
+      : h('span', { class: 'ob-asl yoq' }, h('span', { 'data-asl': '' }, q.mnnNom), ' — dori tanlanmagan'),
+    h('span', { class: 'ob-son' }, orashSon(q), q.dori && !qulf ? h('span', { class: 'ob-ed', 'aria-hidden': 'true' }, ' ✎') : null),
+    q.eskirgan ? h('span', { class: 'ob-ogoh' }, 'DMED soni o\'zgardi — sonini tekshiring') : null));
   const tana = h('button', { type: 'button', class: 'ob-m', 'data-k': 'ob-m-' + z.id, onclick: () => (oson && !qulf ? aslidaOyna(ctx, z, { oraldi: false, tugma: 'Saqlash' }) : bemorSheet(z, ctx, t.qil, t.qilX)) },
     h('span', { class: 'ob-ism' }, z.n ? h('span', { class: 'ob-n' }, String(z.n)) : null, h('b', { 'data-asl': '', id: 'ob-ism-' + z.id }, z.ism || 'Ismsiz')),
-    ...qs.map((q) => h('span', { class: 'ob-dori' },
-      h('span', { class: 'ob-mnn' }, h('span', { 'data-asl': '' }, q.mnnNom), h('span', { class: 'ob-son' }, sonGuruh(q.dmed) + ' dona')),
-      q.dori ? h('span', { class: 'ob-asl' + (q.eskirgan ? ' ogoh' : q.saqlangan ? '' : ' taklif') }, '→ ', mahsulotEl(q.dori),
-        ' — ' + sonDona(q.soni) + ' ' + (q.birlik === 'quti' ? 'quti' : 'dona') + (q.dori.yoq ? ' · Oson\'da yo\'q' : '') + (q.eskirgan ? ' · DMED soni o\'zgardi' : ''))
-        : h('span', { class: 'ob-asl yoq' }, 'Dori tanlanmagan — bosib tanlang'))),
-    ...dorilar.filter((d) => !chiqarDori(d)).map((d) => h('span', { class: 'ob-boshqa', 'data-asl': '' }, doriMatni(d))),
+    ...qatorlar,
+    ...(z.oraldi ? [] : dorilar.filter((d) => !chiqarDori(d)).map((d) => h('span', { class: 'ob-boshqa', 'data-asl': '' }, doriMatni(d)))),
     !dorilar.length ? h('span', { class: 'ob-boshqa' }, 'Dorilar ro\'yxati kelmagan (kengaytma eski yoki qo\'lda belgilangan)') : null,
-    qulf && oson ? h('span', { class: 'ob-boshqa' }, QULF_MATN) : null,
+    qulf && oson && !z.oraldi ? h('span', { class: 'ob-boshqa' }, QULF_MATN) : null,
     band ? h('span', { class: 'ob-kim' }, 'Saqlanmoqda…')
       : z.oraldi ? h('span', { class: 'ob-kim' }, '✓ ', z.oraldiKim ? asl(z.oraldiKim) : 'O\'raldi', ' · ' + vaqt(z.oraldi))
         : olindi ? h('span', { class: 'ob-kim info' }, 'Olib ketildi (o\'ralmagan)') : null);
-  return h('div', { class: 'ob-q' + (z.oraldi ? ' tayyor' : '') + (olindi ? ' olindi' : '') }, chk, tana);
+  return h('div', { class: 'ob-q' + (z.oraldi ? ' tayyor' : '') + (olindi ? ' olindi' : '') + (tanla ? ' tanla' : '') }, tana, chk);
+}
+// Punkt uchun dori tanlash kerak bo'lgan bemorlar (16.12): Oson'dan chiqarilmagan (yoki direktor), dorisi berilgan; o'ralmagani —
+// hamma moddasi, o'ralgani — faqat dorisi saqlanmagan moddasi. Natija: Map(mnn → { mnn, mnnNom, bemor: [z], dori: Map(nom → soni), yoq }).
+export const doriKalit = (d) => (d ? (d.g ? 'g:' + d.g : 'y:' + d.nom) : '');
+export function punktModdalar(bemorlar, ctx) {
+  const m = new Map();
+  // Oson'dan chiqarilgan bemor (direktor uchun ham) — umumiy tanlovga kirmaydi (chiqarilgani bilan farq qilmasin).
+  (bemorlar || []).filter((z) => berilganmi(z) && !z.oson && !aslidaQulf(z, ctx) && osonDori(z)).forEach((z) => {
+    orashTayyor(z, R && R.tanlov).qs.forEach((q) => {
+      if (z.oraldi && q.saqlangan) return;
+      let e = m.get(q.mnn);
+      if (!e) m.set(q.mnn, e = { mnn: q.mnn, mnnNom: q.mnnNom, bemor: [], dori: new Map(), yoq: 0, q });
+      e.bemor.push(z);
+      if (q.dori) {
+        const k = doriKalit(q.dori), x = e.dori.get(k);
+        if (x) x.n += 1; else e.dori.set(k, { n: 1, dori: q.dori });
+      } else e.yoq += 1;
+    });
+  });
+  return m;
+}
+// «Beriladigan dorilar» oynasi (16.12, «O'rash A»): punktdagi har modda uchun qaysi dori berilishi — bir marta tanlanadi va
+// o'ralmagan bemorlarga yoziladi (soni har bemorning DMED soni bo'yicha). Bitta bemorga boshqa dori — o'sha bemorning qatorida.
+function punktDoriOyna(ctx, tp) {
+  sheet('Beriladigan dorilar', (box, close) => {
+    const m = punktModdalar(tp.bemorlar, ctx);
+    const egz = egizakXarita([...m.values()]);
+    box.append(h('p', { class: 'muted', style: 'margin:0' }, 'Har modda uchun bir marta tanlang — o\'ralmagan bemorlarga o\'zi yoziladi. Bitta bemorga boshqa dori berilsa — ro\'yxatda o\'sha bemorning dorisini bosing.'));
+    if (!m.size) { box.append(h('div', { class: 'card muted' }, '✓ Hamma bemorning dorisi yozilgan.')); return; }
+    box.append(h('div', { class: 'card list pd-royxat' }, ...[...m.values()].sort((a, b) => a.mnn.localeCompare(b.mnn, 'en', { numeric: true })).map((e) => {
+      const turlar = [...e.dori.entries()].sort((a, b) => b[1].n - a[1].n);
+      const holat = e.yoq ? h('span', { class: 'pd-yoq' }, e.yoq === e.bemor.length ? 'Tanlanmagan' : e.yoq + ' bemorda tanlanmagan')
+        : h('span', { class: 'pd-dori' }, h('span', { 'data-asl': '' }, turlar[0][1].dori.nom), turlar.length > 1 ? ' (+' + (turlar.length - 1) + ' xil)' : '');
+      return h('div', { class: 'pd-q' + (e.yoq ? ' yoq' : '') },
+        h('div', { class: 'pd-m' }, h('div', { class: 'pd-mnn' }, h('b', { 'data-asl': '' }, moddaSozi(e.mnnNom) || e.mnnNom), ' ', dozaBelgi(e, egz)),
+          h('div', { class: 'muted' }, e.bemor.length + ' bemor'), holat),
+        h('button', { type: 'button', class: e.yoq ? 'p pd-tugma' : 's pd-tugma', onclick: () => {
+          close();
+          // Oyna ko'pchilikdagi dori bilan ochiladi (birinchi bemorning alohida dorisi bilan emas); hech kimda bo'lmasa — bo'sh.
+          aslidaOyna(ctx, e.bemor[0], { mnn: e.mnn, hammaga: e.bemor, eski: turlar.length ? turlar[0][0] : null,
+            bosh: turlar.length ? turlar[0][1].dori : null, tugma: e.bemor.length + ' bemorga yozish' });
+        } }, e.yoq ? 'Tanlash' : 'O\'zgartirish'));
+    })));
+  });
 }
 // To'plamning o'rash ro'yxati (punkt ichida ham, «O'rash» bosqichida ham). osongaOt — hammasi o'ralgach Oson'ga o'tish (punkt ichida).
+// 16.12 («O'rash A»): tepada — nechta o'ralgani (chiziq), «Dorilar» kartasi (punkt uchun bir marta tanlash), keyin bemorlar.
 function orashRoyxat(m, ctx, tp, t, osongaOt, ixcham = false) {
   const b = tp.bemorlar.filter(berilganmi).sort((a, c) => a.n - c.n);
   if (!b.length) { m.append(h('div', { class: 'card muted' }, 'Hali dori berilmagan. Kompyuter DMED\'da berganda shu yerda chiqadi.')); return; }
   const oralgan = b.filter((z) => z.oraldi).length;
+  const jami = b.filter((z) => z.oraldi || z.holat === 'berildi').length;   // o'ralmay olib ketilgan sanalmaydi
   const oralmaganlar = b.filter((z) => z.holat === 'berildi' && !z.oraldi);
-  m.append(h('div', { class: 'card list ob-royxat' }, ...b.map((z) => orashQator(z, ctx, t))));
+  const egz = egizakXarita(b.flatMap((z) => aslidaMnnlar(z)));
+  if (oralmaganlar.length) {
+    const foiz = jami ? Math.round(oralgan / jami * 100) : 0;
+    m.append(h('div', { class: 'card ob-jarayon', role: 'status' },
+      h('div', { class: 'ob-j-q' }, h('b', {}, oralgan + ' / ' + jami + ' o\'ralgan'), h('span', { class: 'muted' }, oralmaganlar.length + ' qoldi')),
+      h('div', { class: 'ob-bar', 'aria-hidden': 'true' }, h('i', { style: 'width:' + foiz + '%' }))));
+  }
+  // «Dorilar» kartasi: o'ralmagan bor yoki o'ralganlardan birida dori yozilmagan bo'lsa.
+  {
+    const md = punktModdalar(tp.bemorlar, ctx);
+    const yoq = [...md.values()].filter((e) => e.yoq).length;
+    if (md.size && (oralmaganlar.length || yoq)) {
+      m.append(h('button', { type: 'button', class: 'card ob-dorilar' + (yoq ? ' yoq' : ''), onclick: () => punktDoriOyna(ctx, tp) },
+        h('span', { class: 'ob-dorilar-m' }, h('b', {}, 'Dorilar: '), md.size + ' ta modda',
+          yoq ? h('span', { class: 'ob-dorilar-yoq' }, ' · ' + yoq + ' tasi tanlanmagan') : ' · hammasi tanlangan ✓'),
+        h('span', { class: 'ob-dorilar-t' }, yoq ? 'Tanlash ›' : '✎ O\'zgartirish')));
+    }
+  }
+  // 16.12: o'ralgan bemor — ixcham qator (dorilarsiz), joyida qoladi (28.10 qoidasi: qator sakramaydi).
+  m.append(h('div', { class: 'card list ob-royxat' }, ...b.map((z) => orashQator(z, ctx, t, egz))));
   if (!oralmaganlar.length) {
     m.append(h('div', { class: 'card ok-tayyor' }, h('b', {}, '✓ Hammasi o\'ralgan — ' + oralgan + ' bemor'),
       h('span', { class: 'muted' }, 'Endi dorilarni Oson Apteka\'dan bir yo\'la chiqaring.'),
@@ -875,7 +998,7 @@ function orashRoyxat(m, ctx, tp, t, osongaOt, ixcham = false) {
       .finally(() => { tugma.disabled = false; });
   } }, '✂️ Ism yorliqlari (A4) — ' + oralmaganlar.length + ' ta');
   m.append(h('div', { class: 'orash-yorliq-q' }, tugma, ixcham ? null :
-    h('div', { class: 'muted' }, 'O\'ralmagan bemorlarning ism-familiyasi, berilgan dorilari (MNN) va soni, bitta A4 da 30 ta. Fayl botdan Telegram\'ingizga keladi — kompyuterda ochib chop eting va kesing.')));
+    h('div', { class: 'muted' }, 'Fayl botdan Telegram\'ingizga keladi — kompyuterda ochib chop eting va kesing (A4 da 30 ta).')));
 }
 
 // Oson Apteka: berilgan reimbursatsiya dorisini Oson Apteka dasturidan chiqarib, shu yerda belgilaysiz. Savdo nomi ko'rsatilmaydi —
@@ -1060,9 +1183,21 @@ function aslidaSarlavha(z) {
 // Forma (oyna): hamma MNN birdaniga, tayyor tanlov bilan; bitta tugma. o: { oraldi, tugma }.
 // Ko'rinish — «Forma A»: har MNN oq karta (MNN · DMED soni), tanlangan dori yashil plashkada («Boshqa» — qidiruv), son − / + va
 // quti | dona; oldingi tanlovi yo'q dori — sariq hoshiya va qidiruv; pastda yopishgan bitta katta tugma.
+// 16.12 («O'rash A»): o.mnn + o.hammaga — punkt uchun bir marta: faqat shu modda, son yo'q (har bemorga o'z DMED soni bo'yicha),
+// tugma bosilsa — ro'yxatdagi hamma bemorga yoziladi (o'ralganlik belgisi o'zgarmaydi).
 function aslidaOyna(ctx, z, o) {
-  const qs = aslidaBoshlangich(z, R && R.tanlov);
-  sheet(aslidaSarlavha(z), (box, close) => {
+  const qs = aslidaBoshlangich(z, R && R.tanlov).filter((q) => !o.mnn || q.mnn === o.mnn);
+  if (!qs.length) return;
+  const hammaga = Array.isArray(o.hammaga) ? o.hammaga : null;
+  if (hammaga && qs[0]) {
+    const q = qs[0], b = o.bosh;
+    // Direktor ro'yxati bo'lsa — undan tashqaridagi dori bilan boshlanmaydi.
+    const ruxsatda = !b || !q.ruxsat || (b.g && q.ruxsat.some((r) => String(r.g) === String(b.g)));
+    Object.assign(q, { dori: b && ruxsatda ? { ...b } : null, taklif: false, yagona: false, saqlangan: false, eskirgan: false, qidir: false, tegildi: true });
+  }
+  const sarlavha = hammaga ? [h('span', { class: 'aslida-sar-k' }, ...nuqtali([asl((((R && R.punktlar) || []).find((p) => p.id === z.punktId) || {}).nom || 'Punkt'),
+    hammaga.length + ' bemor'])), h('span', { class: 'aslida-sar-t' }, 'Qaysi dori beriladi?')] : aslidaSarlavha(z);
+  sheet(sarlavha, (box, close) => {
     box.classList.add('aslida-oyna');
     const qEl = new Map();
     const xatoEl = new Map();
@@ -1128,7 +1263,7 @@ function aslidaOyna(ctx, z, o) {
           tanla(q, { g: null, nom, ishlab: '', dona: null, yoq: true });
         } }, 'Tayyor'));
       return h('div', { class: 'aslida-qidiruv' },
-        h('label', { class: 'aslida-qlabel' }, q.dori ? 'Boshqa dorini tanlang' : 'Bu dori birinchi marta — tanlang', i), nat,
+        h('label', { class: 'aslida-qlabel' }, q.dori ? 'Boshqa dorini tanlang' : 'Dorini tanlang', i), nat,
         h('button', { type: 'button', class: 'link', onclick: () => { yoqQism.hidden = false; yoqNom.focus(); } }, 'Oson\'da yo\'q — nomini yozaman'), yoqQism,
         direktormi(ctx) ? h('button', { type: 'button', class: 'link rx-bosh-sozla', onclick: () => ruxsatOyna(ctx, { mnn: q.mnn, mnnNom: q.mnnNom }, (t) => {
           q.ruxsat = aslidaTaklif(q.mnn, t).rx;
@@ -1136,12 +1271,24 @@ function aslidaOyna(ctx, z, o) {
         }) }, 'Bu modda uchun dorilar ro\'yxatini tuzish') : null,
         q.dori ? h('button', { type: 'button', class: 'link', onclick: () => { q.qidir = false; chizQ(q); } }, 'Bekor — oldingi tanlov') : null);
     }
+    // Punkt rejimi: tanlangan dori plashkasi va «Boshqa»; son har bemorda o'zi (DMED soni ÷ qutidagi dona).
+    function qatorHammaga(q, el, xato) {
+      const iz = nuqtali([q.dori.ishlab ? asl(q.dori.ishlab) : null, q.dori.qoldiq != null ? 'bizda ' + sonDona(q.dori.qoldiq) + ' quti' : null,
+        q.dori.dona ? 'qutida ' + q.dori.dona + ' dona' : null, q.dori.yoq ? h('span', { class: 'aslida-yoq' }, 'Oson\'da yo\'q') : null]);
+      el.append(h('div', { class: 'aslida-tanlov' },
+        h('span', { class: 'aslida-ok', 'aria-hidden': 'true' }, '✓'),
+        h('div', { class: 'aslida-tanlov-m' }, h('div', { class: 'aslida-tanlov-nom', 'data-asl': '' }, q.dori.nom), iz.length ? h('div', { class: 'aslida-tanlov-iz' }, ...iz) : null),
+        h('button', { type: 'button', class: 'aslida-boshqa', 'aria-label': q.mnnNom + ' — boshqa dori', onclick: () => { q.qidir = true; q.tegildi = true; const i = chizQ(q).querySelector('input'); if (i) i.focus(); } }, 'Boshqa')),
+      h('div', { class: 'muted' }, 'Soni har bemorga o\'zi: butun quti bo\'lsa — quti, aks holda dona.'), xato);
+      return el;
+    }
     function qatorEl(q) {
       const xato = h('div', { class: 'err', role: 'alert' });
       xatoEl.set(q.mnn, xato);
       const el = h('div', { class: 'aslida-q' + (q.dori ? '' : ' tanlanmagan') },
-        h('div', { class: 'aslida-mnn' }, h('b', { 'data-asl': '' }, q.mnnNom), h('span', { class: 'aslida-dmed' }, 'DMED: ' + sonGuruh(q.dmed) + ' dona')));
+        h('div', { class: 'aslida-mnn' }, h('b', { 'data-asl': '' }, q.mnnNom), h('span', { class: 'aslida-dmed' }, hammaga ? hammaga.length + ' bemor' : 'DMED: ' + sonGuruh(q.dmed) + ' dona')));
       if (!q.dori || q.qidir) { el.append(qidiruvEl(q), xato); return el; }
+      if (hammaga) return qatorHammaga(q, el, xato);
       const son = h('input', { type: 'text', inputmode: 'decimal', class: 'aslida-son-i', autocomplete: 'off', 'aria-label': q.mnnNom + ' — soni',
         value: q.soni == null ? '' : sonDona(q.soni) });
       // − / + — hozirgi birlikda bittaga (quti yoki dona); 0 va manfiyga tushmaydi. Qo'lda yozilgan son kabi (birlik almashsa aylantiriladi).
@@ -1180,7 +1327,9 @@ function aslidaOyna(ctx, z, o) {
         xato].filter(Boolean));
       return el;
     }
-    box.append(h('p', { class: 'muted aslida-yoriq' }, 'Oldingi bemordagi dori tayyor turibdi. To\'g\'ri bo\'lsa — pastdagi tugmani bosing.'), ...qs.map((q) => chizQ(q)));
+    // 16.12: yo'riqnoma holatga mos (avval «oldingi bemordagi dori tayyor» va «birinchi marta — tanlang» birga chiqardi).
+    box.append(h('p', { class: 'muted aslida-yoriq' }, hammaga ? 'Tanlangan dori shu punktdagi ' + hammaga.length + ' bemorga yoziladi.'
+      : qs.every((q) => q.dori) ? 'Dori oldingi bemordagidek tanlangan. To\'g\'ri bo\'lsa — pastdagi tugmani bosing.' : 'Qaysi dori berilganini tanlang.'), ...qs.map((q) => chizQ(q)));
     // Audit 1: oxirgi tanlovlar serverdan yangidan (boshqa xodim hozirgina tanlagani) — tegilmagan, saqlanmagan qatorlarga.
     Promise.resolve().then(() => ctx.oqi('aslidaTakliflar')).then((t) => {
       if (!Array.isArray(t) || !box.isConnected) return;
@@ -1202,12 +1351,13 @@ function aslidaOyna(ctx, z, o) {
       let birinchi = null;
       qs.forEach((q) => {
         const x = xatoEl.get(q.mnn);
-        const m = !q.dori || q.qidir ? 'Qaysi dori berilganini tanlang' : !(q.soni > 0 && q.soni < 1e6) ? 'Sonini yozing'
+        const m = !q.dori || q.qidir ? 'Qaysi dori berilganini tanlang' : hammaga ? '' : !(q.soni > 0 && q.soni < 1e6) ? 'Sonini yozing'
           : q.birlik === 'dona' && !Number.isInteger(q.soni) ? 'Dona — butun son bo\'lsin' : '';
         x.textContent = m;
         if (m && !birinchi) birinchi = qEl.get(q.mnn);
       });
       if (birinchi) { birinchi.scrollIntoView({ block: 'center' }); const f = birinchi.querySelector('input'); if (f) f.focus(); return; }
+      if (hammaga) { close(); hammagaYoz(ctx, hammaga, qs[0], o.eski); return; }
       const qatorlar = qs.map((q) => ({ mnn: q.mnn, mnnNom: q.mnnNom, dmed: q.dmed, ...(q.dori.g ? { g: q.dori.g } : { yoq: true }),
         nom: q.dori.nom, ...(q.dori.ishlab ? { ishlab: q.dori.ishlab } : {}), ...(q.dori.dona ? { dona: q.dori.dona } : {}),
         soni: Math.round(q.soni * 1000) / 1000, birlik: q.birlik }));
@@ -1217,6 +1367,26 @@ function aslidaOyna(ctx, z, o) {
     // Pastda yopishgan panel — bitta katta tugma (yopish — sarlavhadagi ×).
     box.append(h('div', { class: 'aslida-pastki' }, h('button', { type: 'button', class: 'p aslida-tasdiq', onclick: yubor }, o.tugma)));
   }, { fokus: false });
+}
+// 16.12: punkt uchun tanlangan dori — ro'yxatdagi har bemorga (shu moddasi bo'lsa, Oson'dan chiqarilmagan bo'lsa) o'z soni bilan.
+// Bitta bemorga alohida saqlangan boshqa dori (eski umumiy tanlovdan farqli) — tegilmaydi.
+function hammagaYoz(ctx, bemorlar, q, eskiKalit) {
+  let n = 0, qoldi = 0;
+  bemorlar.forEach((p0) => {
+    const p = (R && R.bemorlar.find((x) => x.id === p0.id)) || p0;
+    if (p.oson || aslidaQulf(p, ctx)) return;
+    const pq = aslidaBoshlangich(p, R && R.tanlov).find((x) => x.mnn === q.mnn);
+    if (!pq) return;
+    const k = doriKalit(pq.dori);
+    if (pq.saqlangan && pq.dori && !pq.eskirgan && k !== eskiKalit && k !== doriKalit(q.dori)) { qoldi += 1; return; }
+    if (pq.saqlangan && pq.dori && !pq.eskirgan && k === doriKalit(q.dori)) return;   // o'zgarmaydi
+    const s = avtoSon(pq.dmed, q.dori.dona);
+    if (!(s.soni > 0)) return;
+    n += 1;
+    aslidaSaqla(ctx, p, [{ mnn: pq.mnn, mnnNom: pq.mnnNom, dmed: pq.dmed, ...(q.dori.g ? { g: q.dori.g } : { yoq: true }), nom: q.dori.nom,
+      ...(q.dori.ishlab ? { ishlab: q.dori.ishlab } : {}), ...(q.dori.dona ? { dona: q.dori.dona } : {}), soni: s.soni, birlik: s.birlik }], false);
+  });
+  if (n || qoldi) ctx.toast((n ? n + ' bemorga yozildi ✓' : 'O\'zgarish yo\'q') + (qoldi ? ' · ' + qoldi + ' bemorda alohida dori qoldi' : ''));
 }
 // Optimistik: ekranda darhol (O'raldi belgisi ham), server javobidan keyin — server yozgani; xato bo'lsa — eski holat.
 function aslidaSaqla(ctx, z, qatorlar, oraldi) {
@@ -1234,9 +1404,11 @@ function aslidaSaqla(ctx, z, qatorlar, oraldi) {
       ...osonli.map(({ mnn, g, nom, ishlab, dona }) => JSON.parse(JSON.stringify({ mnn, g, nom, ishlab, dona,
         mnnNom: (bor.get(mnn) || {}).mnnNom, ruxsat: (bor.get(mnn) || {}).ruxsat })))];
   }
-  if (oraldi && !z.oraldi) { z.oraldi = t; z.oraldiKim = ctx.x.ism; }
+  const yangiOraldi = oraldi && !z.oraldi;
+  if (yangiOraldi) { z.oraldi = t; z.oraldiKim = ctx.x.ism; }
   kutilmoqda.add(z.id);
   ctx.rerender();
+  if (yangiOraldi) oraldiToast(ctx, z);
   fon(ctx)('aslidaYoz', z.id, qatorlar, !!oraldi).then((r) => {
     kutilmoqda.delete(z.id);
     mahalliyVaqt = Date.now();
@@ -1377,42 +1549,130 @@ const osonBelgiMatni = (zlar) => {
   return '✓ Oson\'dan chiqarildi · ' + (oxirgi.osonKim ? oxirgi.osonKim + ' · ' : '') + vaqt(oxirgi.oson);
 };
 
-// Punkt to'plami: Oson'dan bir yo'la — jami jadval va bitta tugma (oson_toplam: hali belgilanmaganlarga, ekranda ko'ringan soni bilan).
-// Ko'rinish — «Jadval A» (02.12): sarlavha kartasi, kiritilmaganlar banneri, har MNN — alohida oq karta, ostida tugmalar yonma-yon.
-function osonPunkt(m, ctx, tp, nom, bolim = false) {
+// 16.12 (egasi tanlagan «Oson A»): Oson'ga kiritilgan qatorlar shu telefonda belgilanadi (punkt + kun bo'yicha). Kalitda soni ham bor —
+// keyin bemorning dorisi o'zgarib son o'zgarsa, belgi o'zi tushadi. localStorage yo'q bo'lsa — xotirada.
+const osonBelgiX = new Map();
+const osonBelgiK = (tp) => 'osonBelgi:' + tp.punktId + '|' + tp.kun;
+function osonBelgiOl(tp) {
+  try { const v = JSON.parse(localStorage.getItem(osonBelgiK(tp)) || '[]'); return new Set(Array.isArray(v) ? v : []); }
+  catch (e) { return new Set(osonBelgiX.get(osonBelgiK(tp)) || []); }
+}
+function osonBelgiYoz(tp, s) {
+  const a = [...s].slice(-300);
+  osonBelgiX.set(osonBelgiK(tp), a);
+  try { if (a.length) localStorage.setItem(osonBelgiK(tp), JSON.stringify(a)); else localStorage.removeItem(osonBelgiK(tp)); } catch (e) { /* xotirada qoladi */ }
+}
+// «3 quti 60 dona» → ['3 quti', '+ 60 dona'] (ekranda ikki qator, bir xil kattalikda).
+export const sonQismlar = (son) => {
+  const q = String(son).match(/([\d.,\s]+) quti/), d = String(son).match(/([\d.,\s]+) dona/);
+  return [q ? q[1].trim() + ' quti' : null, d ? (q ? '+ ' : '') + d[1].trim() + ' dona' : null].filter(Boolean);
+};
+// Bitta Oson dorisini qaysi bemorlarga, nechtadan berilgani (› oynasi uchun).
+export function osonKimlar(bemorlar, mnn, p) {
+  return (bemorlar || []).flatMap((z) => aslidaHolat(z).filter(({ q, a }) => q.mnn === mnn && a && String(a.nom) === p.nom && (a.ishlab || '') === p.ishlab)
+    .map(({ a }) => ({ z, son: sonDona(Number(a.soni) || 0) + ' ' + (a.birlik === 'quti' ? 'quti' : 'dona') })));
+}
+// Punkt to'plami: Oson'dan bir yo'la (oson_toplam: hali belgilanmaganlarga, ekranda ko'ringan soni bilan).
+// 16.12 («Oson A»): har Oson dorisi — bitta qator (nomi, zavodi, nechta bemor, «3 quti + 60 dona»); qatorni bosish — «Oson'ga kiritdim»
+// belgisi, › — qaysi bemorlarga. Dorisi yozilmagan modda (o'ralmagan yoki tanlanmagan) — qizil
+// qator («O'rashga»; O'rash bo'limi yo'q joyda — punkt dori oynasi). Asosiy tugma hamma qator belgilanmaguncha va yozilmagan dori qolguncha ishlamaydi (sababi tugmada); bosilsa — oxirgi tekshiruv oynasi.
+function osonPunkt(m, ctx, tp, nom, bolim = false, orashgaOt = null) {
   const bem = tp.bemorlar.filter(berilganmi);
   if (!bem.length) { m.append(h('div', { class: 'card muted' }, 'Hali dori berilmagan — Oson\'dan chiqaradigan narsa yo\'q.')); return; }
   if (tp.navbat) m.append(h('div', { class: 'msg warn', role: 'status' }, 'Hali ' + tp.navbat + ' bemor navbatda. Punkt dorilarini Oson\'dan hammasi berilgandan keyin bir yo\'la chiqargan qulay.'));
   const qoy = (zlar, v, amal) => qoyOson(ctx, zlar, v, amal);
   // Audit 10.11: faqat oddiy retsept dorisi berilganlar Oson'dan chiqarilmaydi — «yangi» ga kirmaydi (server oson_toplam ham sanamaydi).
   const yangi = bem.filter(osonKerak), belgili = bem.filter((z) => z.oson), oddiy = bem.filter((z) => !z.oson && faqatOddiy(z));
-  // Jadval: hali chiqarilmaganlar (keyin qo'shilganlar bo'lsa — faqat ular); hammasi chiqarilgan bo'lsa — butun to'plam.
   const jadvalda = yangi.length ? yangi : bem;
   const jami = osonJadval(jadvalda);
   const sar = nom + ' · ' + kunQisqa(tp.kun);
-  const card = h('div', { class: 'card list' },
-    h('div', { class: 'line', style: 'border:0;padding:0' }, kartaSarlavha('Oson Apteka\'dan chiqarish'), h('span', { class: 'muted' }, bem.length + ' bemor')),
-    oddiy.length ? h('span', { class: 'muted' }, oddiy.length + ' bemorga faqat oddiy retsept dorisi berilgan — Oson\'dan chiqarilmaydi') : null,
-    !yangi.length && !belgili.length ? h('span', { style: 'color:var(--accent);font-weight:600' }, '✓ Oson\'dan chiqariladigan dori yo\'q')
-    : !yangi.length ? h('span', { style: 'color:var(--accent);font-weight:600' }, osonBelgiMatni(belgili))
-      : belgili.length ? h('span', { style: 'color:var(--warn);font-weight:600' }, belgili.length + ' tasi chiqarilgan · ' + yangi.length + ' ta yangi bemor — jadvalda faqat yangilari')
-        : h('span', { style: 'color:var(--warn);font-weight:600' }, 'Oson\'dan hali chiqarilmagan'));
   const nusxa = sar + ' · ' + (yangi.length || bem.length) + ' bemor\n' + jadvalNusxa(jami);
-  const amallar = h('div', { class: 'oj-amallar' },
-    yangi.length ? h('button', { class: 'p oj-asosiy', onclick: () => tasdiqlash(sar + ': ' + yangi.length + ' bemorning dorilari Oson Apteka\'dan chiqarildimi?\n'
-      + 'Tasdiqlasangiz, ular «chiqarildi» deb belgilanadi (hamma telefonda ko\'rinadi).')
-      .then((ha) => ha && qoy(yangi, true, () => fon(ctx)('osonToplam', tp.punktId, tp.kun, true, yangi.length))) },
-      'Oson\'dan chiqardim — ' + yangi.length + ' bemor') : null,
-    h('button', { class: 'oj-ikkinchi', onclick: () => nusxaOl(nusxa, ctx.toast, 'Jadval nusxalandi ✓') }, 'Nusxalash'),
-    !yangi.length && belgili.length ? h('button', { class: 'oj-ikkinchi', onclick: () => tasdiqlash(sar + ' — "Oson\'dan chiqarildi" belgisi hamma bemordan olib tashlansinmi?')
-      .then((ha) => ha && qoy(belgili, false, () => fon(ctx)('osonToplam', tp.punktId, tp.kun, false, belgili.length))) }, 'Belgini olib tashlash') : null);
+  const nusxaTugma = h('button', { class: 'oj-ikkinchi', onclick: () => nusxaOl(nusxa, ctx.toast, 'Jadval nusxalandi ✓') }, 'Nusxalash');
   const royxat = ochiladi('Bemorlar ro\'yxati (' + bem.length + ')', bem.slice().sort((a, c) => a.n - c.n).map((z) => h('div', { class: 'item', style: z.oson ? 'background:var(--fill)' : '' },
     h('div', { class: 'line', style: 'border:0;padding:0' }, h('b', { 'data-asl': '' }, z.n + ') ' + (z.ism || 'Ismsiz')), z.oson ? h('span', { style: 'color:var(--accent)' }, '✓') : null),
     ...(Array.isArray(z.dorilar) ? z.dorilar : []).map((d) => h('div', { style: 'padding-left:12px', 'data-asl': '' }, '• ' + doriMatni(d))))),
   { k: 'oson-' + tp.punktId + tp.kun, cls: 'karta list' });
-  m.append(h('div', { class: 'oj', id: bolim ? null : 'punkt-oson-jadval' }, card, kiritilmaganBanner(jadvalda, 'bemor'),
-    ...(jami.length ? jadvalKartalar(jami) : [h('div', { class: 'card muted' }, 'Dorilar ro\'yxati kelmagan')]),
-    amallar, royxat));
+  const wrap = h('div', { class: 'oj', id: bolim ? null : 'punkt-oson-jadval' });
+  m.append(wrap);
+  // Hammasi chiqarilgan (yoki chiqariladigan dori yo'q) — holat, ma'lumot uchun jadval, «Belgini olib tashlash».
+  if (!yangi.length) {
+    if (osonBelgiOl(tp).size) osonBelgiYoz(tp, new Set());   // boshqa telefonda chiqarilgan — shu telefondagi belgilar eskirdi
+    wrap.append(h('div', { class: 'card list' },
+      h('div', { class: 'line', style: 'border:0;padding:0' }, kartaSarlavha('Oson Apteka\'dan chiqarish'), h('span', { class: 'muted' }, bem.length + ' bemor')),
+      oddiy.length ? h('span', { class: 'muted' }, oddiy.length + ' bemorga faqat oddiy retsept dorisi berilgan — Oson\'dan chiqarilmaydi') : null,
+      h('span', { style: 'color:var(--accent);font-weight:600' }, belgili.length ? osonBelgiMatni(belgili) : '✓ Oson\'dan chiqariladigan dori yo\'q')),
+    ...(belgili.length && jami.length ? jadvalKartalar(jami) : []),
+    h('div', { class: 'oj-amallar' }, nusxaTugma, belgili.length ? h('button', { class: 'oj-ikkinchi', onclick: () => tasdiqlash(sar + ' — "Oson\'dan chiqarildi" belgisi hamma bemordan olib tashlansinmi?')
+      .then((ha) => ha && qoy(belgili, false, () => fon(ctx)('osonToplam', tp.punktId, tp.kun, false, belgili.length))) }, 'Belgini olib tashlash') : null),
+    royxat);
+    return;
+  }
+  // Belgi kaliti: modda, dori, soni va qaysi bemorlar — kech kelgan bemor yoki o'zgargan son eski belgini ishlatmaydi.
+  const qatorlar = jami.flatMap((e) => e.mahsulot.map((p) => ({ e, p,
+    k: e.mnn + '|' + p.nom + '|' + p.ishlab + '|' + p.son + '|' + osonKimlar(jadvalda, e.mnn, p).map((x) => x.z.id).sort().join(',') })));
+  const tanlanmagan = jami.filter((e) => e.aniq > 0);
+  const kalitlar = new Set(qatorlar.map((x) => x.k));
+  const belgi = new Set([...osonBelgiOl(tp)].filter((k) => kalitlar.has(k)));
+  const n = qatorlar.length, k = qatorlar.filter((x) => belgi.has(x.k)).length;
+  const tayyor = k === n && !tanlanmagan.length;   // dorilar ro'yxati kelmagan (n = 0) — tasdiqlash mumkin
+  const oralmagan = yangi.filter((z) => z.holat === 'berildi' && !z.oraldi).length;
+  const almash = (x, v) => {
+    const s = osonBelgiOl(tp);
+    if (v) s.add(x.k); else s.delete(x.k);
+    osonBelgiYoz(tp, s);
+    ctx.rerender();
+  };
+  const foiz = n ? Math.round(k / n * 100) : 0;
+  wrap.append(h('div', { class: 'card list oo-bosh' },
+    h('div', { class: 'line oo-sar' }, kartaSarlavha('Oson Apteka\'dan chiqarish'), h('span', { class: 'muted' }, yangi.length + ' bemor')),
+    h('ol', { class: 'oo-qadam' }, h('li', {}, 'Oson\'da yangi hujjat oching'), h('li', {}, 'Qatorni kiriting (chala quti — donada)'), h('li', {}, 'Shu yerda qatorni bosib belgilang')),
+    h('div', { class: 'ob-j-q', role: 'status' }, h('b', {}, k + ' / ' + n + ' kiritildi'), tanlanmagan.length ? h('span', { class: 'oo-yoq-iz' }, tanlanmagan.length + ' ta dori yozilmagan') : null),
+    h('div', { class: 'ob-bar', 'aria-hidden': 'true' }, h('i', { style: 'width:' + foiz + '%' })),
+    belgili.length ? h('span', { class: 'muted' }, belgili.length + ' bemor avval chiqarilgan — ro\'yxatda faqat yangi ' + yangi.length + ' bemor') : null,
+    oddiy.length ? h('span', { class: 'muted' }, oddiy.length + ' bemorga faqat oddiy retsept dorisi berilgan — Oson\'dan chiqarilmaydi') : null));
+  if (oralmagan) wrap.append(h('div', { class: 'msg warn', role: 'status' }, 'Hali ' + oralmagan + ' bemor o\'ralmagan. O\'rashda dori almashsa, sonlar ham o\'zgaradi — avval o\'rashni tugatgan ma\'qul.'));
+  const kimlarOyna = (x) => sheet(mahsulotEl(x.p), (box, close) => {
+    const kim = osonKimlar(jadvalda, x.e.mnn, x.p).sort((a, b) => (a.z.n || 0) - (b.z.n || 0));
+    const bor = osonBelgiOl(tp).has(x.k);
+    box.append(h('p', { class: 'muted oo-p' }, ...nuqtali([x.p.ishlab ? asl(x.p.ishlab) : null, 'Oson\'ga: ' + x.p.son])),
+      h('div', { class: 'card list' }, ...kim.map(({ z, son }) => h('div', { class: 'line' }, h('span', {}, (z.n ? z.n + '. ' : ''), h('span', { 'data-asl': '' }, z.ism || 'Bemor')), h('b', {}, son)))),
+      h('button', { type: 'button', class: bor ? 's' : 'p', onclick: () => { close(); almash(x, !bor); } }, bor ? 'Belgini olib tashlash' : '✓ Oson\'ga kiritdim'));
+  });
+  if (!n && !tanlanmagan.length) wrap.append(h('div', { class: 'card muted' }, 'Dorilar ro\'yxati kelmagan — Oson\'dan qo\'lda chiqaring, keyin pastdagi tugmani bosing.'));
+  else wrap.append(h('div', { class: 'card list oo-royxat' },
+    ...tanlanmagan.map((e) => h('div', { class: 'oo-q yoq' },
+      h('span', { class: 'oo-un', 'aria-hidden': 'true' }, '!'),
+      h('span', { class: 'oo-m' }, h('b', { 'data-asl': '' }, e.nom), h('span', { class: 'oo-iz' }, 'dori yozilmagan · ' + sonGuruh(e.aniq) + ' dona')),
+      h('button', { type: 'button', class: 'oo-tanla', onclick: () => (orashgaOt ? orashgaOt() : punktDoriOyna(ctx, tp)) }, orashgaOt ? 'O\'rashga' : 'Tanlash'))),
+    ...qatorlar.map((x, i) => {
+      const b = belgi.has(x.k);
+      return h('div', { class: 'oo-q' + (b ? ' tayyor' : '') },
+        h('button', { type: 'button', class: 'oo-bel', 'aria-pressed': String(b), 'data-k': 'oo-' + x.k, onclick: () => almash(x, !b) },
+          h('span', { class: 'oo-ck', 'aria-hidden': 'true' }, b ? ikon('check') : null),
+          h('span', { class: 'oo-m' }, h('span', { class: 'oo-nom', 'data-asl': '', id: 'oo-n-' + tp.punktId + '-' + i }, x.p.nom),
+            h('span', { class: 'oo-iz' }, ...nuqtali([x.p.ishlab ? asl(x.p.ishlab) : null, x.p.yoq ? 'Oson\'da yo\'q' : null, h('span', { 'data-asl': '' }, moddaSozi(x.e.nom) || x.e.nom)]))),
+          h('span', { class: 'oo-son' }, ...sonQismlar(x.p.son).map((s) => h('span', {}, s)))),
+        h('button', { type: 'button', class: 'oo-kim', id: 'oo-k-' + tp.punktId + '-' + i, 'aria-labelledby': 'oo-k-' + tp.punktId + '-' + i + ' oo-n-' + tp.punktId + '-' + i, onclick: () => kimlarOyna(x) },
+          h('span', { class: 'yashirin' }, 'Qaysi bemorlarga: '), h('span', { 'aria-hidden': 'true' }, '›')));
+    })));
+  const sabab = tanlanmagan.length ? tanlanmagan.length + ' ta dori yozilmagan — avval O\'rashni tugating' : (n - k) + ' ta qoldi — hammasini belgilang';
+  const tekshir = () => sheet('Oson\'dan chiqarildimi?', (box, close) => {
+    const chala = qatorlar.filter((x) => sonQismlar(x.p.son).length > 1);
+    box.append(n ? h('p', { class: 'oo-p' }, 'Oson\'dagi hujjatda ', h('b', {}, n + ' ta qator'), ' bo\'lishi kerak.') : null,
+      chala.length ? h('div', { class: 'card list' }, h('span', { class: 'muted' }, 'Chala qutilar — donasini tekshiring:'),
+        ...chala.map((x) => h('div', { class: 'line' }, mahsulotEl(x.p), h('b', {}, x.p.son)))) : null,
+      h('p', { class: 'muted', style: 'margin:0' }, 'Tasdiqlasangiz, ' + yangi.length + ' bemor «Oson\'dan chiqarildi» deb belgilanadi (hamma telefonda ko\'rinadi).'),
+      h('button', { type: 'button', class: 'p', onclick: () => {
+        close();
+        // Belgilar — faqat server yozgach tozalanadi (xato bo'lsa — qoladi, qayta belgilash shart emas).
+        qoy(yangi, true, () => fon(ctx)('osonToplam', tp.punktId, tp.kun, true, yangi.length).then((r) => { if (r !== null) osonBelgiYoz(tp, new Set()); return r; }));
+      } }, n ? 'Ha, ' + n + ' qatorni kiritdim' : 'Ha, chiqardim'),
+      h('button', { type: 'button', class: 's', onclick: close }, 'Yo\'q, qaytish'));
+  });
+  wrap.append(h('div', { class: 'oj-amallar' },
+    h('button', { class: 'p oj-asosiy' + (tayyor ? '' : ' oo-yopiq'), 'aria-disabled': tayyor ? null : 'true',
+      onclick: () => (tayyor ? tekshir() : ctx.toast(sabab)) }, tayyor ? 'Oson\'dan chiqardim — ' + yangi.length + ' bemor' : sabab),
+    nusxaTugma), royxat);
 }
 
 // Aptekadagi mijozlar (o'z retsepti bilan kelgan, kengaytma bergan). Server 7 kun beradi.

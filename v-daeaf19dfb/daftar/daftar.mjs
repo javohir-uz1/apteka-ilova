@@ -16,7 +16,7 @@ const KATTA = 1000000;   // shundan katta summa tekshirishda sariq ogohlantirish
 const K = { kalit: 'daftar.kalit', xodim: 'daftar.xodim', filial: 'daftar.filial', kompyuter: 'daftar.kompyuter', eslatma: 'daftar.eslatma', bolim: 'daftar.bolim',
   chek: 'daftar.chek' };   // 12.12: pul topshirish chekini chiqaradimi (asosiy filial id; bo'sh — chiqarmaydi). Filial tanlanmaydi (egasi)
 const CHEK_DAVR = 30000;   // navbatdagi chekni so'rash oralig'i
-export const VERSIYA = 'v9';   // sahifa versiyasi = sw.js KESH oxiri (test tekshiradi)
+export const VERSIYA = 'v10';   // sahifa versiyasi = sw.js KESH oxiri (test tekshiradi)
 const EXE = 'http://127.0.0.1:47219';   // QarzDaftar.exe 1.5 chek xizmati (faqat shu kompyuter ichida)
 
 export function ishgaTushir({ fetchFn = (...a) => fetch(...a), saqla = window.localStorage, ildiz = document.getElementById('ilova'), soat = () => Date.now(),
@@ -876,7 +876,7 @@ export function ishgaTushir({ fetchFn = (...a) => fetch(...a), saqla = window.lo
   }
 
   // Undirsa foiz — faqat direktor (PIN bilan).
-  // Bekor qilish: qarz, to'lov yoki qo'shimcha. Yozgan xodim 1 kun ichida, keyin — faqat direktor. Sabab majburiy.
+  // Bekor qilish: qarz, to'lov yoki qo'shimcha. 15.12 dan istalgan xodim (PIN bilan) 1 kun ichida, keyin — faqat direktor. Sabab majburiy.
   function bekorOyna(nima, obj, q) {
     const sabab = h('input', { type: 'text', maxlength: 200, autocomplete: 'off', autofocus: true, placeholder: 'Masalan: xato yozilgan / kechirildi' });
     const kim = kimTanlov({ sarlavha: 'Kim bekor qilyapti?' });
@@ -887,7 +887,7 @@ export function ishgaTushir({ fetchFn = (...a) => fetch(...a), saqla = window.lo
         + (q.tolangan > 0 ? ' To\'langan ' + D.som(q.tolangan) + ' so\'m daftarda (va xodim foizida) qoladi — to\'lov ham xato bo\'lsa, avval uni tarixdan bekor qiling.' : '')
       : (nima === 'tolov' ? 'To\'lov' : 'Ustiga qo\'shilgan') + ': ' + D.sanaKor(obj.kun) + ', ' + D.som(obj.summa) + ' so\'m.';
     const forma = h('form', { class: 'forma', novalidate: true },
-      h('div', { class: 'kichik' }, matn, ' Yozgan xodim 1 kun ichida bekor qila oladi, keyin — faqat direktor.'),
+      h('div', { class: 'kichik' }, matn, ' Yozilganiga 1 kun bo\'lmagan bo\'lsa — istalgan xodim bekor qila oladi, keyin — faqat direktor.'),
       maydon('Sababi *', sabab), kim.el, joy, h('div', { class: 'amallar' }, tugma));
     forma.addEventListener('submit', (e) => {
       e.preventDefault();
