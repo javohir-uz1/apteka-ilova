@@ -129,6 +129,11 @@ function qator(ctx, chiz, s, dir) {
 // ---------- Xodim ----------
 
 // Bosh tugma izohi: o'z filialida kutilayotganlar va oxirgi kunda kiritilganlar.
+// 18.12 (xodim Bosh «B»): plitka belgisi va «Diqqat» qatori — kutilayotgan va oxirgi sutkada kiritilgan yozuvlar soni.
+export function chiqmadiSoni() {
+  const l = royxat();
+  return { kut: l.filter((s) => s.holat === 'yangi').length, kir: l.filter((s) => s.holat === 'kiritildi' && s.holatVaqt > Date.now() - 864e5).length };
+}
 export function chiqmadiIzoh() {
   const l = royxat();
   const kut = l.filter((s) => s.holat === 'yangi').length;

@@ -4,6 +4,7 @@ import { h, input, kartaSarlavha, ochiqEsla, sana, sheet, tasdiqlash, vaqt, xato
 import { osonEskimi, osonKarta, osonVaqtEl } from './oson-qoldiq.mjs';
 import { mijozQism } from './mijoz.mjs';
 import { skanerTugma } from './shtrix-skan.mjs';
+import { ikon } from './ikon.mjs';
 
 export const DEF_HOLAT = { yangi: ['Kerak', 'var(--warn)'], buyurtma: ['Buyurtma berilgan', 'var(--info)'], keldi: ['Keldi ✓', 'var(--accent)'] };
 // Kim yozgan (06.11; foydalanuvchi: "defekturani qaysi xodim yozgani ham ko'rinib tursin"): guruhdagi yozuvlarning xodimlari,
@@ -239,12 +240,25 @@ export function defekturaYozKarta(ctx, o = {}) {
   return card;
 }
 
+// «Defekturaga yozish» oynasi (xodim va direktor): prays/Oson'dan tanlash, «Shu dorimi?», ro'yxatda yo'q dori — tasdiq bilan.
+export function defYozOch(ctx) {
+  sheet('Defekturaga yozish', (box, close) => box.append(defekturaYozKarta(ctx, { oynada: true, yozildi: close })));
+}
+// Direktor Bugun'dagi kabi yozish qatori: maydon ko'rinishidagi tugma + «+» — ikkalasi ham oynani ochadi.
+export function defYozQator(ctx, o = {}) {
+  return h('div', { class: o.ichida ? 'yd-yoz-q' : 'card yd-yoz-q def-yoz-qator' },
+    h('button', { type: 'button', class: 'yd-yoz-m', onclick: () => defYozOch(ctx) }, 'Dori nomini yozing'),
+    h('button', { type: 'button', class: 'yd-yoz-plus', 'aria-label': 'Defekturaga dori yozish', onclick: () => defYozOch(ctx) }, ikon('plus')));
+}
+
 export function defekturaXodim(m, ctx, x) {
   const { S } = ctx;
   const praysBor = !!(S.prays && S.prays.soni);
   // Hamma filiallar; "Keldi"lar — "Keldi" bo'limida alohida.
   const g = H.defekturaGuruh((S.defektura || []).filter((d) => d.holat !== 'keldi'));
-  m.append(defekturaYozKarta(ctx));
+  // 18.12 kech (egasi: «defekturaga yozish direktornikidek — ustiga bosib yozish kerak, tartibli bo'lsin»): sahifa tepasida
+  // direktordagi kabi «Dori nomini yozing» maydoni va «+» — bosilsa «Defekturaga yozish» oynasi; pastda ro'yxatlar.
+  m.append(defYozQator(ctx));
   defQoldiqYukla(ctx.oson, S);   // 09.11 kech: bizdagi qoldiq
   const fil = (id) => (S.filiallar.find((f) => f.id === id) || {}).nom || id;
   const qator = (d) => {

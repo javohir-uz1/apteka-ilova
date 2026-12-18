@@ -322,7 +322,9 @@ export async function sorashOch(ctx, pre = {}, chiz = () => {}) {
   } finally { ochilmoqda = false; }
 }
 export const sorovYukla = (ctx, chiz, majbur = false) => yukla(ctx, chiz, majbur);
-export const sorovYuklanganmi = () => !!S.j;
+export const sorovYuklanganmi = () => !!S.j;   // ro'yxat bor (Pul: so'rov holati ma'lum — takror so'rash tugmasi chiqmasin)
+// 18.12: birinchi so'rov tugadimi (javob yoki xato) — Bosh «joy sakramasin» kutishi xato bo'lsa 3 s kutmasin.
+export const sorovTugadimi = () => !!(S.j || S.xato);
 // Bu filial shu foydalanuvchinikimi (so'rash tugmalari faqat o'z filiali uchun): direktor — hammasi.
 export function ozFilialmi(ctx, f) {
   if (direktormi(ctx)) return true;
@@ -476,6 +478,19 @@ export function sorovOyna(ctx, chiz) {
     ciz();
     return () => { if (S.oyna === ciz) S.oyna = null; };
   }, { fokus: false });
+}
+
+// 18.12 (xodim Bosh «B»): plitka va «Diqqat» qatorlari uchun qisqa holat (kartasiz). Kuzatuv [data-sorov-karta] belgisi
+// bo'yicha ishlaydi — chaqiruvchi Bosh'ga yashirin belgi qo'yadi. tayyorlash — boshqa filial so'ragan, men tayyorlashim kerak;
+// tayyor — men so'raganim tayyor (olib ketish kerak).
+export function sorovXulosa(ctx, chiz) {
+  yukla(ctx, chiz);
+  kuzat(ctx, chiz);
+  if (!S.j) return { yuklandi: false, xato: S.xato, ochiq: 0, tayyorlash: 0, tayyor: 0, kutilmoqda: 0, joy: '' };
+  const ochiq = royxat().filter((s) => OCHIQ.has(s.holat));
+  const meni = menSoragan(ctx, ochiq), tayyor = meni.filter((s) => s.holat === 'tayyor');
+  return { yuklandi: true, xato: null, ochiq: ochiq.length, tayyorlash: tayyorlash(ctx, ochiq).length, tayyor: tayyor.length,
+    kutilmoqda: meni.filter((s) => s.holat === 'yangi').length, joy: [...new Set(tayyor.map(manbaNom))].join(', ') };
 }
 
 // Bosh sahifadagi karta (xodim va direktor). Ro'yxat hali kelmagan bo'lsa — kichik «yuklanmoqda» kartasi.

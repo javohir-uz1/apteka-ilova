@@ -9,7 +9,7 @@ import { oddiyRejimmi, rejimQoy, renderOddiy } from './oddiy.mjs';
 import { yozuvKirillmi, yozuvQoy } from './kirill.mjs';
 import { doira, RANGLAR } from './diagramma.mjs';
 import { BOT_USERNAME, UY_PULI } from './config.mjs';
-import { DEF_HOLAT, amalToast, aslNomEl, defBuyurtma, defKerakka, defQoldiqEl, defQoldiqXatoEl, defQoldiqYukla, defekturaYozKarta, keldiTasdiq, kelganKarta, nomTuzatOyna, praysQidiruv, yozganEl, yozganlar } from './bolimlar.mjs';
+import { DEF_HOLAT, amalToast, aslNomEl, defBuyurtma, defYozOch, defKerakka, defQoldiqEl, defQoldiqXatoEl, defQoldiqYukla, defekturaYozKarta, keldiTasdiq, kelganKarta, nomTuzatOyna, praysQidiruv, yozganEl, yozganlar } from './bolimlar.mjs';
 import { shtrixDirektor } from './shtrix.mjs';
 import { punktlarView, retseptBosh, retseptIchida, retseptOrqaga, retseptView } from './retsept.mjs';
 import { sanashXabari } from './xabar.mjs';
@@ -2705,9 +2705,7 @@ function defekturaDirektor(m, ctx, fil, ochFirmalar) {
 
 // 08.11 (foydalanuvchi: "Defektura direktor ham yoza olishi kerak"): xodimdagi forma oynada — prays/Oson'dan tanlash,
 // «Shu dorimi?», ro'yxatda yo'q dori — tasdiq bilan. Server defektura_yoz direktorni ham qabul qiladi (o'z filialiga).
-export function defYozOyna(ctx) {
-  sheet('Defekturaga yozish', (box, close) => box.append(defekturaYozKarta(ctx, { oynada: true, yozildi: close })));
-}
+export const defYozOyna = (ctx) => defYozOch(ctx);
 
 // Uy puli: qoldiq, oy bo'yicha qayerdan kirdi / nimaga ketdi, oxirgi sanash.
 function uyView(m, ctx, uy) {

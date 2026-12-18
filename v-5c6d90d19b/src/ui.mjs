@@ -746,6 +746,10 @@ export function sahifaOtish(fn) {
   try {
     const vt = d.startViewTransition(ish);
     if (vt && vt.finished) vt.finished.then(tugadi, tugadi); else tugadi();
+    // 18.12 kech: telefon qotsa brauzer animatsiyani «TimeoutError» bilan to'xtatadi — bu xato emas (sahifa baribir almashadi);
+    // ready/updateCallbackDone rad bo'lsa ushlanadi, aks holda «Kutilmagan xato» xabari chiqardi.
+    if (vt && vt.ready) vt.ready.catch(() => {});
+    if (vt && vt.updateCallbackDone) vt.updateCallbackDone.catch(() => {});
     // Ehtiyot: brauzer chaqirmay qolsa ham sahifa almashadi.
     setTimeout(() => { ish(); tugadi(); }, 1500);
   } catch (e) { tugadi(); ish(); }
@@ -870,13 +874,10 @@ export function nusxaOl(matn, t, okMatn = 'Nusxa olindi ✓') {
 export const RANG = { fon: '#e8f3ee', karta: '#f3f9f6' };
 export const RANG_TUN = { fon: '#04120e', karta: '#0b1c17' };
 const MAVZU = 'apteka-mavzu';
-export function mavzuTanlov() { try { const v = localStorage.getItem(MAVZU); return v === 'yorug' || v === 'tun' ? v : 'avto'; } catch (e) { return 'avto'; } }
-export function tunmi(tg) {
-  const t = mavzuTanlov();
-  if (t !== 'avto') return t === 'tun';
-  if (tg && tg.colorScheme) return tg.colorScheme === 'dark';
-  try { return !!(window.matchMedia && window.matchMedia('(prefers-color-scheme: dark)').matches); } catch (e) { return false; }
-}
+// 18.12 kech (egasi: «tun rejimini olib tashla, kun rejimida bo'lsin hamma panel»): doim yorug'. Eski tanlov ('tun') o'chiriladi.
+export function mavzuTanlov() { return 'yorug'; }
+export function tunmi() { return false; }
+try { if (typeof localStorage !== 'undefined') localStorage.removeItem(MAVZU); } catch (e) { /* yopiq xotira */ }
 let mavzuTg = null, mavzuUlandi = false;
 function mavzuQolla() {
   const tg = mavzuTg;
@@ -901,17 +902,10 @@ export function mavzu(tg) {
   mavzuQolla();
   if (mavzuUlandi) return;
   mavzuUlandi = true;
-  try { if (tg && tg.onEvent) tg.onEvent('themeChanged', () => { if (mavzuTanlov() === 'avto') mavzuQolla(); }); } catch (e) { /* eski Telegram */ }
-  try {
-    const mq = window.matchMedia && window.matchMedia('(prefers-color-scheme: dark)');
-    if (mq && mq.addEventListener) mq.addEventListener('change', () => { if (mavzuTanlov() === 'avto') mavzuQolla(); });
-  } catch (e) { /* eski brauzer */ }
+  // Telegram mavzusi almashsa ham — yorug' ranglar qayta qo'yiladi (Telegram sarlavhasi o'z rangiga qaytmasin).
+  try { if (tg && tg.onEvent) tg.onEvent('themeChanged', () => mavzuQolla()); } catch (e) { /* eski Telegram */ }
 }
-// v: 'avto' | 'yorug' | 'tun'
-export function mavzuQoy(v) {
-  try { if (v === 'yorug' || v === 'tun') localStorage.setItem(MAVZU, v); else localStorage.removeItem(MAVZU); } catch (e) { /* yopiq xotira */ }
-  mavzuQolla();
-}
+export function mavzuQoy() { mavzuQolla(); }   // 18.12 kech: tanlov yo'q — doim yorug'
 
 // Telefon ekraniga qo'shish (Telegram Bot API 8.0+): ekrandagi ikonka bosilsa ilova to'g'ridan-to'g'ri ochiladi.
 // Qo'shilgan yoki telefon qo'llamasa — tugma ko'rinmaydi; Telegram eski bo'lsa — yangilash maslahati.

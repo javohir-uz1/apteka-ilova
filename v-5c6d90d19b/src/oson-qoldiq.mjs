@@ -732,18 +732,51 @@ const j2 = (fNom, q) => filBelgi(fNom, q.b);
 // Xodim Bosh: o'z filialida muddati o'tgan dorilar (03.11; foydalanuvchi: "har xodimning biriktirilgan filialiniki ko'rinsin,
 // vaqtincha boshqa filialda bo'lsa o'sha filialniki"). Filialni server aniqlaydi (ilova.xodim_tg — vaqtincha biriktirish bilan).
 // Yuklanayotganda, xatoda va Oson shu filialga bog'lanmagan bo'lsa — hech narsa chiqmaydi (Bosh sahifa shovqinsiz).
-export function muddatiOtganKarta(ctx, fil, chiz) {
-  if (!ctx.server) return null;
+function otganYukla(ctx, chiz) {
   const T = O.otgan;
   // Xatodan keyin ham 1 daqiqa kutiladi (audit 03.11: T.j bo'sh qolsa har chizishda yangi so'rov ketardi).
   if (((!T.j && !T.vaqt) || Date.now() - T.vaqt > 60000) && !T.yuklanmoqda) {
     const oldin = JSON.stringify(T.j);   // filial ham (vaqtincha biriktirilsa) — o'zgarsa qayta chiziladi
     T.yuklanmoqda = ctx.oqi('osonMuddatiOtgan')
       .then((j) => { if (j && Array.isArray(j.qatorlar)) T.j = j; }, () => {})
-      .finally(() => { T.vaqt = Date.now(); T.yuklanmoqda = null; if (T.j && JSON.stringify(T.j) !== oldin) chiz(); });
+      // Birinchi javob (bo'sh yoki xato bo'lsa ham) — qayta chiziladi: Bosh kutishi («Yuklanmoqda…») darhol tugaydi.
+      .finally(() => { const birinchi = !T.vaqt; T.vaqt = Date.now(); T.yuklanmoqda = null; if ((T.j && JSON.stringify(T.j) !== oldin) || birinchi) chiz(); });
   }
   const j = T.j;
-  if (!j || !j.vaqt || !j.bogliq) return null;
+  return j && j.vaqt && j.bogliq ? j : null;
+}
+// 18.12 (xodim Bosh «B» — «Diqqat» jadvali): birinchi so'rov tugadimi (javob yoki xato) — Bosh joy sakramasligi uchun kutadi.
+export const muddatiYuklanganmi = () => !!O.otgan.vaqt;
+// «Diqqat» jadvali uchun qisqa holat: muddati o'tgan va «Javondan oling» qatorlari (nom, soni matni, tur), eskiligi. Yo'q — null.
+export function muddatiXulosa(ctx, chiz) {
+  if (!ctx.server) return null;
+  const j = otganYukla(ctx, chiz);
+  if (!j) return null;
+  const son = (q) => qoldiqMatn(q.msoni != null ? q.msoni : q.soni, q.dona);
+  const qatorlar = [...j.qatorlar.map((q) => ({ nom: q.nom, soni: son(q), tur: 'otgan' })),
+    ...(Array.isArray(j.javon) ? j.javon : []).map((q) => ({ nom: q.nom, soni: son(q), tur: 'javon' }))];
+  return { qatorlar, otgan: j.qatorlar.length, javon: qatorlar.length - j.qatorlar.length, eski: !!(j.eski || osonEskimi(j.vaqt)), vaqt: j.vaqt, filial: j.filial };
+}
+// Hamma qator — oynada (har qatorda «Hisobdan chiqarish / Firmaga qaytarish»). chiz — Bosh'ni qayta chizish.
+export function muddatiOyna(ctx, fil, chiz) {
+  sheet('Muddati o\'tgan dorilar', (box) => {
+    const ich = h('div', { class: 'yx-muddat-oyna' });
+    const bosh = () => h('div', { class: 'muted' }, '✓ Muddati o\'tgan dori qolmadi');
+    const ciz = () => {
+      const k = muddatiOtganKarta(ctx, fil, ciz, { oyna: true });
+      ich.replaceChildren(k || bosh());
+      chiz();
+    };
+    ich.append(muddatiOtganKarta(ctx, fil, ciz, { oyna: true }) || bosh());
+    box.append(ich);
+  }, { fokus: false });
+}
+
+export function muddatiOtganKarta(ctx, fil, chiz, o = {}) {
+  if (!ctx.server) return null;
+  const T = O.otgan;
+  const j = otganYukla(ctx, chiz);
+  if (!j) return null;
   const fNom = fil(j.filial);
   // Audit 03.11: Oson bu filialni bermayapti — ro'yxat eski (vaqt — filialning oxirgi ko'rilgani). Audit 10.11 kech: 45 daqiqa
   // (server 'eski' ham; eski server 26 soat bersa ham — Mini App vaqtdan o'zi tekshiradi).
@@ -754,9 +787,9 @@ export function muddatiOtganKarta(ctx, fil, chiz) {
     javonQism(k0, j, T, chiz);
     return k0;
   }
-  const k = h('section', { class: 'card list' }, kartaSarlavha('Muddati o\'tgan dorilar — ' + fNom + ' (' + j.qatorlar.length + ')'),
+  const k = h('section', { class: o.oyna ? 'list' : 'card list' }, o.oyna ? h('b', {}, fNom + ' — ' + j.qatorlar.length + ' ta') : kartaSarlavha('Muddati o\'tgan dorilar — ' + fNom + ' (' + j.qatorlar.length + ')'),
     h('div', { class: 'muted' }, 'Sotmang — javondan oling va direktorga ayting. Oson · ' + sana(j.vaqt) + ' ' + vaqt(j.vaqt)), eski);
-  const KOR = 5, kor = T.ochiq ? j.qatorlar : j.qatorlar.slice(0, KOR);
+  const KOR = 5, kor = T.ochiq || o.oyna ? j.qatorlar : j.qatorlar.slice(0, KOR);
   // 07.11 tun: har qatorda «Hisobdan chiqarish / Firmaga qaytarish» (server 'bid' — Oson filiali, 'p' — mahsulot bersa).
   const yoza = chiqarishRuxsat(ctx, j.filial);
   kor.forEach((q) => k.append(h('div', { class: 'item' },
@@ -764,22 +797,22 @@ export function muddatiOtganKarta(ctx, fil, chiz) {
     izohEl(['muddati o\'tgan: ' + kunMatn(q.muddat) + ' — ' + qoldiqMatn(q.msoni != null ? q.msoni : q.soni, q.dona),
       q.b ? asl(q.b) : null, q.firma ? asl(q.firma) : null], 'oson-otgan'),   // b — filialga bir nechta Oson filiali bog'langanda
     yoza && q.bid && q.p ? chiqarishTugma(ctx, { b: q.bid, p: q.p, nom: q.nom, ishlab: q.ishlab, soni: q.soni, dona: q.dona, firma: q.firma, otgan: true, fn: fNom }) : null)));
-  if (j.qatorlar.length > KOR) k.append(h('button', { class: 's', onclick: () => { T.ochiq = !T.ochiq; chiz(); } }, T.ochiq ? 'Yig\'ish' : 'Yana ' + (j.qatorlar.length - KOR) + ' ta'));
-  javonQism(k, j, T, chiz);
+  if (j.qatorlar.length > KOR && !o.oyna) k.append(h('button', { class: 's', onclick: () => { T.ochiq = !T.ochiq; chiz(); } }, T.ochiq ? 'Yig\'ish' : 'Yana ' + (j.qatorlar.length - KOR) + ' ta'));
+  javonQism(k, j, T, chiz, o.oyna);
   return k;
 }
 
 // 07.11 kech: «Javondan oling» — muddati direktor belgilagan kunlar ichida tugaydi (hali o'tmagan). Eski server — 'javon' yo'q.
-function javonQism(k, j, T, chiz) {
+function javonQism(k, j, T, chiz, hammasi = false) {
   if (!Array.isArray(j.javon) || !j.javon.length) return;
   k.append(h('h3', { class: 'oson-bolim' }, '⏳ Javondan oling (' + j.javon.length + ')'),
     h('div', { class: 'muted' }, 'Muddati ' + (j.javonKun || '') + ' kun ichida tugaydi — sotmang: javondan olib, direktorga ayting.'));
-  const KOR = 5, kor = T.javonOchiq ? j.javon : j.javon.slice(0, KOR);
+  const KOR = 5, kor = T.javonOchiq || hammasi ? j.javon : j.javon.slice(0, KOR);
   kor.forEach((q) => k.append(h('div', { class: 'item javon-q' },
     h('b', { 'data-asl': '' }, q.nom),
     izohEl(['muddati: ' + kunMatn(q.muddat) + ' — ' + qoldiqMatn(q.msoni != null ? q.msoni : q.soni, q.dona),
       q.b ? asl(q.b) : null, q.firma ? asl(q.firma) : null]))));
-  if (j.javon.length > KOR) k.append(h('button', { class: 's', onclick: () => { T.javonOchiq = !T.javonOchiq; chiz(); } }, T.javonOchiq ? 'Yig\'ish' : 'Yana ' + (j.javon.length - KOR) + ' ta'));
+  if (j.javon.length > KOR && !hammasi) k.append(h('button', { class: 's', onclick: () => { T.javonOchiq = !T.javonOchiq; chiz(); } }, T.javonOchiq ? 'Yig\'ish' : 'Yana ' + (j.javon.length - KOR) + ' ta'));
 }
 
 // «Qaysi filialda bor?» — yozgan sari (biroz kutib) qidiradi; har filialdagi soni va Oson'dagi sotuv narxi.
