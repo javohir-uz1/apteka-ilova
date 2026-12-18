@@ -20,6 +20,7 @@ import { muddatiOtganKarta, osonQidiruv } from './oson-qoldiq.mjs';
 import { narxXodimKarta } from './nazorat.mjs';
 import { bronKarta, bronYuklanganmi } from './bron.mjs';
 import { sorovKarta } from './filial-sorov.mjs';
+import { chiqmadiBelgi, chiqmadiIzoh, chiqmadiOch } from './oson-chiqmadi.mjs';
 import { otkazmaKarta, otkazmaSorashOch, otkazmaYuklanganmi } from './kassa.mjs';
 import { keldiHolat, keldiKarta, keldiOch } from './keldi.mjs';
 import { inventarBugungi, inventarOrqaga, inventarView } from './inventar.mjs';
@@ -610,7 +611,10 @@ function xBosh(m, x) {
     kh ? katta('keldi', 'Bugun nima keldi', kh.izoh, () => keldiOch(ctx, qayta), kh.eski ? 'eski' : '') : null,
     // 12.11 (egasi: "shtrix-kod bo'limi asosiy ekranda ko'rinadigan joyda tursin, bosganda ichiga kirsin"): «Tez» qatoridan katta
     // tugmaga ko'tarildi — izohda guruhlar (Ампула · Катетер · Шприц); bosilsa guruhlar oynasi.
-    shtrixBormi(S) ? katta('shtrix', 'Shtrix-kodlar', shtrixIzoh(S), () => shtrixRoyxatOyna(S), 'shtrix') : null));
+    shtrixBormi(S) ? katta('shtrix', 'Shtrix-kodlar', shtrixIzoh(S), () => shtrixRoyxatOyna(S), 'shtrix') : null,
+    // 18.12 (egasi: kassada chiqmagan dori — kirim qilinmagan yoki skaner topmagan; direktorga xabar): oson-chiqmadi.mjs.
+    SERVER && fy('x_oson_chiqmadi') ? katta('skan', 'Oson\'da chiqmadi', chiqmadiIzoh(), () => chiqmadiOch(ctx, qayta, { qidiruv: fy('x_qidiruv') }), 'chiqmadi') : null));
+  if (SERVER && fy('x_oson_chiqmadi')) m.append(chiqmadiBelgi(ctx, qayta));
 
   // «Tez» qatori: kichik tugmalar (bir qatorda, 320 px da o'raladi).
   const tez = (ik, nom, onclick, cls) => h('button', { type: 'button', class: 'yx-tez-t ' + cls, onclick }, h('span', { 'aria-hidden': 'true' }, ikon(ik)), h('span', {}, nom));

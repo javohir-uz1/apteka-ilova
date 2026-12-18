@@ -842,11 +842,12 @@ export function egizakXarita(qlar) {
   };
 }
 // Doza belgisi (MNN dozasi: «75 mg»); egizak bo'lsa — rang qoidasi bilan.
+// 16.12: berilgan dori nomida doza bo'lsa — o'sha (bemorga aynan nima ketgani), bo'lmasa MNN dozasi; rang — MNN bo'yicha.
 const dozaBelgi = (q, egz) => {
-  const d = dozalar(q.mnnNom)[0];
-  if (!d) return null;
+  const d = dozalar(q.mnnNom)[0], bor = q.dori ? [...new Set(dozalar(String(q.dori.nom).split(' · ')[0]).map((x) => x.k))] : [];
+  if (!d && !bor.length) return null;
   const e = egz ? egz(q) : '';
-  return h('span', { class: 'ob-doza' + (e ? ' ' + e : ''), title: e ? 'Egizak doza — ' + (e === 'kichik' ? 'kichigi' : 'kattasi') : null }, d.k);
+  return h('span', { class: 'ob-doza' + (e ? ' ' + e : ''), title: e ? 'Egizak doza — ' + (e === 'kichik' ? 'kichigi' : 'kattasi') : null }, bor.length ? bor.join(' / ') : d.k);
 };
 // O'rashdagi son (16.12): berilgan dona va javondan nechta quti — «60 dona · 3 quti»; chala quti — «30 dona · sanab».
 // Saqlangan son quti bo'lsa — «2 quti (60 dona)». Qutidagi dona noma'lum — faqat son.
@@ -895,7 +896,7 @@ function orashQator(z, ctx, t, egz) {
   h('span', { class: 'ob-chk-t', id: 'ob-l-' + z.id }, tanla ? 'Dori tanlash' : z.oraldi ? 'O\'raldi' : 'O\'radim'));
   // O'ralgan bemorda — faqat dorisi yozilmagan yoki DMED soni o'zgargan qatorlar (qolgani yashirin).
   const qatorlar = qs.filter((q) => !z.oraldi || !q.saqlangan || q.eskirgan).map((q) => h('span', { class: 'ob-dori' },
-    q.dori ? h('span', { class: 'ob-asl' + (q.eskirgan ? ' ogoh' : q.saqlangan ? '' : ' taklif') }, mahsulotEl(q.dori), ' ', dozaBelgi(q, egz),
+    q.dori ? h('span', { class: 'ob-asl' + (q.eskirgan ? ' ogoh' : q.saqlangan ? '' : ' taklif') }, h('span', { 'data-asl': '' }, qisqaNom(q.dori.nom, false)), ' ', dozaBelgi(q, egz),
       q.dori.yoq ? h('span', { class: 'ob-yoq-iz' }, ' · Oson\'da yo\'q') : null)
       : h('span', { class: 'ob-asl yoq' }, h('span', { 'data-asl': '' }, q.mnnNom), ' — dori tanlanmagan'),
     h('span', { class: 'ob-son' }, orashSon(q), q.dori && !qulf ? h('span', { class: 'ob-ed', 'aria-hidden': 'true' }, ' ✎') : null),
@@ -942,7 +943,7 @@ function punktDoriOyna(ctx, tp) {
     box.append(h('div', { class: 'card list pd-royxat' }, ...[...m.values()].sort((a, b) => a.mnn.localeCompare(b.mnn, 'en', { numeric: true })).map((e) => {
       const turlar = [...e.dori.entries()].sort((a, b) => b[1].n - a[1].n);
       const holat = e.yoq ? h('span', { class: 'pd-yoq' }, e.yoq === e.bemor.length ? 'Tanlanmagan' : e.yoq + ' bemorda tanlanmagan')
-        : h('span', { class: 'pd-dori' }, h('span', { 'data-asl': '' }, turlar[0][1].dori.nom), turlar.length > 1 ? ' (+' + (turlar.length - 1) + ' xil)' : '');
+        : h('span', { class: 'pd-dori' }, h('span', { 'data-asl': '' }, qisqaNom(turlar[0][1].dori.nom)), turlar.length > 1 ? ' (+' + (turlar.length - 1) + ' xil)' : '');
       return h('div', { class: 'pd-q' + (e.yoq ? ' yoq' : '') },
         h('div', { class: 'pd-m' }, h('div', { class: 'pd-mnn' }, h('b', { 'data-asl': '' }, moddaSozi(e.mnnNom) || e.mnnNom), ' ', dozaBelgi(e, egz)),
           h('div', { class: 'muted' }, e.bemor.length + ' bemor'), holat),
@@ -1043,7 +1044,23 @@ function mahsulotSon(p) {
 }
 // Audit 1: zavod — « · » bilan (ichma-ich qavs emas).
 const mahsulotNomi = (p) => p.nom + (p.ishlab ? ' · ' + p.ishlab : '');
-const mahsulotEl = (p) => h('span', { 'data-asl': '' }, mahsulotNomi(p));
+// 16.12 (egasi, telefonda: «tartibli ro'yxat qilib ber — dori nomi va dozasi yozilsa bo'ldi»): ekranda Oson nomining boshi (savdo
+// nomi) va dozasi — «Кардиомагнил таб. п/о 75мг №100 · Stada…» → «Кардиомагнил 75 mg». Shakl so'zi (таб., капс., р-р…), №, birinchi
+// raqam yoki «·» dan keyingisi tashlanadi, zavod ko'rsatilmaydi. Doza topilmasa — nom o'zgarmaydi. Nusxa matnida — to'liq nom.
+const SHAKL_RE = /^(таб|табл|капс|кап\.|капли|р-р|раств|амп|сусп|пор|мазь|крем|гел|сироп|спрей|супп|свеч|драже|гран|лиоф|конц|эмул|аэроз|инъек|д\/|для|п\/о|шприц|флак|tab|caps|sol|inj|amp)/i;
+export function qisqaNom(nom, doza = true) {
+  const t = String(nom || '').split(' · ')[0].trim();
+  const dz = [...new Set(dozalar(t).map((d) => d.k))];
+  if (!dz.length) return t;
+  const soz = [];
+  for (const w of t.split(/\s+/)) {
+    if (!w || w.startsWith('№') || /^\d/.test(w) || (soz.length && SHAKL_RE.test(w))) break;
+    soz.push(w);
+  }
+  const bosh = soz.join(' ').replace(/[®™,.;:]+$/g, '').replace(/[®™]/g, '').trim() || t;
+  return doza ? bosh + ' ' + dz.join(' / ') : bosh;
+}
+const mahsulotEl = (p) => h('span', { 'data-asl': '' }, qisqaNom(p.nom));
 const KIRITILMAGAN = 'dori kiritilmagan';
 // Ekranda katta son guruhlab: 1740 → «1 740» (bo'linmas bo'shliq; nusxa matni o'zgarmaydi — u sonDona bilan).
 const sonGuruh = (n) => { const [b, k] = sonDona(n).split(','); return b.replace(/\B(?=(\d{3})+(?!\d))/g, ' ') + (k ? ',' + k : ''); };
@@ -1649,8 +1666,8 @@ function osonPunkt(m, ctx, tp, nom, bolim = false, orashgaOt = null) {
       return h('div', { class: 'oo-q' + (b ? ' tayyor' : '') },
         h('button', { type: 'button', class: 'oo-bel', 'aria-pressed': String(b), 'data-k': 'oo-' + x.k, onclick: () => almash(x, !b) },
           h('span', { class: 'oo-ck', 'aria-hidden': 'true' }, b ? ikon('check') : null),
-          h('span', { class: 'oo-m' }, h('span', { class: 'oo-nom', 'data-asl': '', id: 'oo-n-' + tp.punktId + '-' + i }, x.p.nom),
-            h('span', { class: 'oo-iz' }, ...nuqtali([x.p.ishlab ? asl(x.p.ishlab) : null, x.p.yoq ? 'Oson\'da yo\'q' : null, h('span', { 'data-asl': '' }, moddaSozi(x.e.nom) || x.e.nom)]))),
+          h('span', { class: 'oo-m' }, h('span', { class: 'oo-nom', 'data-asl': '', id: 'oo-n-' + tp.punktId + '-' + i }, qisqaNom(x.p.nom)),
+            h('span', { class: 'oo-iz' }, ...nuqtali([osonKimlar(jadvalda, x.e.mnn, x.p).length + ' bemor', x.p.yoq ? 'Oson\'da yo\'q' : null]))),
           h('span', { class: 'oo-son' }, ...sonQismlar(x.p.son).map((s) => h('span', {}, s)))),
         h('button', { type: 'button', class: 'oo-kim', id: 'oo-k-' + tp.punktId + '-' + i, 'aria-labelledby': 'oo-k-' + tp.punktId + '-' + i + ' oo-n-' + tp.punktId + '-' + i, onclick: () => kimlarOyna(x) },
           h('span', { class: 'yashirin' }, 'Qaysi bemorlarga: '), h('span', { 'aria-hidden': 'true' }, '›')));

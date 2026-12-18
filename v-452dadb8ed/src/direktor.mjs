@@ -33,6 +33,7 @@ import { keldiKarta, keldiOyna } from './keldi.mjs';
 import { funksiyalarView, ochiqSoni } from './funksiya.mjs';
 import { auditView } from './audit.mjs';
 import { harakatOyna, sorovKarta, sorovOyna } from './filial-sorov.mjs';
+import { chiqmadiKarta } from './oson-chiqmadi.mjs';
 import { hisobKarta, qisqaSana } from './taminot-hisob.mjs';
 import { taDorilarKarta, tahlilTa, tahlilView } from './taminot-tahlil.mjs';
 import { reimbView } from './reimb.mjs';
@@ -270,6 +271,7 @@ export function renderDirektor(root, ctx) {
     // 07.11 kech (foydalanuvchi: "dori so'rovi asosiy ekranda ajralib ko'rinsin"): tez tugmalar ostida — filiallararo so'rovlar.
     if (ctx.server) { const ok = otkazmaKarta(ctx.retseptCtx(), () => ctx.rerender()); if (ok) m.append(ok); }
     // 02.12: «Kelgan dorilar» kartasi olib tashlandi — faqat sarlavhadagi 🔔 (egasi).
+    if (ctx.server) m.append(chiqmadiKarta(ctx.retseptCtx(), () => ctx.rerender()));   // 18.12: «Oson'da chiqmadi»
     if (ctx.server) m.append(sorovKarta(ctx.retseptCtx(), () => ctx.rerender(), { direktor: true }));
     // Bajarish kerak: pul qabuli, savdo tasdig'i, qarz ruxsati, ta'minotchi yozuvi, buyurtma kutayotgan dori.
     const ishlar = boshIshlar(ctx, go, bugun).map((i) => ishQator(i));
@@ -1167,6 +1169,7 @@ function bugunView(m, ctx, go, bugun) {
   // 10.11 tun: «Kartaga tushdimi?» — xodim so'rovlari (Tushdi / Tushmadi), kassa.mjs.
   if (ctx.server) { const ok = otkazmaKarta(ctx.retseptCtx(), () => ctx.rerender()); if (ok) m.append(ok); }
   // 02.12: «Kelgan dorilar» kartasi olib tashlandi — faqat sarlavhadagi 🔔 (egasi).
+  if (ctx.server) m.append(chiqmadiKarta(ctx.retseptCtx(), () => ctx.rerender()));   // 18.12: «Oson'da chiqmadi» — faqat kiritilmagani bo'lsa
   if (ctx.server) m.append(sorovKarta(ctx.retseptCtx(), () => ctx.rerender(), { direktor: true }));
   if (ctx.server) m.append(keldiKarta(ctx.retseptCtx(), () => ctx.rerender()));   // 11.11: «Yangi kelgan dorilar» — amal kartalaridan keyin (keldi.mjs)
   const dq = diqqatQatorlari(ctx, go, bugun);

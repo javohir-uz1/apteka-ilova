@@ -2828,3 +2828,9 @@ html.matn-katta .oo-nom { font-size: 17px; }
 .oo-p { margin: 0; }
 .oo-un { flex: none; width: 28px; height: 28px; border-radius: 14px; background: var(--red-bg); color: var(--red); display: flex; align-items: center;
   justify-content: center; font-weight: 800; font-size: 16px; }
+
+/* 18.12: «Oson'da chiqmadi» (oson-chiqmadi.mjs) */
+.och-kod { display: flex; align-items: center; gap: 8px; flex-wrap: wrap; font-size: 14px; }
+.och-kod .link { min-height: 44px; }
+.och-tanlangan { display: flex; flex-direction: column; gap: 4px; border: 1px solid var(--accent); border-radius: 14px; padding: 12px 14px; }
+.och-tanlangan .link { align-self: flex-start; min-height: 44px; }
