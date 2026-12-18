@@ -15,17 +15,18 @@ import { KIRILL, kirillDom, kirillKuzat, kirillYut, yozuvKirillmi } from './kiri
 import { renderDirektor } from './direktor.mjs';
 import { renderTaminotchi } from './taminotchi.mjs';
 import { defekturaXodim, kelganKarta, praysQidiruv } from './bolimlar.mjs';
-import { shtrixBormi, shtrixIzoh, shtrixKarta, shtrixRoyxatOyna } from './shtrix.mjs';
-import { muddatiOtganKarta, osonQidiruv } from './oson-qoldiq.mjs';
+import { shtrixBormi, shtrixKarta, shtrixRoyxatOyna } from './shtrix.mjs';
+import { muddatiOtganKarta, muddatiOyna, muddatiXulosa, muddatiYuklanganmi, osonQidiruv } from './oson-qoldiq.mjs';
 import { narxXodimKarta } from './nazorat.mjs';
-import { bronKarta, bronYuklanganmi } from './bron.mjs';
-import { sorovKarta } from './filial-sorov.mjs';
-import { otkazmaKarta, otkazmaSorashOch, otkazmaYuklanganmi } from './kassa.mjs';
+import { bronKarta } from './bron.mjs';
+import { sorovKarta, sorovOyna, sorovTugadimi, sorovXulosa } from './filial-sorov.mjs';
+import { chiqmadiBelgi, chiqmadiOch, chiqmadiSoni } from './oson-chiqmadi.mjs';
+import { otkazmaKarta, otkazmaSorashOch } from './kassa.mjs';
 import { keldiHolat, keldiKarta, keldiOch } from './keldi.mjs';
 import { inventarBugungi, inventarOrqaga, inventarView } from './inventar.mjs';
 import { oyinBanner, oyinBosh, oyinView } from './oyin.mjs';
 import { menDavomat } from './davomat.mjs';
-import { bolimlar, qator as qobiqQator, eskiKorinishmi, haptik, korinishOyna, korinishQolla, orqagaTugma, sozlamaTugmasi } from './qobiq.mjs';
+import { bolimlar, kvadrat, qator as qobiqQator, eskiKorinishmi, haptik, korinishOyna, korinishQolla, orqagaTugma, sozlamaTugmasi } from './qobiq.mjs';
 import { ikon } from './ikon.mjs';
 import { qrKerak, qrOyna, tasdiqHolati, tolovOyna, topshirKarta } from './qarz-mijoz.mjs';
 import { tanishuvAvto, tanishuvOch } from './tanishuv.mjs';
@@ -597,97 +598,134 @@ function xBosh(m, x) {
   m.append(h('div', { class: 'yx-salom' }, h('b', {}, salom + '!'),
     h('span', { class: 'yx-pill ' + dRang }, dRang === 'yashil' ? ikon('check') : null, jonliQoy(dMatn))));
 
-  // 3 ta katta tugma (ikonka, nom, bir qatorli izoh — balandligi o'zgarmaydi).
+  // 18.12 (egasi: «B» — «defektura yozishni faqat o'zini bitta qator qilasan, qolganlari kartochka ichida, uzundan uzun yozuv
+  // bo'lmasin»; muddati o'tgan dori — 2 qatordan ortiq emas, «Yana»da hammasi): Defektura (yagona katta qator) → «Diqqat» (faqat ishi
+  // bo'lsa: muddati o'tgan jadvali, ruxsat kutayotgan qarz, filial so'rovlari, kelgan defektura, qarz pullari) → «Bo'limlar» plitkalari
+  // → amal kartalari (o'tkazma, bron, narx yorlig'i) — plitkalar ostida, kech kelsa ham hech narsani surmaydi.
   const katta = (ik, nom, izoh, onclick, cls = '') => h('button', { type: 'button', class: 'yx-katta' + (cls ? ' ' + cls : ''), onclick },
     h('span', { class: 'yx-katta-i', 'aria-hidden': 'true' }, ikon(ik)),
     h('span', { class: 'yx-katta-m' }, h('b', {}, nom), h('span', { class: 'yx-katta-iz' }, izoh)),
     h('span', { class: 'yx-katta-o', 'aria-hidden': 'true' }, ikon('oldinga')));
   const defSoni = H.defekturaGuruh((S.defektura || []).filter((d) => d.filialId === x.filialId)).filter((d) => d.holat === 'yangi').length;
-  const kh = SERVER && fy('x_qidiruv') ? keldiHolat(ctx, qayta) : null;
-  m.append(h('nav', { class: 'yx-asosiy', 'aria-label': 'Asosiy amallar' },
-    fy('x_defektura') ? katta('dori', 'Defekturaga yozish', defSoni ? defSoni + ' ta yozilgan' : 'Kam qolgan dorini yozing', () => xOch('dorilar', 'kam'), 'asosiy') : null,
-    fy('x_qidiruv') ? katta('qidir', 'Dori qidirish', 'Narxi, qaysi filialda', () => qidiruvOch(false)) : null,
-    kh ? katta('keldi', 'Bugun nima keldi', kh.izoh, () => keldiOch(ctx, qayta), kh.eski ? 'eski' : '') : null,
-    // 12.11 (egasi: "shtrix-kod bo'limi asosiy ekranda ko'rinadigan joyda tursin, bosganda ichiga kirsin"): «Tez» qatoridan katta
-    // tugmaga ko'tarildi — izohda guruhlar (Ампула · Катетер · Шприц); bosilsa guruhlar oynasi.
-    shtrixBormi(S) ? katta('shtrix', 'Shtrix-kodlar', shtrixIzoh(S), () => shtrixRoyxatOyna(S), 'shtrix') : null));
+  if (fy('x_defektura')) m.append(h('nav', { class: 'yx-asosiy', 'aria-label': 'Asosiy amal' },
+    katta('dori', 'Defekturaga yozish', defSoni ? defSoni + ' ta yozilgan' : 'Kam qolgan dorini yozing', () => xOch('dorilar', 'kam'), 'asosiy')));
 
-  // «Tez» qatori: kichik tugmalar (bir qatorda, 320 px da o'raladi).
-  const tez = (ik, nom, onclick, cls) => h('button', { type: 'button', class: 'yx-tez-t ' + cls, onclick }, h('span', { 'aria-hidden': 'true' }, ikon(ik)), h('span', {}, nom));
-  const tezlar = [
-    SERVER ? tez('kassa', 'Kartaga o\'tkazma', () => otkazmaSorashOch(ctx, qayta), 'otkazma') : null,
-    retseptRuxsat(S, x) && fy('x_retsept') ? tez('retsept', 'Retseptlar', () => { retseptBosh(); xOch('retsept'); }, 'retsept') : null,
-    // 15.12 (egasi: C — «Har kuni 15 ta»): xodimning bugungi sanash ro'yxati — bir bosishda.
-    SERVER && fy('x_inventar') ? tez('inventar', 'Bugungi sanash', () => { inventarBugungi(); xOch('inventar'); }, 'sanash') : null].filter(Boolean);
-  if (tezlar.length) m.append(h('nav', { class: 'yx-tez', 'aria-label': 'Tez tugmalar' }, ...tezlar));
-
-  // Amal kartalari — faqat ishi bo'lsa.
   const fil = (id) => filialOf(id).nom || id;
-  // Yashirin belgilar (hidden, joy olmaydi) ham qo'yiladi — kartalarning 30–60 s kuzatuvi shu belgidan Bosh ochiqligini biladi.
-  // 02.12: «Kelgan dorilar» kartasi olib tashlandi — faqat sarlavhadagi 🔔 (egasi: "faqat qo'ng'iroqchadan ko'rish mumkin bo'lsin").
-  // O'tkazma: bugungi so'rov bo'lsa yoki ro'yxat olinmagan bo'lsa (xato) — karta; aks holda faqat «Tez»dagi tugma.
-  if (SERVER) {
-    const ok = otkazmaKarta(ctx, qayta);
-    if (ok && !ok.hidden && (ok.querySelector('.otk-q') || /olinmadi/.test(ok.textContent))) m.append(ok);
-    else if (ok) m.append(h('div', { 'data-otkazma-karta': '', hidden: true }));
-  }
-  if (SERVER && fy('x_bron')) { const bk = bronKarta(ctx, fil, qayta); if (bk) m.append(bk); }
-  // «Bugun»: kam dori ro'yxatidagi dori keldi, direktor ruxsatini kutayotgan qarz, mijoz qaytargan qarz puli — faqat bo'lsa.
-  const bugun = H.kunKey(Date.now());
-  const keldi = kelganlarim(x);
-  const ruxsat = S.qarzlar.filter((q) => q.xodimId === x.id && q.holat === 'ruxsat').length;   // R12: bugungisi emas — hammasi
-  const qp = H.xodimdagiPullar(S.qarzlar, x.id);
-  if (keldi.length || ruxsat || qp.length) {
-    const c = h('section', { class: 'card list x-bugun yx-bugun' }, kartaSarlavha('Bugun'));
-    if (ruxsat) c.append(ishQator({ icon: 'xato', rang: 'warn', sarlavha: ruxsat + ' ta qarz direktor ruxsatini kutmoqda', izoh: 'Javob kelguncha dorini bermang', onclick: () => xOch('qarz') }));
-    keldi.forEach((nom) => c.append(ishQator({ icon: 'defektura', rang: 'kirim', sarlavha: [h('span', { 'data-asl': '' }, nom), ' keldi'], izoh: 'Kam dori ro\'yxatidagi dori · so\'ragan mijozga ayting', onclick: () => xOch('dorilar', 'keldi') })));
-    if (qp.length) c.append(ishQator({ icon: 'kirim', rang: 'warn', sarlavha: 'Qarz pullari — direktorga bering',
-      izoh: H.som(qp.reduce((a, z) => a + z.pul.summa, 0)) + ' · ' + qp.length + ' ta to\'lov · kassaga qo\'shmang', onclick: () => xOch('qarz') }));
-    m.append(c);
-  }
-  // Muddati o'tgan: faqat ro'yxati bor bo'lsa (bo'sh «✓ … yo'q» kartasi Bosh'da ko'rsatilmaydi).
-  const mo = muddatiOtganKarta(ctx, fil, qayta);
-  if (mo && (mo.tagName === 'SECTION' || mo.querySelector('.javon-q'))) m.append(mo);   // R11: bo'sh karta — eski bo'lsa ham yo'q
-  const nk = SERVER && fy('x_narx') ? narxXodimKarta(ctx, fil, qayta) : null;
-  if (nk) m.append(nk);
+  // Ma'lumot manbalari (har biri o'zi yuklaydi va kuzatadi; kuzatuv yashirin belgilar bo'yicha).
+  const md = SERVER ? muddatiXulosa(ctx, qayta) : null;
+  const sx = SERVER ? sorovXulosa(ctx, qayta) : null;
+  if (SERVER) m.append(h('div', { 'data-sorov-karta': '', hidden: true }));
+  const chiq = SERVER && fy('x_oson_chiqmadi');
+  if (chiq) m.append(chiqmadiBelgi(ctx, qayta));
+  const cs = chiq ? chiqmadiSoni() : null;
+  const kh = SERVER && fy('x_qidiruv') ? keldiHolat(ctx, qayta) : null;
 
-  // Joy sakramasin: kech kartalar birinchi marta kelguncha (≤ 3 s) — pastki qism o'rnida yengil belgi.
+  // Joy sakramasin: «Diqqat» plitkalar ustida — uning manbalari birinchi marta kelguncha (ko'pi bilan 3 s) pastda yengil belgi.
   if (!boshBirinchi) boshBirinchi = Date.now();
-  const kutish = SERVER && Date.now() - boshBirinchi < 3000 && !(otkazmaYuklanganmi() && (!fy('x_bron') || bronYuklanganmi()));
+  const kutish = SERVER && Date.now() - boshBirinchi < 3000 && !(muddatiYuklanganmi() && sorovTugadimi());
   if (kutish) {
     if (!kutishTaymer) kutishTaymer = setTimeout(() => { kutishTaymer = 0; qayta(); }, 3000 - (Date.now() - boshBirinchi) + 20);
     m.append(h('div', { class: 'yx-kutish muted' }, 'Yuklanmoqda…'));   // ovozli e'lonsiz (har chizishda qayta o'qilmasin)
     return;
   }
 
-  // Dori so'rash (filiallararo) — pastda, «Boshqa» ustida (egasi 11.11).
-  if (SERVER) m.append(sorovKarta(ctx, qayta));
+  // «Diqqat» — faqat ishi bo'lsa.
+  const keldi = kelganlarim(x);
+  const ruxsat = S.qarzlar.filter((q) => q.xodimId === x.id && q.holat === 'ruxsat').length;   // R12: bugungisi emas — hammasi
+  const qp = H.xodimdagiPullar(S.qarzlar, x.id);
+  const sorovOch = () => sorovOyna(ctx, qayta);
+  const ishlar = [
+    ruxsat ? ishQator({ icon: 'xato', rang: 'warn', sarlavha: ruxsat + ' ta qarz direktor ruxsatini kutmoqda', izoh: 'Javob kelguncha dorini bermang', onclick: () => xOch('qarz') }) : null,
+    sx && sx.tayyorlash ? ishQator({ icon: 'quti', rang: 'warn', sarlavha: 'Tayyorlash kerak: ' + sx.tayyorlash + ' ta dori', izoh: 'Boshqa filial so\'radi', onclick: sorovOch }) : null,
+    sx && sx.tayyor ? ishQator({ icon: 'quti', rang: 'kirim', sarlavha: sx.tayyor + ' ta so\'ragan dori tayyor', izoh: sx.joy ? [h('span', { 'data-asl': '' }, sx.joy), ' — olib keting'] : 'Olib keting', onclick: sorovOch }) : null,
+    ...keldi.map((nom) => ishQator({ icon: 'defektura', rang: 'kirim', sarlavha: [h('span', { 'data-asl': '' }, nom), ' keldi'], izoh: 'So\'ragan mijozga ayting', onclick: () => xOch('dorilar', 'keldi') })),
+    qp.length ? ishQator({ icon: 'kirim', rang: 'warn', sarlavha: 'Qarz pullari — direktorga bering',
+      izoh: H.som(qp.reduce((a, z) => a + z.pul.summa, 0)) + ' · ' + qp.length + ' ta to\'lov · kassaga qo\'shmang', onclick: () => xOch('qarz') }) : null,
+    cs && cs.kir ? ishQator({ icon: 'shtrix', rang: 'kirim', sarlavha: cs.kir + ' ta dori Oson\'ga kiritildi', izoh: 'Endi sotsa bo\'ladi', onclick: () => chiqmadiOch(ctx, qayta, { qidiruv: fy('x_qidiruv') }) }) : null
+  ].filter(Boolean);
+  const mq = md ? md.qatorlar : [];
+  if (mq.length || ishlar.length) {
+    const c = h('section', { class: 'card list yx-diqqat', 'aria-label': 'Diqqat' },
+      h('div', { class: 'yx-d-s' }, h('span', { class: 'yx-d-i', 'aria-hidden': 'true' }, ikon('ogoh')), h('h2', {}, 'Diqqat'),
+        h('span', { class: 'muted' }, (mq.length + ishlar.length) + ' ta ish')));
+    if (mq.length) {
+      // Muddati o'tgan / javondan olinadigan — «Bugun kelgan dorilar» kabi jadval, ko'pi bilan 2 qator; qolgani va amallar — oynada.
+      // Hammasi bir turda (faqat muddati o'tgan yoki faqat «javondan oling») — «Holat» ustuni yo'q: sarlavha aytib turibdi, nom sig'adi.
+      const MAX = 2, oyna = () => muddatiOyna(ctx, fil, qayta);
+      const holat = (q) => (q.tur === 'otgan' ? 'Muddati o\'tgan' : 'Javondan oling');
+      const aralash = md.otgan > 0 && md.javon > 0;
+      const sarl = aralash ? 'Muddati o\'tgan va javondan olinadigan' : md.otgan ? 'Muddati o\'tgan dorilar' : 'Javondan oling';
+      c.append(...[h('h3', { class: 'yx-j-s' }, sarl + ' (' + mq.length + ')'),
+        h('div', { class: 'yx-jadval' + (aralash ? '' : ' ikki') },
+          h('div', { class: 'yx-jq yx-jb', 'aria-hidden': 'true' }, h('span', {}, 'Nomi'), h('span', {}, 'Soni'), aralash ? h('span', {}, 'Holat') : null),
+          ...mq.slice(0, MAX).map((q) => h('button', { type: 'button', class: 'yx-jq', onclick: oyna, 'aria-label': q.nom + ', ' + q.soni + ', ' + holat(q) },
+            h('span', { class: 'yx-jn', 'data-asl': '' }, q.nom), h('span', { class: 'yx-js' }, q.soni),
+            aralash ? h('span', { class: 'yx-jh ' + q.tur }, holat(q)) : null))),
+        mq.length > MAX ? h('button', { type: 'button', class: 'yx-yana', onclick: oyna }, h('span', {}, 'Yana ' + (mq.length - MAX) + ' ta — hammasini ko\'rish'), ikon('oldinga')) : null,
+        md.eski ? h('div', { class: 'yx-eski', role: 'status' }, '⚠ Oson ma\'lumoti ' + sana(md.vaqt) + ' ' + vaqt(md.vaqt) + ' dagi — eski bo\'lishi mumkin') : null].filter(Boolean));
+    }
+    if (ishlar.length) c.append(h('div', { class: 'yx-d-ishlar' }, ...ishlar));
+    m.append(c);
+  }
 
-  // «Boshqa bo'limlar» — yopiq; ichida qolgan hamma narsa (Funksiyalar bo'yicha).
+  // «Bo'limlar» — plitkalar (ikonka + qisqa nom + kerak bo'lsa son belgisi). Hammasi Funksiyalar bo'yicha.
+  const plitka = (ik, rang, nom, onclick, o = {}) => h('button', { type: 'button', class: 'yx-pl' + (o.cls ? ' ' + o.cls : ''), onclick, 'aria-label': o.aria || null },
+    o.belgi ? h('span', { class: 'yx-pl-b' + (o.bcls ? ' ' + o.bcls : ''), 'aria-hidden': 'true' }, String(o.belgi)) : null,
+    kvadrat(ik, rang), h('span', { class: 'yx-pl-n' }, nom));
+  // «Boshqa» oynasi — qolgan hamma narsa (Funksiyalar bo'yicha).
+  const bugun = H.kunKey(Date.now());
   const mine = S.qarzlar.filter((q) => q.xodimId === x.id && (q.holat === 'ochiq' || q.holat === 'ruxsat'));
   const otgan = mine.filter((q) => q.holat === 'ochiq' && H.muddatiOtgan(q)).length;
   const kutRuxsat = mine.filter((q) => q.holat === 'ruxsat').length;
   const bugungi = S.qarzlar.filter((q) => q.xodimId === x.id && H.kunKey(q.berildi) === bugun && q.holat !== 'rad').length;
-  const inventar = SERVER && fy('x_inventar'), oyin = fy('x_oyin'), qarz = fy('x_qarz');
+  const inventar = SERVER && fy('x_inventar'), oyin = fy('x_oyin');
   const ochiqN = mine.filter((q) => q.holat === 'ochiq').length;   // ruxsat kutayotgani alohida — ikki marta sanalmaydi
   const qarzIzoh = [ochiqN + ' ta ochiq', otgan ? otgan + ' tasi muddati o\'tgan' : null, kutRuxsat ? kutRuxsat + ' tasi ruxsatda' : null,
     bugungi ? 'bugun +' + bugungi : null].filter(Boolean).join(' · ');
+  const qarzDiqqat = otgan > 0 || kutRuxsat > 0 || !daftarPin();
   const qatorlar = [
-    { ikon: 'qarz', rang: 'sariq', l: 'Qarz daftar', izoh: daftarIzoh(mine.length ? qarzIzoh : ''), diqqat: otgan > 0 || kutRuxsat > 0 || !daftarPin(), qiymat: daftarFoiz(), onclick: () => xOch('qarz') },
+    { ikon: 'qarz', rang: 'sariq', l: 'Qarz daftar', izoh: daftarIzoh(mine.length ? qarzIzoh : ''), diqqat: qarzDiqqat, qiymat: daftarFoiz(), onclick: () => xOch('qarz') },
     inventar ? { ikon: 'inventar', rang: 'binafsha', l: 'Inventar', izoh: 'Telefon bilan sanash', onclick: () => xOch('inventar') } : null,
     oyin ? { ikon: 'oyin', rang: 'binafsha', l: 'Bilimdon', izoh: 'O\'yin va mashqlar', onclick: () => { oyinBosh(); xOch('oyin'); } } : null,
     { ikon: 'oylik', rang: 'yashil', l: 'Oyligim', izoh: 'Oylik, avanslar, davomat', onclick: () => xOch('oylik') },
     { ikon: 'men', rang: 'kul', l: 'Men va sozlamalar', izoh: 'Ko\'rinish, harf o\'lchami, yo\'riqnoma', onclick: () => xOch('men'), cls: 'yx-men' }].filter(Boolean);
-  // Izoh qatori — ichidagi narsalardan (o'chirilgani yo'q).
   const tavsif = ['qarz', inventar ? 'inventar' : null, oyin ? 'Bilimdon' : null, 'oylik', 'sozlamalar'].filter(Boolean).join(', ');
-  const d = ochiladi([h('span', { class: 'yx-boshqa-i', 'aria-hidden': 'true' }, ikon('daftar')), h('b', {}, 'Boshqa bo\'limlar')], [
-    h('div', { class: 'card yb-r yx-boshqa-r' }, ...qatorlar.map((q) => { const b = qobiqQator(q); if (q.cls) b.classList.add(q.cls); return b; })),
-    yordam(['Smena ochish-yopish yo\'q: kunlik savdoni direktor kiritadi. Kassadan pul chiqsa (suv, paket…) — direktorga ayting.',
+  const boshqaOch = () => sheet('Boshqa bo\'limlar', (box, yop) => {
+    box.append(h('div', { class: 'card yb-r yx-boshqa-r' }, ...qatorlar.map((q) => {
+      const b = qobiqQator({ ...q, onclick: () => { yop(); q.onclick(); } });
+      if (q.cls) b.classList.add(q.cls);
+      return b;
+    })), yordam(['Smena ochish-yopish yo\'q: kunlik savdoni direktor kiritadi. Kassadan pul chiqsa (suv, paket…) — direktorga ayting.',
       'Kelganingizni direktor belgilaydi.',
       fy('x_qidiruv') ? 'Mijoz dori so\'rasa — «Dori qidirish»: narxi va qaysi filialda borligi.' : null,
-      fy('x_defektura') ? 'Dori kam qolsa — «Defekturaga yozish».' : null].filter(Boolean).join(' '), 'Har kuni nima qilaman?')], { k: 'x-boshqa', cls: 'yx-boshqa', izoh: tavsif });
-  d.querySelector('summary').setAttribute('aria-label', 'Boshqa bo\'limlar: ' + tavsif);
-  m.append(d);
+      fy('x_defektura') ? 'Dori kam qolsa — «Defekturaga yozish».' : null].filter(Boolean).join(' '), 'Har kuni nima qilaman?'));
+  }, { fokus: false });
+  const keldiAria = kh ? 'Bugun nima keldi' + (kh.n ? ': ' + kh.n + ' xil' : '') + (kh.eski ? ', Oson yangilanmagan' : kh.xato ? ', olinmadi' : '') : null;
+  const sxBelgi = sx ? sx.tayyorlash + sx.tayyor : 0;
+  const tiles = [
+    fy('x_qidiruv') ? plitka('qidir', 'yashil', 'Dori qidirish', () => qidiruvOch(false)) : null,
+    kh ? plitka('keldi', 'yashil', 'Bugun keldi', () => keldiOch(ctx, qayta), { belgi: kh.eski || kh.xato ? '!' : kh.n, bcls: kh.eski || kh.xato ? 'ogoh' : '', cls: kh.eski ? 'eski' : '', aria: keldiAria }) : null,
+    chiq ? plitka('skan', 'sariq', 'Oson\'da chiqmadi', () => chiqmadiOch(ctx, qayta, { qidiruv: fy('x_qidiruv') }),
+      { belgi: cs.kut, aria: 'Oson\'da chiqmadi' + (cs.kut ? ': ' + cs.kut + ' ta kutilmoqda' : '') }) : null,
+    shtrixBormi(S) ? plitka('shtrix', 'kok', 'Shtrix-kodlar', () => shtrixRoyxatOyna(S), { cls: 'shtrix' }) : null,
+    SERVER ? plitka('kassa', 'yashil', 'Kartaga o\'tkazma', () => otkazmaSorashOch(ctx, qayta), { cls: 'otkazma' }) : null,
+    retseptRuxsat(S, x) && fy('x_retsept') ? plitka('retsept', 'binafsha', 'Retseptlar', () => { retseptBosh(); xOch('retsept'); }, { cls: 'retsept' }) : null,
+    // 15.12 (egasi: C — «Har kuni 15 ta»): xodimning bugungi sanash ro'yxati — bir bosishda.
+    inventar ? plitka('inventar', 'yashil', 'Bugungi sanash', () => { inventarBugungi(); xOch('inventar'); }, { cls: 'sanash' }) : null,
+    SERVER ? plitka('kochirish', 'kok', 'Filialdan so\'rash', sorovOch, { belgi: sxBelgi, aria: 'Filialdan dori so\'rash' + (sxBelgi ? ': ' + sxBelgi + ' ta ish' : '') }) : null,
+    plitka('daftar', 'kul', 'Boshqa', boshqaOch, { cls: 'yx-boshqa', belgi: qarzDiqqat ? '!' : null, bcls: 'ogoh', aria: 'Boshqa bo\'limlar: ' + tavsif + (qarzDiqqat ? ' — qarz daftarga qarang' : '') })
+  ].filter(Boolean);
+  m.append(h('section', { class: 'card yx-bolimlar', 'aria-label': 'Bo\'limlar' }, h('h2', { class: 'yx-bs' }, 'Bo\'limlar'), h('div', { class: 'yx-pl-r' }, ...tiles)));
+
+  // Amal kartalari — faqat ishi bo'lsa (plitkalar ostida). Yashirin belgilar (hidden) — kartalarning 30–60 s kuzatuvi uchun.
+  if (SERVER) {
+    const ok = otkazmaKarta(ctx, qayta);
+    if (ok && !ok.hidden && (ok.querySelector('.otk-q') || /olinmadi/.test(ok.textContent))) m.append(ok);
+    else if (ok) m.append(h('div', { 'data-otkazma-karta': '', hidden: true }));
+  }
+  if (SERVER && fy('x_bron')) { const bk = bronKarta(ctx, fil, qayta); if (bk) m.append(bk); }
+  const nk = SERVER && fy('x_narx') ? narxXodimKarta(ctx, fil, qayta) : null;
+  if (nk) m.append(nk);
 }
 
 // Men (yangi): qarzlarim, oyligim (davomat bilan), Bilimdon, ko'rinish.

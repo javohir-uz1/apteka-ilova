@@ -15,8 +15,9 @@ const WORKER = 'https://apteka.javohir-abdullayev2025.workers.dev/api/kompyuter/
 const KATTA = 1000000;   // shundan katta summa tekshirishda sariq ogohlantirish bilan
 const K = { kalit: 'daftar.kalit', xodim: 'daftar.xodim', filial: 'daftar.filial', kompyuter: 'daftar.kompyuter', eslatma: 'daftar.eslatma', bolim: 'daftar.bolim',
   chek: 'daftar.chek' };   // 12.12: pul topshirish chekini chiqaradimi (asosiy filial id; bo'sh — chiqarmaydi). Filial tanlanmaydi (egasi)
-const CHEK_DAVR = 30000;   // navbatdagi chekni so'rash oralig'i
-export const VERSIYA = 'v10';   // sahifa versiyasi = sw.js KESH oxiri (test tekshiradi)
+const CHEK_DAVR = 30000;   // zaxira: kutib turadigan so'rov zanjiri uzilsa (yoki eski Edge) — shu oraliqda qayta so'raladi
+const CHEK_KUT = 25;       // 16.12: server chekni shuncha soniyagacha kutib turadi (chek paydo bo'lsa ~1 s da qaytadi)
+export const VERSIYA = 'v11';   // sahifa versiyasi = sw.js KESH oxiri (test tekshiradi)
 const EXE = 'http://127.0.0.1:47219';   // QarzDaftar.exe 1.5 chek xizmati (faqat shu kompyuter ichida)
 
 export function ishgaTushir({ fetchFn = (...a) => fetch(...a), saqla = window.localStorage, ildiz = document.getElementById('ilova'), soat = () => Date.now(),
@@ -76,7 +77,7 @@ export function ishgaTushir({ fetchFn = (...a) => fetch(...a), saqla = window.lo
 
   // So'rov: avval to'g'ridan Supabase, tarmoq xatosida — Cloudflare o'tkazgichi orqali (DNS muammosi, 06.11).
   class KalitXato extends Error {}
-  async function sor(amal, body = {}) {
+  async function sor(amal, body = {}, { signal } = {}) {
     const kalit = ol(K.kalit);
     if (!kalit) throw new KalitXato('Kalit kiritilmagan');
     const sarlavha = { 'content-type': 'application/json', 'x-kalit': kalit };
@@ -84,7 +85,7 @@ export function ishgaTushir({ fetchFn = (...a) => fetch(...a), saqla = window.lo
     if (nom) sarlavha['x-kompyuter'] = encodeURIComponent(nom);
     let r;
     for (const asos of [SUPABASE, WORKER]) {
-      try { r = await fetchFn(asos + amal, { method: 'POST', headers: sarlavha, body: JSON.stringify(body) }); break; } catch { /* keyingisi */ }
+      try { r = await fetchFn(asos + amal, { method: 'POST', headers: sarlavha, body: JSON.stringify(body), ...(signal ? { signal } : {}) }); break; } catch { if (signal && signal.aborted) break; /* keyingisi */ }
     }
     if (!r) throw new Error('Internetga ulanib bo\'lmadi — aloqani tekshiring');
     let j = null;
@@ -954,15 +955,25 @@ export function ishgaTushir({ fetchFn = (...a) => fetch(...a), saqla = window.lo
     } catch { return null; } finally { if (t) win.clearTimeout(t); }
   }
 
-  let chekKeyingi = null;
+  // 16.12 (egasi: «chek 20–30 soniyada chiqyapti»): avval har 30 soniyada so'ralardi. Endi so'rov serverda 25 soniyagacha
+  // kutib turadi va chek yuborilishi bilan qaytadi; javobdan keyin darhol yana so'raladi (bitta zanjir). Xato bo'lsa — 10 s dan
+  // keyin; server kutmagan bo'lsa (eski Edge, kutdi yo'q) — eskicha 30 s. So'rov 45 s da javob bermasa uziladi.
+  let chekKeyingi = null, chekCtrl = null, chekToxtadi = false;
+  const chekRejala = (ms) => { if (chekKeyingi) win.clearTimeout(chekKeyingi); chekKeyingi = win.setTimeout(() => { chekKeyingi = null; chekTekshir(); }, ms); };
   async function chekTekshir() {
     const fil = ol(K.chek);
-    if (!fil || !ol(K.kalit) || S.kalitBuzuq || S.chekBand) return;
+    if (chekToxtadi || !fil || !ol(K.kalit) || S.kalitBuzuq || S.chekBand) return;
+    if (chekKeyingi) { win.clearTimeout(chekKeyingi); chekKeyingi = null; }
     S.chekBand = true;
-    let keyingi = false;
+    let keyingi = null;
+    const ctrl = typeof win.AbortController === 'function' ? new win.AbortController() : null;
+    chekCtrl = ctrl;
+    const uzish = ctrl ? win.setTimeout(() => ctrl.abort(), (CHEK_KUT + 20) * 1000) : null;
     try {
-      const r = await sor('daftar_chek', { filialId: fil });
+      const r = await sor('daftar_chek', { filialId: fil, kut: CHEK_KUT }, { signal: ctrl && ctrl.signal });
+      if (uzish) win.clearTimeout(uzish);
       S.chekXato = '';
+      if (r && r.kutdi) keyingi = 300;
       if (r && r.chek) {
         // 12.12 audit: chop etishdan oldin — kupyuralar yig'indisi jamiga teng bo'lmasa (buzilgan ma'lumot) chiqarilmaydi;
         // tasdiq yuborilmaydi → Mini App'da «Chiqmagan bo'lishi mumkin».
@@ -973,13 +984,14 @@ export function ishgaTushir({ fetchFn = (...a) => fetch(...a), saqla = window.lo
         S.chekOxirgi = { jami: yig, vaqt: soat() };
         // Printerga yuborildi — serverga tasdiq (Mini App'da «✓ Chiqdi»). Tasdiq yo'qolsa chek qayta chiqarilmaydi.
         await sor('daftar_chek_chiqdi', { id: r.chek.id }).catch((e) => { S.chekXato = 'Chek chiqdi, lekin serverga yetmadi: ' + ((e && e.message) || ''); });
-        // Navbatda yana chek bo'lsa — 30 soniya kutmasdan.
-        keyingi = true;
+        // Navbatda yana chek bo'lsa — kutmasdan.
+        keyingi = 300;
       }
     } catch (e) {
       S.chekXato = (e && e.message) || 'Chek olinmadi';
-    } finally { S.chekBand = false; }
-    if (keyingi) chekKeyingi = win.setTimeout(() => { chekKeyingi = null; chekTekshir(); }, 2000);
+      keyingi = 10000;
+    } finally { S.chekBand = false; chekCtrl = null; if (uzish) win.clearTimeout(uzish); }
+    if (keyingi !== null && ol(K.chek) && !chekToxtadi) chekRejala(keyingi);
   }
 
   function sozlamaOyna() {
@@ -993,7 +1005,7 @@ export function ishgaTushir({ fetchFn = (...a) => fetch(...a), saqla = window.lo
     const chekHolat = !ol(K.chek) ? '' : S.chekOynaChiqdi ? 'Chop etish oynasi chiqyapti — yangi QarzDaftar.exe (1.6) kerak (pastda).'
       : S.chekXato ? 'Xato: ' + S.chekXato
       : S.chekOxirgi ? 'Oxirgi chek: ' + D.som(S.chekOxirgi.jami) + ' — ' + new Date(S.chekOxirgi.vaqt).toLocaleTimeString('uz', { hour: '2-digit', minute: '2-digit' })
-        : 'Yoqilgan ✓ — Mini App\'dan yuborilgan chek 30 soniyagacha chiqadi.';
+        : 'Yoqilgan ✓ — Mini App\'dan yuborilgan chek bir necha soniyada chiqadi.';
     const exeQator = h('div', { class: 'kichik', 'aria-live': 'polite' }, ol(K.chek) ? 'Kompyuterdagi dastur tekshirilmoqda…' : '');
     const exeHavola = new URL('QarzDaftar.exe', win.location.href).href;   // oldindan — oyna yopilgach ham ishlatiladi
     const exeYoq = 'QarzDaftar.exe (1.6) ishlamayapti — chek chiqqanda «Печать» oynasi chiqadi. Yangi .exe: ' + exeHavola;
@@ -1094,7 +1106,7 @@ export function ishgaTushir({ fetchFn = (...a) => fetch(...a), saqla = window.lo
 
   chiz();
   if (ol(K.kalit)) yukla(); else kalitOyna('');
-  return { S, yukla, chekTekshir, toxtat: () => { win.clearInterval(takror); win.clearInterval(chekTakror); win.clearTimeout(chekBirinchi); if (chekKeyingi) win.clearTimeout(chekKeyingi); } };
+  return { S, yukla, chekTekshir, toxtat: () => { chekToxtadi = true; win.clearInterval(takror); win.clearInterval(chekTakror); win.clearTimeout(chekBirinchi); if (chekKeyingi) win.clearTimeout(chekKeyingi); if (chekCtrl) chekCtrl.abort(); } };
 }
 
 if (typeof window !== 'undefined' && !window.__DAFTAR_SINOV) {

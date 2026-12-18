@@ -12,6 +12,7 @@ export const FUNKSIYALAR = [
   { k: 'x_retsept', guruh: 'xodim', nom: 'Retseptlar', izoh: 'Reimbursatsiya ro\'yxatlari, o\'rash' },
   { k: 'x_bron', guruh: 'xodim', nom: 'Bronlar', izoh: 'Mijozlar bron qilgan dorilar' },
   { k: 'x_narx', guruh: 'xodim', nom: 'Narxni tuzatish', izoh: 'Direktor tanlagan narx, narx yorliqlari' },
+  { k: 'x_oson_chiqmadi', guruh: 'xodim', nom: 'Oson\'da chiqmadi', izoh: 'Kirim qilinmagan yoki skaner topmagan dorini yozish' },
   { k: 'x_oyin', guruh: 'xodim', nom: 'Bilimdon o\'yini', izoh: 'Test o\'yini va mashqlar' },
   { k: 'm_qidiruv', guruh: 'mijoz', nom: 'Dori qidirish (botda)', izoh: 'Mijoz dori bor-yo\'qligi va narxini ko\'radi' },
   { k: 'm_bron', guruh: 'mijoz', nom: 'Bron qilish (botda)', izoh: 'Mijoz dorini 3 soatga band qiladi' },

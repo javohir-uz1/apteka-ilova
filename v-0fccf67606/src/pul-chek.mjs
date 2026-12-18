@@ -1,6 +1,6 @@
 // Pul topshirish cheki (12.12, egasi: «qo'lda yozilganini kassa chekida chiqarishimiz kerak mini app orqali buyruq berib»).
 // Direktor kupyuralar sonini yozadi → jami va so'z bilan o'zi hisoblanadi → «Chekni chiqarish» → kompyuterdagi Qarz daftar
-// (Sozlamalar → «Kassa cheki») 30 soniyagacha kassa printeriga chiqaradi. Tashkilot, hisob raqami, bank — sozlama (o'zgartiriladi).
+// (Sozlamalar → «Kassa cheki») bir necha soniyada (16.12) kassa printeriga chiqaradi. Tashkilot, hisob raqami, bank — sozlama (o'zgartiriladi).
 // Hamyonlarga hech narsa yozilmaydi — faqat chek. Server: 20261212020000_pul_chek (pul_cheklar, pul_chek_yubor, …). Faqat serverda.
 import { KUPYURALAR, kupyuraHisob, raqam, sonSoz } from '../daftar/chek.mjs';
 import { h, input, sheet, yordam } from './ui.mjs';
@@ -20,10 +20,10 @@ function yukla(ctx, majbur = false) {
   }).catch((e) => { P.xato = (e && e.message) || 'Ochilmadi'; }).finally(() => { P.vaqt = Date.now(); P.yuk = null; ctx.rerender(); });
 }
 
-// Navbatda chek bo'lsa — 8 soniyadan keyin holat qayta so'raladi (chiqdi / chiqmadi ko'rinsin).
+// Navbatda chek bo'lsa — 3 soniyadan keyin holat qayta so'raladi (chiqdi / chiqmadi ko'rinsin; 16.12: chek endi ~1 s da olinadi).
 function kuzat(ctx, m) {
   if (P.taymer || !P.j || !P.j.cheklar.some((c) => c.holat === 'navbatda' || c.holat === 'olinmoqda')) return;
-  P.taymer = setTimeout(() => { P.taymer = null; if (m.isConnected) yukla(ctx, true); }, 8000);
+  P.taymer = setTimeout(() => { P.taymer = null; if (m.isConnected) yukla(ctx, true); }, 3000);
 }
 
 const vaqtMatn = (iso) => {
@@ -124,7 +124,7 @@ export function pulChekView(m, ctx) {
           if (res == null) return;
           P.sonlar = {}; P.boshqa = false;
           close();
-          ctx.toast('Chek yuborildi ✓ Kompyuter 30 soniyagacha chiqaradi');
+          ctx.toast('Chek yuborildi ✓ Kassa printeridan bir necha soniyada chiqadi');
           yukla(ctx, true);
         }).finally(() => { if (chiqar.isConnected) chiqar.disabled = false; });
       } }, 'Chiqarish');
