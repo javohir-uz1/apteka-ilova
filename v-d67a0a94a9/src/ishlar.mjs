@@ -273,6 +273,13 @@ export const ISHLAR = {
   filialMijozYoz: [() => A.osonYoq(), (id, d) => ['filial_mijoz_yoz', [m(id), m(d.nom), m(d.manzil), m(d.moljal), m(d.ish), m(d.tel), m(d.joy)]]],
   filialSuratOchir: [() => A.osonYoq(), (id) => ['filial_surat_ochir', [m(id)]]],
   doriSorovHolat: [() => A.osonYoq(), (id, holat, berildi, javob) => ['dori_sorov_holat', [id, m(holat), Number.isInteger(berildi) ? berildi : null, m(javob)]]],
+  // 18.12 (20261218010000_oson_chiqmadi): «Oson'da chiqmadi» — faqat serverda (oson-chiqmadi.mjs). d: { tur, nom, g, shtrix, soni,
+  // birlik, muddat 'YYYY-MM-DD', izoh }.
+  osonChiqmadiRoyxat: [() => A.osonYoq(), () => ['oson_chiqmadi_royxat', []]],
+  osonChiqmadiYoz: [() => A.osonYoq(), (d) => ['oson_chiqmadi_yoz', [m(d.tur), m(d.nom), m(d.g), m(d.shtrix),
+    Number.isInteger(d.soni) ? d.soni : null, m(d.birlik), m(d.muddat), m(d.izoh)]]],
+  osonChiqmadiHolat: [() => A.osonYoq(), (id, holat) => ['oson_chiqmadi_holat', [id, m(holat)]]],
+  osonXabarMenga: [() => A.osonYoq(), (yoq) => ['oson_xabar_menga', [!!yoq]]],
   // 07.11 tun (20261107260000_hisobdan_chiqarish): hisobdan chiqarish / firmaga qaytarish — faqat serverda (chiqarish.mjs).
   chiqarishYoz: [() => A.osonYoq(), (b, pr, tur, quti, dona, sabab, izoh, firma) => ['chiqarish_yoz',
     [m(b), m(pr), m(tur), Math.trunc(Number(quti) || 0), Math.trunc(Number(dona) || 0), m(sabab), String(izoh || '').trim().slice(0, 300), String(firma || '').trim().slice(0, 200)]]],

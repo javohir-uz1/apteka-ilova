@@ -2828,3 +2828,54 @@ html.matn-katta .oo-nom { font-size: 17px; }
 .oo-p { margin: 0; }
 .oo-un { flex: none; width: 28px; height: 28px; border-radius: 14px; background: var(--red-bg); color: var(--red); display: flex; align-items: center;
   justify-content: center; font-weight: 800; font-size: 16px; }
+
+/* 18.12: «Oson'da chiqmadi» (oson-chiqmadi.mjs) */
+.och-kod { display: flex; align-items: center; gap: 8px; flex-wrap: wrap; font-size: 14px; }
+.och-kod .link { min-height: 44px; }
+.och-tanlangan { display: flex; flex-direction: column; gap: 4px; border: 1px solid var(--accent); border-radius: 14px; padding: 12px 14px; }
+.och-tanlangan .link { align-self: flex-start; min-height: 44px; }
+
+/* 18.12: xodim Bosh «B» (egasi tanladi) — Defektura yagona katta qator; «Diqqat» kartochkasi (muddati o'tgan jadvali ≤ 2 qator,
+   «Yana N ta» — oynada; bugungi ishlar) va «Bo'limlar» plitkalari. Ranglar faqat tokenlar. */
+.yx-diqqat { gap: 8px; }
+.yx-d-s { display: flex; align-items: center; gap: 8px; }
+.yx-d-s h2 { flex: 1 1 auto; margin: 0; font-size: 18px; font-weight: 800; }
+.yx-d-s .muted { font-size: 14px; }
+.yx-d-i { display: inline-flex; color: var(--red); }
+.yx-d-i svg { width: 20px; height: 20px; }
+.yx-j-s { margin: 4px 0 0; font-size: 15px; font-weight: 700; color: var(--muted); }
+.yx-jadval { display: flex; flex-direction: column; border-radius: 14px; background: var(--fill-2); overflow: hidden; }
+.yx-jq { display: grid; grid-template-columns: minmax(0, 1fr) auto auto; align-items: center; column-gap: 12px; width: 100%; min-height: 48px;
+  padding: 8px 12px; border: 0; border-top: 1px solid var(--sep); border-radius: 0; background: transparent; color: var(--ink); text-align: left; font-weight: 400; font-size: 15px; }
+.yx-jadval.ikki .yx-jq { grid-template-columns: minmax(0, 1fr) auto; }
+.yx-jq.yx-jb { min-height: 0; border-top: 0; padding-top: 8px; padding-bottom: 6px; font-size: 13px; font-weight: 600; color: var(--muted); }
+.yx-jq > span:nth-child(2), .yx-jq > span:nth-child(3) { text-align: right; white-space: nowrap; }
+.yx-jn { font-weight: 600; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.yx-js { font-variant-numeric: tabular-nums; }
+.yx-jh { font-size: 13px; font-weight: 700; }
+.yx-jh.otgan { color: var(--red); }
+.yx-jh.javon { color: var(--warn); }
+.yx-yana { display: flex; align-items: center; justify-content: center; gap: 6px; width: 100%; min-height: 44px; border: 0; border-radius: 12px;
+  background: transparent; color: var(--accent-txt, var(--accent)); font-size: 15px; font-weight: 700; }
+.yx-yana svg { width: 16px; height: 16px; }
+.yx-yana.yx-yana-q { border-top: 1px solid var(--sep); border-radius: 0; min-height: 48px; }
+.yx-eski { font-size: 13px; color: var(--warn); font-weight: 600; }
+.yx-d-ishlar { display: flex; flex-direction: column; margin: 0 -16px -16px; border-top: 1px solid var(--sep); }
+.yx-diqqat .yx-d-s + .yx-d-ishlar { border-top: 0; }
+.yx-diqqat .iq-m b { font-size: 16px; } .yx-diqqat .iq-m .muted { font-size: 14px; }
+.yx-bolimlar { gap: 10px; padding: 14px 12px 12px; }
+.yx-bs { margin: 0 4px; font-size: 18px; font-weight: 800; }
+.yx-pl-r { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 8px; }
+.yx-pl { position: relative; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 8px; min-height: 96px;
+  padding: 10px 4px; border: 0; border-radius: 16px; background: var(--fill-2); color: var(--ink); font-weight: 400; }
+.yx-pl .yq-d { width: 40px; height: 40px; border-radius: 12px; }
+.yx-pl .yq-d svg { width: 22px; height: 22px; }
+.yx-pl-n { font-size: 14px; font-weight: 700; line-height: 1.2; text-align: center; overflow-wrap: anywhere; }
+.yx-pl-b { position: absolute; top: 6px; right: 6px; min-width: 22px; height: 22px; padding: 0 6px; box-sizing: border-box; border-radius: 11px;
+  display: inline-flex; align-items: center; justify-content: center; background: var(--kirim-fill); color: #FFFFFF; font-size: 12px; font-weight: 800; }
+.yx-pl-b.ogoh { background: var(--warn-fill); }
+.yx-pl.eski .yx-pl-n { color: var(--warn); }
+html.matn-katta .yx-pl-n { font-size: 16px; }
+html.matn-katta .yx-jq { font-size: 17px; }
+html.matn-katta .yx-pl { min-height: 108px; }
+@media (max-width: 330px) { .yx-pl-r { grid-template-columns: repeat(2, minmax(0, 1fr)); } }
