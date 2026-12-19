@@ -47,6 +47,9 @@ export const ISHLAR = {
   qarzUndirish: [(S, men, q, s, ham) => A.qarzUndirish(S, q, s, ham, men.id), (q, s, ham) => ['qarz_undirish', [q, p(s), ham]]],
   // 09.11: eski mijoz qarzi — QR (bot tasdig'i), xodim to'lovi, direktor qabuli, bekor qilish. 12.12: yozish yopildi (qarz_yozish, qarz_ber).
   qarzQr: [() => A.qarzQrYoq(), (q) => ['qarz_qr', [q]]],
+  // 19.12: bemor boti — berilgan dorilar va ichish vaqtlari bilan QR; ulandimi (oyna ochiq turganda).
+  bemorQr: [(S, men, id, dorilar) => A.bemorQr(S, id, dorilar), (id, dorilar) => ['bemor_qr', [id, JSON.stringify(dorilar || [])]]],
+  bemorQrHolat: [(S, men, id) => A.bemorQrHolat(S, id), (id) => ['bemor_qr_holat', [id]]],
   qarzTolov: [(S, men, q, s, kun) => A.qarzTolov(S, men.id, q, s, kun), (q, s, kun) => ['qarz_tolov', [q, p(s), Number(kun) || null]]],
   qarzPulBekor: [(S, men, id) => A.qarzPulBekor(S, men.id, id), (id) => ['qarz_pul_bekor', [id]]],
   qarzPulQabul: [(S, men, x, ham, jami) => A.qarzPulQabul(S, men.id, x, ham, jami), (x, ham, jami) => ['qarz_pul_qabul', [x, ham, p(jami)]]],

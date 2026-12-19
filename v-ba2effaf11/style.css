@@ -2858,6 +2858,8 @@ html.matn-katta .oo-nom { font-size: 17px; }
 .yx-yana { display: flex; align-items: center; justify-content: center; gap: 6px; width: 100%; min-height: 44px; border: 0; border-radius: 12px;
   background: transparent; color: var(--accent-txt, var(--accent)); font-size: 15px; font-weight: 700; }
 .yx-yana svg { width: 16px; height: 16px; }
+.card.def-yoz-qator { flex-direction: row; padding: 10px 12px; }
+.yx-yana.yx-yana-q { border-top: 1px solid var(--sep); border-radius: 0; min-height: 48px; }
 .yx-eski { font-size: 13px; color: var(--warn); font-weight: 600; }
 .yx-d-ishlar { display: flex; flex-direction: column; margin: 0 -16px -16px; border-top: 1px solid var(--sep); }
 .yx-diqqat .yx-d-s + .yx-d-ishlar { border-top: 0; }
@@ -2878,3 +2880,22 @@ html.matn-katta .yx-pl-n { font-size: 16px; }
 html.matn-katta .yx-jq { font-size: 17px; }
 html.matn-katta .yx-pl { min-height: 108px; }
 @media (max-width: 330px) { .yx-pl-r { grid-template-columns: repeat(2, minmax(0, 1fr)); } }
+
+/* 19.12: bemor boti — dori qatori, 3 ta vaqt tugmasi (bosilgan — urg'u rangida), dona mos emas — sariq; QR holati. */
+.bb-royxat { display: flex; flex-direction: column; gap: 10px; min-width: 0; }
+.bb-qator { display: flex; flex-direction: column; gap: 8px; padding: 12px 14px; border-radius: 14px; background: var(--card); box-shadow: inset 0 0 0 1px var(--sep); min-width: 0; }
+.bb-qator.bb-sariq { background: var(--warn-bg); box-shadow: inset 0 0 0 1px var(--warn-line); }
+.bb-bosh { display: flex; justify-content: space-between; align-items: baseline; gap: 8px; }
+.bb-bosh > b { min-width: 0; font-size: 15px; font-weight: 700; overflow-wrap: anywhere; }
+.bb-dona { flex: none; color: var(--muted); font-size: 14px; font-variant-numeric: tabular-nums; }
+.bb-mahal { display: grid; grid-template-columns: repeat(3, 1fr); gap: 6px; }
+button.bb-m { min-height: 44px; padding: 6px 4px; border-radius: 12px; font-size: 14px; font-weight: 600; background: var(--soft); color: var(--ink); box-shadow: none; }
+button.bb-m[aria-pressed="true"] { background: var(--accent); color: var(--on-accent); }
+.bb-izoh { color: var(--muted); font-size: 14px; line-height: 1.35; display: flex; flex-direction: column; gap: 4px; align-items: flex-start; }
+.bb-sariq .bb-izoh { color: var(--warn); }
+.bb-ogoh { font-weight: 600; color: var(--warn); }
+.bb-aslida { padding: 0; min-height: 44px; font-size: 14px; font-weight: 600; }
+button.bb-saqla-qr { align-self: center; min-height: 44px; font-size: 15px; font-weight: 600; }
+.bb-holat { text-align: center; font-weight: 600; color: var(--muted); }
+.bb-holat.bb-ulandi { color: var(--kirim); }
+button.bb-qr-tugma { width: 100%; min-height: 52px; border-radius: 14px; font-size: 17px; font-weight: 700; }
