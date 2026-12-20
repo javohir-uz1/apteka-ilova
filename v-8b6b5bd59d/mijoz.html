@@ -1,0 +1,19 @@
+<!doctype html>
+<html lang="uz">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="color-scheme" content="light">
+<meta name="theme-color" content="#eef6f2">
+<title>Dorixona</title>
+<!-- 21.12: mijoz ilovasi — mijoz botidagi «Dorixona» tugmasi (setChatMenuButton) ochadi. Faqat qidiruv, bo'limlar, bron,
+     «kelganda xabar bering», bronlarim va manzillar; xodim ilovasi (index.html) bilan umumiy kod — faqat config.mjs va kirill.mjs.
+     Telegram skripti o'zimizdan (vendor/), sahifa yorug' (tun rejimi yo'q). -->
+<script src="vendor/telegram-web-app.js" defer></script>
+<link rel="stylesheet" href="mijoz.css">
+</head>
+<body>
+<div id="app" aria-live="polite"><p class="yuklanmoqda">Yuklanmoqda…</p></div>
+<script type="module" src="src/mijoz-ilova.mjs"></script>
+</body>
+</html>

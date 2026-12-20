@@ -312,6 +312,13 @@ export function qarzUndirish(s, qarzId, summaStr, hamyon, direktorId) {
 }
 
 export function qarzQrYoq() { throw new Error('QR faqat Telegram ilovasida (serverda) ishlaydi'); }
+// 19.12: bemor boti (sinov rejimi) — QR havolasi o'ylab topilgan, holat «skanerlanmagan». Haqiqiy QR — serverda (bemor_qr).
+export function bemorQr(s, bemorId, dorilar) {
+  if (!Array.isArray(dorilar) || !dorilar.length) throw new Error('Dorilar ro\'yxati bo\'sh');
+  if (dorilar.length > 20) throw new Error('Dorilar juda ko\'p (20 tagacha)');
+  return { id: '00000000-0000-4000-8000-00000000b0b0', kod: '0123456789abcdef', soat: 2, havola: 'https://t.me/Nexus_apteka_bot?start=b0123456789abcdef' };
+}
+export function bemorQrHolat() { return { skanerlandi: false, ulandi: false, qarindosh: false, eskirdi: false }; }
 // Xodim: mijoz to'ladi — pul xodimda; qisman bo'lsa qolganiga yangi muddat (3/7/14/30 kun).
 export function qarzTolov(s, xodimId, qarzId, summaStr, muddatKun, now = Date.now()) {
   const q = s.qarzlar.find((z) => z.id === qarzId);

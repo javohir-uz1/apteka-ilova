@@ -16,7 +16,11 @@ export const FUNKSIYALAR = [
   { k: 'x_oyin', guruh: 'xodim', nom: 'Bilimdon o\'yini', izoh: 'Test o\'yini va mashqlar' },
   { k: 'm_qidiruv', guruh: 'mijoz', nom: 'Dori qidirish (botda)', izoh: 'Mijoz dori bor-yo\'qligi va narxini ko\'radi' },
   { k: 'm_bron', guruh: 'mijoz', nom: 'Bron qilish (botda)', izoh: 'Mijoz dorini 3 soatga band qiladi' },
-  { k: 'm_eslatma', guruh: 'mijoz', nom: 'Dori tugash eslatmasi (botda)', izoh: 'Doimiy dori tugashidan oldin xabar' }
+  { k: 'm_eslatma', guruh: 'mijoz', nom: 'Dori tugash eslatmasi (botda)', izoh: 'Doimiy dori tugashidan oldin xabar' },
+  { k: 'm_kutish', guruh: 'mijoz', nom: 'Kelganda xabar berish', izoh: 'Bizda yo\'q dori kelsa — mijozga botda xabar' },
+  { k: 'm_bolim', guruh: 'mijoz', nom: 'Bo\'limlar (botda)', izoh: 'Tibbiy buyumlar, o\'lchagichlar, bolalar uchun, gigiyena, vitaminlar' },
+  { k: 'm_rasm', guruh: 'mijoz', nom: 'Retsept rasmi', izoh: 'Mijoz rasm yuboradi — farmatsevt javob yozadi' },
+  { k: 'm_ilova', guruh: 'mijoz', nom: 'Mijoz ilovasi', izoh: 'Botdagi «Dorixona» tugmasi — qidiruv, bo\'limlar, bron' }
 ];
 
 export const yoqiqmi = (S, k) => (((S && S.sozlama) || {}).funksiyalar || {})[k] !== false;

@@ -47,6 +47,9 @@ export const ISHLAR = {
   qarzUndirish: [(S, men, q, s, ham) => A.qarzUndirish(S, q, s, ham, men.id), (q, s, ham) => ['qarz_undirish', [q, p(s), ham]]],
   // 09.11: eski mijoz qarzi — QR (bot tasdig'i), xodim to'lovi, direktor qabuli, bekor qilish. 12.12: yozish yopildi (qarz_yozish, qarz_ber).
   qarzQr: [() => A.qarzQrYoq(), (q) => ['qarz_qr', [q]]],
+  // 19.12: bemor boti — berilgan dorilar va ichish vaqtlari bilan QR; ulandimi (oyna ochiq turganda).
+  bemorQr: [(S, men, id, dorilar) => A.bemorQr(S, id, dorilar), (id, dorilar) => ['bemor_qr', [id, JSON.stringify(dorilar || [])]]],
+  bemorQrHolat: [(S, men, id) => A.bemorQrHolat(S, id), (id) => ['bemor_qr_holat', [id]]],
   qarzTolov: [(S, men, q, s, kun) => A.qarzTolov(S, men.id, q, s, kun), (q, s, kun) => ['qarz_tolov', [q, p(s), Number(kun) || null]]],
   qarzPulBekor: [(S, men, id) => A.qarzPulBekor(S, men.id, id), (id) => ['qarz_pul_bekor', [id]]],
   qarzPulQabul: [(S, men, x, ham, jami) => A.qarzPulQabul(S, men.id, x, ham, jami), (x, ham, jami) => ['qarz_pul_qabul', [x, ham, p(jami)]]],
@@ -280,6 +283,10 @@ export const ISHLAR = {
     Number.isInteger(d.soni) ? d.soni : null, m(d.birlik), m(d.muddat), m(d.izoh)]]],
   osonChiqmadiHolat: [() => A.osonYoq(), (id, holat) => ['oson_chiqmadi_holat', [id, m(holat)]]],
   osonXabarMenga: [() => A.osonYoq(), (yoq) => ['oson_xabar_menga', [!!yoq]]],
+  // 21.12 (20261221010000_mijoz_menyu): «🤖 Mijoz boti» — faqat serverda (mijoz-boti.mjs).
+  mijozSorovlar: [() => A.osonYoq(), () => ['mijoz_sorovlar', []]],
+  bolimTekshir: [() => A.osonYoq(), (bolim, soz) => ['bolim_tekshir', [m(bolim), m(soz) || '']]],
+  bolimBelgila: [() => A.osonYoq(), (fk, bolim) => ['bolim_belgila', [m(fk), m(bolim)]]],
   // 07.11 tun (20261107260000_hisobdan_chiqarish): hisobdan chiqarish / firmaga qaytarish — faqat serverda (chiqarish.mjs).
   chiqarishYoz: [() => A.osonYoq(), (b, pr, tur, quti, dona, sabab, izoh, firma) => ['chiqarish_yoz',
     [m(b), m(pr), m(tur), Math.trunc(Number(quti) || 0), Math.trunc(Number(dona) || 0), m(sabab), String(izoh || '').trim().slice(0, 300), String(firma || '').trim().slice(0, 200)]]],
