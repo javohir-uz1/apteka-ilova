@@ -14,7 +14,7 @@ import { guruhXato, h, holatniEsla, holatniTikla, input, ishQator, kartaSarlavha
 import { KIRILL, kirillDom, kirillKuzat, kirillYut, yozuvKirillmi } from './kirill.mjs';
 import { renderDirektor } from './direktor.mjs';
 import { renderTaminotchi } from './taminotchi.mjs';
-import { defekturaXodim, kelganKarta, praysQidiruv } from './bolimlar.mjs';
+import { defYozQator, defekturaXodim, kelganKarta, praysQidiruv } from './bolimlar.mjs';
 import { shtrixBormi, shtrixKarta, shtrixRoyxatOyna } from './shtrix.mjs';
 import { muddatiOtganKarta, muddatiOyna, muddatiXulosa, muddatiYuklanganmi, osonQidiruv } from './oson-qoldiq.mjs';
 import { narxXodimKarta } from './nazorat.mjs';
@@ -534,15 +534,12 @@ function renderXodimYangi(x) {
   if (tab === 'men') xMen(m, x);
   if (tab === 'oylik') oylikView(m, x);
   if (tab === 'dorilar') {
-    // Defekturadagi dori keldi (oxirgi 3 kun) — karta («Keldi» bo'limida — ro'yxatning o'zi). Eski ko'rinishdagi bilan bir xil.
-    const keldi = kelganlarim(x);
-    if (keldi.length && dTab !== 'keldi') {
-      m.append(h('div', { class: 'card ok' }, kartaSarlavha(['Keldi: ', h('span', { 'data-asl': '' }, keldi.join(', '))]),
-        h('div', { class: 'muted' }, 'Kam dori ro\'yxatidagi dori aptekaga keldi.')));
-    }
-    m.append(pills([['kam', 'Kam qoldi'], ['keldi', 'Keldi'], ['narx', 'Narxlar']], dTab, (v) => { dTab = v; render(true); }, 'Dorilar bo\'limi'));
+    // 18.12 kech (egasi: «tepada kelgan dorilar chiqdi, keyin pastdagilari — tartibli bo'lsin»): uzun «Keldi: …» kartasi yo'q —
+    // kelganlar soni «Keldi» yorlig'ida, ro'yxat o'sha bo'limda. Tartib: yorliqlar → yozish qatori → kam dori ro'yxati.
+    const keldiN = kelganlarim(x).length;
+    m.append(pills([['kam', 'Kam qoldi'], ['keldi', keldiN ? 'Keldi (' + keldiN + ')' : 'Keldi'], ['narx', 'Narxlar']], dTab, (v) => { dTab = v; render(true); }, 'Dorilar bo\'limi'));
     if (dTab === 'kam' && !fy('x_defektura')) m.append(h('div', { class: 'card muted' }, 'Kam qolgan dorini yozish direktor tomonidan o\'chirilgan.'));
-    else if (dTab === 'kam') defekturaXodim(m, { S, amal, amalX, toast, qidir, oson: { ...retseptCtx(x), qidiruvYoq: !fy('x_qidiruv') } }, x);
+    else if (dTab === 'kam') defekturaXodim(m, defCtx(x), x);
     if (dTab === 'keldi') m.append(kelganKarta(S));
     if (dTab === 'keldi' && SERVER && fy('x_qidiruv')) m.append(keldiKarta(retseptCtx(x), () => { if (tab === 'dorilar') rerender(); }, { doim: true }));   // 11.11: Oson'ga bugun kelganlar
     if (dTab === 'narx' && SERVER && fy('x_qidiruv')) m.append(osonQidiruv(retseptCtx(x), (id) => ((S.filiallar || []).find((f) => f.id === id) || {}).nom || id));
@@ -587,6 +584,8 @@ let boshBirinchi = 0;   // birinchi Bosh chizilgan payt (kartalar kutish chegara
 let kutishTaymer = 0;   // pastki qism kutishi — bitta taymer (har chizishda yangisi qo'yilmaydi)
 // Sinov uchun: Bosh kutish holatini tiklash (birinchi chizilish va taymer).
 export function boshUnut() { boshBirinchi = 0; clearTimeout(kutishTaymer); kutishTaymer = 0; }
+// Defektura yozish/ro'yxat konteksti (xodim): Bosh'dagi «Defekturaga yozish» oynasi va Dorilar · Kam qoldi.
+const defCtx = (x) => ({ S, amal, amalX, toast, qidir, oson: { ...retseptCtx(x), qidiruvYoq: !fy('x_qidiruv') } });
 function xBosh(m, x) {
   const ctx = retseptCtx(x);
   const qayta = () => { if (tab === 'bosh') rerender(); };
@@ -602,13 +601,19 @@ function xBosh(m, x) {
   // bo'lmasin»; muddati o'tgan dori — 2 qatordan ortiq emas, «Yana»da hammasi): Defektura (yagona katta qator) → «Diqqat» (faqat ishi
   // bo'lsa: muddati o'tgan jadvali, ruxsat kutayotgan qarz, filial so'rovlari, kelgan defektura, qarz pullari) → «Bo'limlar» plitkalari
   // → amal kartalari (o'tkazma, bron, narx yorlig'i) — plitkalar ostida, kech kelsa ham hech narsani surmaydi.
-  const katta = (ik, nom, izoh, onclick, cls = '') => h('button', { type: 'button', class: 'yx-katta' + (cls ? ' ' + cls : ''), onclick },
-    h('span', { class: 'yx-katta-i', 'aria-hidden': 'true' }, ikon(ik)),
-    h('span', { class: 'yx-katta-m' }, h('b', {}, nom), h('span', { class: 'yx-katta-iz' }, izoh)),
-    h('span', { class: 'yx-katta-o', 'aria-hidden': 'true' }, ikon('oldinga')));
   const defSoni = H.defekturaGuruh((S.defektura || []).filter((d) => d.filialId === x.filialId)).filter((d) => d.holat === 'yangi').length;
-  if (fy('x_defektura')) m.append(h('nav', { class: 'yx-asosiy', 'aria-label': 'Asosiy amal' },
-    katta('dori', 'Defekturaga yozish', defSoni ? defSoni + ' ta yozilgan' : 'Kam qolgan dorini yozing', () => xOch('dorilar', 'kam'), 'asosiy')));
+  // 18.12 kech (egasi: «defekturaga yozish direktornikidek — ustiga bosib yozish kerak»): direktor «Bugun»idagi Defektura bloki —
+  // sarlavha (yozilgan va kelgan soni, «Ro'yxat ›» → Dorilar · Kam qoldi) va «Dori nomini yozing ＋» (bosilsa — yozish oynasi).
+  if (fy('x_defektura')) {
+    const keldiN = kelganlarim(x).length;
+    m.append(h('section', { class: 'card yb-r yd yx-def', 'aria-label': 'Defektura' },
+      h('button', { type: 'button', class: 'yq yd-bosh', onclick: () => xOch('dorilar', 'kam') }, kvadrat('defektura', 'sariq'),
+        h('span', { class: 'yq-m' }, h('b', {}, 'Defektura'),
+          h('span', { class: 'muted yd-son' }, h('span', {}, 'Yozilgan: ', h('b', {}, String(defSoni))),
+            keldiN ? [' · ', h('span', {}, 'Keldi: ', h('b', {}, String(keldiN)))] : null)),
+        h('span', { class: 'yd-hammasi' }, 'Ro\'yxat', ikon('oldinga'))),
+      defYozQator(defCtx(x), { ichida: true })));
+  }
 
   const fil = (id) => filialOf(id).nom || id;
   // Ma'lumot manbalari (har biri o'zi yuklaydi va kuzatadi; kuzatuv yashirin belgilar bo'yicha).
@@ -701,7 +706,7 @@ function xBosh(m, x) {
     })), yordam(['Smena ochish-yopish yo\'q: kunlik savdoni direktor kiritadi. Kassadan pul chiqsa (suv, paket…) — direktorga ayting.',
       'Kelganingizni direktor belgilaydi.',
       fy('x_qidiruv') ? 'Mijoz dori so\'rasa — «Dori qidirish»: narxi va qaysi filialda borligi.' : null,
-      fy('x_defektura') ? 'Dori kam qolsa — «Defekturaga yozish».' : null].filter(Boolean).join(' '), 'Har kuni nima qilaman?'));
+      fy('x_defektura') ? 'Dori kam qolsa — «Defektura»dagi «Dori nomini yozing»ni bosing.' : null].filter(Boolean).join(' '), 'Har kuni nima qilaman?'));
   }, { fokus: false });
   const keldiAria = kh ? 'Bugun nima keldi' + (kh.n ? ': ' + kh.n + ' xil' : '') + (kh.eski ? ', Oson yangilanmagan' : kh.xato ? ', olinmadi' : '') : null;
   const sxBelgi = sx ? sx.tayyorlash + sx.tayyor : 0;

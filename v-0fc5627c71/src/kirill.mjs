@@ -11,12 +11,16 @@ const YO = { a: 'я', o: 'ё', u: 'ю', e: 'е' };
 const LUGAT = { yanvar: 'январь', fevral: 'февраль', aprel: 'апрель', iyun: 'июнь', iyul: 'июль', sentabr: 'сентябрь',
   oktabr: 'октябрь', noyabr: 'ноябрь', dekabr: 'декабрь' };
 
+// 20.12 audit: o'zak — qo'shimchasi bilan ham («retseptni» → «рецептни»; «ts» qoidasi «ретсепт» berardi).
+const OZAK = [['retsept', 'рецепт']];
+
 function soz(w) {
   const k = w.toLowerCase();
   let r = LUGAT[k];
   if (!r) {
-    r = '';
-    for (let i = 0; i < k.length; i++) {
+    const oz = OZAK.find(([l]) => k.startsWith(l));
+    r = oz ? oz[1] : '';
+    for (let i = oz ? oz[0].length : 0; i < k.length; i++) {
       const c = k[i], n = k[i + 1] || '', t = TUTUQ.test(n);
       if (c === 'y' && YO[n] && !(n === 'o' && TUTUQ.test(k[i + 2] || ''))) { r += YO[n]; i++; continue; }
       if (c === 's' && n === 'h') { r += 'ш'; i++; continue; }

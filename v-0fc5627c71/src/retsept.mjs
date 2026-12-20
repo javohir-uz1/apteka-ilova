@@ -13,6 +13,7 @@ import { qrNiqob, rasmKorilganmi, rasmQrXabari, royxatXabari } from './xabar.mjs
 import { yuklashTugmalari } from './yuklash.mjs';
 import { bolimlar, kvadrat } from './qobiq.mjs';
 import { ikon } from './ikon.mjs';
+import { botOyna, botQatorlari } from './bemor-bot.mjs';
 
 // Ro'yxat serverdan olinadi va ekranda turadi; yangisi kelguncha eskisi ko'rinadi (sahifa tepaga sakramaydi).
 const BOSH = () => ({ punktlar: [], xabarlar: [], bemorlar: [] });
@@ -1093,7 +1094,9 @@ export function aslidaMnnlar(z) {
   const j = new Map();
   (Array.isArray(z && z.dorilar) ? z.dorilar : []).filter(chiqarDori).forEach((d) => {
     const nom = doriNomi(d), k = H.xpnGuruh(nom).slice(0, 200) || nom.slice(0, 200), e = j.get(k);
-    j.set(k, { mnn: k, mnnNom: H.xpnAfzal(e && e.mnnNom, nom).slice(0, 200), dmed: Math.round(((e ? e.dmed : 0) + (Number(d.soni) || 0)) * 1000) / 1000 });
+    // qism — nechta DMED qatoridan (kod/retseptdan) jamlandi (19.12: bemor botida «ikki retsept — necha oyga?» ogohlantirishi).
+    j.set(k, { mnn: k, mnnNom: H.xpnAfzal(e && e.mnnNom, nom).slice(0, 200), dmed: Math.round(((e ? e.dmed : 0) + (Number(d.soni) || 0)) * 1000) / 1000,
+      qism: (e ? e.qism : 0) + 1 });
   });
   return [...j.values()].sort((a, b) => a.mnn.localeCompare(b.mnn, 'en', { numeric: true }));
 }
@@ -1364,7 +1367,7 @@ function aslidaOyna(ctx, z, o) {
         chizQ(q);
       });
     }, () => {});
-    const yubor = () => {
+    const yubor = (keyin) => {
       let birinchi = null;
       qs.forEach((q) => {
         const x = xatoEl.get(q.mnn);
@@ -1380,9 +1383,16 @@ function aslidaOyna(ctx, z, o) {
         soni: Math.round(q.soni * 1000) / 1000, birlik: q.birlik }));
       close();
       aslidaSaqla(ctx, z, qatorlar, o.oraldi);
+      // 19.12: «Saqlash va QR» (yoki botga ulash oynasidan kelingan) — saqlangan nomlar bilan bemor boti oynasi.
+      const k = typeof keyin === 'function' ? keyin : o.keyin;
+      if (typeof k === 'function') k();
     };
-    // Pastda yopishgan panel — bitta katta tugma (yopish — sarlavhadagi ×).
-    box.append(h('div', { class: 'aslida-pastki' }, h('button', { type: 'button', class: 'p aslida-tasdiq', onclick: yubor }, o.tugma)));
+    // Pastda yopishgan panel — bitta katta tugma (yopish — sarlavhadagi ×). 19.12: bitta bemor, dori berilgan — panel ustida havola
+    // «📱 … va QR» (bemor boti: dori ichish eslatmalari); asosiy tugma bitta qoladi.
+    const qrBilan = !hammaga && !o.keyin && berilganmi(z);
+    if (qrBilan) box.append(h('button', { type: 'button', class: 'link bb-saqla-qr', onclick: () => yubor(() => botgaUla(ctx, z)) },
+      o.oraldi ? '📱 O\'radim va botga ulash (QR)' : '📱 Saqlash va botga ulash (QR)'));
+    box.append(h('div', { class: 'aslida-pastki' }, h('button', { type: 'button', class: 'p aslida-tasdiq', onclick: () => yubor() }, o.tugma)));
   }, { fokus: false });
 }
 // 16.12: punkt uchun tanlangan dori — ro'yxatdagi har bemorga (shu moddasi bo'lsa, Oson'dan chiqarilmagan bo'lsa) o'z soni bilan.
@@ -1892,8 +1902,17 @@ function bemorSheet(z, ctx, qil, qilX) {
         if (String(sb.i.value).trim().length < 2) { sb.xato('Sababini yozing'); sb.i.focus(); return; }
         sora(a.ochilmadi, () => qilX(xatoJoyla([[sb, /sabab/i]]), 'bemorHolat', z.id, 'ochilmadi', sb.i.value).then((ok) => ok && close()))();
       } }, 'Ochilmadi deb belgilash') : null,
-      kochirTugma(z, ctx, close));
+      kochirTugma(z, ctx, close),
+      // 19.12: bemor boti — dori berilgan bemor (Oson'dan chiqariladigan dorisi bor) telefoni bilan QR'ni skanerlaydi.
+      berilganmi(z) && osonDori(z) ? h('button', { type: 'button', class: 's bb-ulash', onclick: () => { close(); botgaUla(ctx, z); } }, '📱 Botga ulash (QR)') : null);
   }, { fokus: false });
+}
+
+// 19.12: bemor boti oynasi. Aslida berilgan dori kiritilmagan qatorda — «Qaysi dori berildi?» (saqlangach shu oynaga qaytadi).
+function botgaUla(ctx, z) {
+  const ochAslida = osonDori(z) && !aslidaQulf(z, ctx)
+    ? () => aslidaOyna(ctx, z, { oraldi: false, tugma: 'Saqlash va davom etish', keyin: () => botgaUla(ctx, z) }) : null;
+  botOyna(ctx, [asl(z.ism || 'Bemor'), ' — dori eslatmasi'], z.id, botQatorlari(aslidaHolat(z)), ochAslida);
 }
 
 // ---- Boshqa ro'yxatga ko'chirish (11.11; maket E «Xatoni o'zingiz tuzatasiz»; R1 ko'rigi) ----

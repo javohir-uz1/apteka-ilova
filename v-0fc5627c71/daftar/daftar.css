@@ -301,21 +301,7 @@ button:disabled { opacity: .5; cursor: not-allowed; }
     radial-gradient(80% 50% at 50% 105%, #cdf2a0 0, transparent 65%);
   --soya-1: 0 14px 30px -18px rgba(15, 80, 60, .3), inset 0 1px 0 rgba(255, 255, 255, .9);
 }
-@media (prefers-color-scheme: dark) {
-  :root {
-    color-scheme: dark;
-    --fon: #04120e; --oq: #12261f; --shisha: rgba(255, 255, 255, .075); --shisha-chiziq: rgba(255, 255, 255, .16); --bar: rgba(4, 18, 14, .78);
-    --matn: #effaf5; --sust: #a6c4b8; --chiziq: rgba(255, 255, 255, .1); --trek: rgba(255, 255, 255, .1);
-    --urgu: #5fe0c0; --urgu-bos: #7fe9cf; --urgu-och: rgba(95, 224, 192, .15); --urgu-hover: rgba(95, 224, 192, .22); --urgu-ustida: #04201a;
-    --qizil: #ff7a8e; --qizil-och: rgba(255, 122, 142, .14); --qizil-tola: #c4213a;
-    --sariq: #ffcf66; --sariq-och: rgba(255, 207, 102, .13); --yashil: #5ef2c3; --yashil-och: rgba(94, 242, 195, .12); --kul-och: rgba(255, 255, 255, .1);
-    --hover: rgba(255, 255, 255, .05); --bosildi: rgba(255, 255, 255, .1);
-    --aurora: radial-gradient(70% 45% at 0% 0%, #0b7a5f 0, transparent 65%), radial-gradient(70% 50% at 100% 22%, #0a5a6b 0, transparent 65%),
-      radial-gradient(80% 50% at 50% 105%, #35631c 0, transparent 65%);
-    --soya-1: 0 14px 30px -16px rgba(0, 0, 0, .7), inset 0 1px 0 rgba(255, 255, 255, .14);
-  }
-  .oyna { box-shadow: 0 30px 80px rgba(0, 0, 0, .6), inset 0 0 0 1px rgba(255, 255, 255, .1); }
-}
+/* 18.12 kech (egasi: «tun rejimini olib tashla, kun rejimida bo'lsin hamma panel»): tun ranglari olib tashlandi — doim yorug'. */
 :root { background: var(--fon); }
 body { background: transparent; }
 body::before { content: ''; position: fixed; inset: 0; z-index: -1; pointer-events: none; background: var(--aurora), var(--fon); }
@@ -329,16 +315,12 @@ body::before { content: ''; position: fixed; inset: 0; z-index: -1; pointer-even
   :root { --shisha: #fff; --bar: #eef6f2; }
   .tepa { -webkit-backdrop-filter: none; backdrop-filter: none; }
 }
-@media (prefers-reduced-transparency: reduce) and (prefers-color-scheme: dark) {
-  :root { --shisha: #10241d; --bar: #061612; }
-}
 
 /* =====================================================================================================================
    14.12 AUDIT (egasi: «xodimlarim kompyuterni yaxshi bilmaydi, ular ham ishlata olsin»): kattaroq harf, maydon chegarasi
    ko'rinadi (≥ 3:1), hamma tugma ≥ 44 px, xira yozuvlar to'qroq (≥ 4,5:1), PIN alohida yorliq bilan, summa katta.
    ===================================================================================================================== */
 :root { font-size: 16px; --chegara: #6f8a80; }
-@media (prefers-color-scheme: dark) { :root { --chegara: #6f9284; } }
 .maydon > span { font-size: 14.5px; color: var(--matn); }
 .kichik { font-size: 14px; }
 .xabar { font-size: 15px; }
@@ -400,8 +382,7 @@ body::before { content: ''; position: fixed; inset: 0; z-index: -1; pointer-even
 .t-qator .havola { color: var(--qizil); font-weight: 500; }
 
 /* WCAG auditi (14.12): shisha ustidagi matn ≥ 4,5:1 — shisha qalinroq, qizil va tun xira matni to'qroq/ochroq (o'lchab ko'rildi) */
-@media not (prefers-color-scheme: dark) { :root { --shisha: rgba(255, 255, 255, .85); --qizil: #a8182e; --qizil-tola: #a8182e; } }
-@media (prefers-color-scheme: dark) { :root { --sust: #c2dbd0; } }
+@media all { :root { --shisha: rgba(255, 255, 255, .85); --qizil: #a8182e; --qizil-tola: #a8182e; } }
 .ikkinchi:hover { color: var(--urgu-bos); }
 .h-bekor { opacity: 1; }
 .h-bekor .mijoz b, .h-bekor .pul b { color: var(--sust); }
