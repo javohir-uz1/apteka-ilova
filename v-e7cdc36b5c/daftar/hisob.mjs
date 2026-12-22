@@ -67,9 +67,15 @@ export function holatMatn(q) {
   return q.kun === 1 ? 'ertaga' : q.kun + ' kundan keyin';
 }
 
-// Ro'yxat bo'limlari: otgan — muddati o'tgan; hafta — bugundan 7 kungacha; ochiq — hamma to'lanmagan; yopiq — to'langan va bekor.
+// Muddati shundan ko'p o'tgan qarz — «Eski qarzlar» bo'limida (22.12): kundalik qo'ng'iroq ro'yxatini to'ldirib yubormasin.
+export const ESKI_KUN = 90;
+export const telBor = (q) => !!(q.tel || (q.tellar || []).length);
+
+// Ro'yxat bo'limlari: eski — muddati 90 kundan ko'p o'tgan; telsiz — ochiq, telefoni yozilmagan; otgan — muddati o'tgan; hafta — bugundan 7 kungacha; ochiq — hamma to'lanmagan; yopiq — to'langan va bekor.
 export function boLim(qarzlar, tur) {
   const r = qarzlar.filter((q) => (tur === 'otgan' ? q.holat === 'otgan'
+    : tur === 'eski' ? q.holat === 'otgan' && q.kun < -ESKI_KUN
+    : tur === 'telsiz' ? OCHIQ.has(q.holat) && !telBor(q)
     : tur === 'hafta' ? q.holat === 'bugun' || q.holat === 'hafta'
       : tur === 'yopiq' ? !OCHIQ.has(q.holat) : OCHIQ.has(q.holat)));
   const tartib = { otgan: 0, bugun: 1, hafta: 2, keyin: 3, muddatsiz: 4, yopildi: 5, bekor: 6 };
@@ -77,6 +83,50 @@ export function boLim(qarzlar, tur) {
     ? (b.ts || 0) - (a.ts || 0)
     : tartib[a.holat] - tartib[b.holat] || (a.kun ?? 1e9) - (b.kun ?? 1e9) || a.ism.localeCompare(b.ism)));
 }
+
+// ——— 22.12 (egasi yangi ko'rinishni tanladi): «Bugun qo'ng'iroq» va «Yangi berilgan» ———
+// Dastur o'zi yozgan izoh (tahrir, telefon) — qo'ng'iroq emas.
+const OZI = /^(Tahrirlandi: |Qo'shimcha telefon qo'shildi: |Telefon qo'shildi: )/;
+export const qongiroqQilingan = (q, bugun) => (q.izohlar || []).some((i) => kunTs(i.ts) === bugun && !OZI.test(i.matn || ''));
+// Bugun qo'ng'iroq qilinadiganlar: telefoni bor; muddati o'tgan (90 kungacha), bugun yoki ertaga. Tartib: yangi kechikkan → bugun → ertaga;
+// bugun gaplashilgani — oxirida (qilindi: true). «Va'da» muddatni surgani uchun o'zi ro'yxatdan chiqadi.
+export function qongiroqlar(qarzlar, bugun) {
+  const orin = (q) => (q.holat === 'otgan' ? 0 : q.holat === 'bugun' ? 1 : 2);
+  return qarzlar.filter((q) => telBor(q) && ((q.holat === 'otgan' && q.kun >= -ESKI_KUN) || q.holat === 'bugun' || (q.holat === 'hafta' && q.kun === 1)))
+    .map((q) => ({ q, qilindi: qongiroqQilingan(q, bugun) }))
+    .sort((a, b) => a.qilindi - b.qilindi || orin(a.q) - orin(b.q) || b.q.kun - a.q.kun || b.q.qoldiq - a.q.qoldiq);
+}
+// «Holati» ustuni: va'da bergan bo'lsa — shuni aytadi.
+export function holatKor(q) {
+  const v = (q.izohlar || []).some((i) => i.tur === 'vada' && i.vada === q.muddat);
+  if (q.holat === 'otgan') return v ? 'Va\'dadan ' + -q.kun + ' kun o\'tdi' : holatMatn(q);
+  if (q.holat === 'bugun') return v ? 'Bugun va\'da bergan' : 'Bugun muddati';
+  if (q.holat === 'hafta' && q.kun === 1) return v ? 'Ertaga va\'da bergan' : 'Ertaga';
+  return holatMatn(q);
+}
+// Davr boshi: bugun | hafta (dushanbadan) | oy (1-sanadan).
+export const davrBoshi = (bugun, davr) => (davr === 'oy' ? bugun.slice(0, 8) + '01'
+  : davr === 'hafta' ? kunQosh(bugun, -((new Date(kunSon(bugun) * 86400000).getUTCDay() + 6) % 7)) : bugun);
+// Berilganlar: har qarz va har «ustiga qo'shildi» — alohida yozuv (kim berdi — aynan o'sha xodim). Eski qog'oz daftar qarzi (faqat
+// ko'chirilgan) va bekor qilinganlar kirmaydi. Yangisi tepada.
+export function berilganlar(qarzlar, dan = '') {
+  const r = [];
+  for (const q of qarzlar) {
+    if (q.bekor) continue;
+    if (!q.eski) r.push({ q, ts: q.ts || 0, kun: q.olingan || '', summa: Number(q.asl != null ? q.asl : q.summa) || 0, xodimId: q.xodimId, matn: q.izoh || '' });
+    for (const k of q.qoshimchalar || []) if (!k.bekor) r.push({ q, ts: k.ts || 0, kun: k.kun || kunTs(k.ts), summa: Number(k.summa) || 0, xodimId: k.xodimId, matn: k.izoh || '', ustiga: true });
+  }
+  return r.filter((x) => x.kun >= dan).sort((a, b) => b.kun.localeCompare(a.kun) || b.ts - a.ts);
+}
+export function xodimBoyicha(yozuvlar) {
+  const m = new Map();
+  for (const y of yozuvlar) { const x = m.get(y.xodimId) || { xodimId: y.xodimId, soni: 0, summa: 0 }; x.soni += 1; x.summa += y.summa; m.set(y.xodimId, x); }
+  return [...m.values()].sort((a, b) => b.summa - a.summa);
+}
+export const qaytgan = (qarzlar, kun) => qarzlar.reduce((a, q) => a + (q.tolovlar || []).reduce((b, t) => b + (!t.bekor && t.kun === kun ? Number(t.summa) || 0 : 0), 0), 0);
+// Vaqt 'HH:MM' (Toshkent) — faqat yozuv o'sha kuni kiritilgan bo'lsa (o'tgan sana bilan yozilganda soat chalg'itadi).
+export const soatKor = (ts, kun) => (ts && kunTs(ts) === kun ? new Date(Number(ts) + 5 * 3600000).toISOString().slice(11, 16) : '');
+export const kunQisqa = (kun, bugun) => (kun === bugun ? 'Bugun' : kun === kunQosh(bugun, -1) ? 'Kecha' : (kun || '').slice(0, 4) === bugun.slice(0, 4) ? sanaKor(kun).slice(0, 5) : sanaKor(kun));
 
 // Solishtirish uchun «skelet» (audit 10.12 №3): kirill → lotin, tutuq belgisi tushadi, q≈k, h≈x (sh/ch dan tashqari) —
 // eski daftardagi «Тойир ака» lotincha «toyir» yoki «Hamid» → «Хамид» bilan topilsin; ye≈e («Yelena» → «Елена», «Aliyev» → «Алиев»).
@@ -203,7 +253,7 @@ export const kunTs = (ts) => (ts ? new Date(Number(ts) + 5 * 3600000).toISOStrin
 export const IZOH_TUR = { kotarmadi: '📞 Ko\'tarmadi', vada: '🤝 Va\'da berdi', pulsiz: '🚶 Keldi, pulsiz', izoh: '✍ Izoh' };
 
 // Oxirgi murojaat (ro'yxatda ism tagida ko'rinadi).
-export const oxirgiIzoh = (q) => ((q && q.izohlar) || []).at(-1) || null;
+export const oxirgiIzoh = (q) => ((q && q.izohlar) || []).filter((i) => !OZI.test(i.matn || '')).at(-1) || null;   // 22.12: tahrir izi — murojaat emas
 export function izohMatn(i, bugun) {
   if (!i) return '';
   const kun = kunTs(i.ts);

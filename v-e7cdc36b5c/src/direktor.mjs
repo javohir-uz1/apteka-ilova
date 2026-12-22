@@ -23,6 +23,7 @@ import { mijozBelgi } from './mijoz.mjs';
 import { qabulOyna, tasdiqHolati, xodimlardagiPul } from './qarz-mijoz.mjs';
 import { buyurtmaView, ertalabKarta, kochirishView, pulKirish, pulView } from './pul.mjs';
 import { filialMijozOyna } from './filial-mijoz.mjs';
+import { mijozBotiView } from './mijoz-boti.mjs';
 import { inventarOrqaga, inventarView } from './inventar.mjs';
 import { chiqarishView } from './chiqarish.mjs';
 import { kassaView, narxFarqSoni, narxView } from './nazorat.mjs';
@@ -45,7 +46,7 @@ export const SAHIFA_NOM = { bosh: 'Direktor paneli', daftar: 'Kunlik daftar', sm
   qarz: 'Mijozlar qarzi', oylik: 'Oyliklar', stat: 'Statistika', oqim: 'Kirim va chiqim', xulosa: 'Kechki xulosa', sozlama: 'Sozlamalar', xabar: 'Bot xabarlari',
   uy: 'Uy puli', defektura: 'Defektura', prays: 'Prays-list', shtrix: 'Shtrix-kodlar', retsept: 'Retseptlar', punktlar: 'Punktlar', oyin: 'Bilimdon o\'yini', davomat: 'Davomat', firmalar: 'Firma prayslari', qoldiq: 'Oson qoldig\'i', pul: 'Pul nazorati', buyurtma: 'Aqlli buyurtma', kochirish: 'Ko\'chirish', inventar: 'Inventar', narx: 'Narx farqi', kassa: 'Kassa ↔ Oson', kassaNazorat: 'Kassa nazorati', balans: 'Filiallar balansi',
   hamyon: 'Hamyonlar', funksiyalar: 'Funksiyalar', chiqarish: 'Hisobdan chiqarilganlar', audit: 'O\'zgarishlar tarixi', xodimlar: 'Xodimlar ro\'yxati', taTahlil: 'Ta\'minotchilar tahlili',
-  reimb: 'Reimbursatsiya puli', raqobat: 'Raqobatchilar narxi', pulChek: 'Pul topshirish cheki' };
+  reimb: 'Reimbursatsiya puli', raqobat: 'Raqobatchilar narxi', pulChek: 'Pul topshirish cheki', mijozBot: 'Mijoz boti' };
 
 let tab = 'bosh';
 // Yangi ko'rinish (07.11, variant A): pastki menyuda 4 bo'lim; ichki sahifalar — eski ekranlar (tab/sub), menyusiz, «orqaga» bilan.
@@ -724,6 +725,9 @@ export function renderDirektor(root, ctx) {
     else m.append(h('div', { class: 'card muted' }, 'O\'zgarishlar tarixi faqat Telegram ilovasida (serverda) ko\'rinadi.'));
   }
 
+  // 21.12: mijoz boti — so'ralgan dorilar, rasmlar, bo'limlar tekshiruvi (mijoz-boti.mjs, faqat serverda).
+  if (sub === 'mijozBot') mijozBotiView(m, { ...ctx.retseptCtx(), rerender: ctx.rerender });
+
   if (sub === 'xabar') {
     m.append(h('div', { class: 'muted' }, 'Bot sizga Telegram\'da yuborgan xabarlar shu yerda ham saqlanadi.'));
     const xb = h('div', { class: 'card list' });
@@ -1034,6 +1038,7 @@ const KATALOG = [
   ['xodimRoyxat', ['more', 'xodimlar'], 'xodimlar', 'Xodimlar', 'hodim royxat havola oylik filial bo\'shatish'],
   ['xulosa', ['more', 'xulosa'], 'xulosa', 'Xodimlar · xabarlar', 'ertalabki hisobot kechki'],
   ['xabar', ['more', 'xabar'], 'xabar', 'Xodimlar · xabarlar', 'bot telegram'],
+  ['mijozBot', ['more', 'mijozBot'], 'mijoz', 'Xodimlar · xabarlar', 'mijoz bot soralgan dori kutish rasm retsept bolim', true],
   ['sozlama', ['more', 'sozlama'], 'sozlama', 'Xodimlar · ilova', 'filial limit kalit zaxira'],
   ['uy', ['more', 'uy'], 'bugun', 'Pul', 'uy puli']];
 export function sahifaKatalog(ctx, go, bolim) {
@@ -1292,7 +1297,8 @@ function xodimlarBolim(m, ctx, go, korinish) {
       { ikon: 'daftar', rang: 'kul', l: 'O\'zgarishlar tarixi', izoh: 'Kim, qachon, nimani o\'zgartirdi', onclick: () => go('more', 'audit') }] },
     { nom: 'Xabarlar', qatorlar: [
       { ikon: 'xulosa', rang: 'kok', l: 'Kechki xulosa va ertalabki hisobot', izoh: S.sozlama.xulosaVaqti + ' da Telegram\'ga', onclick: () => go('more', 'xulosa') },
-      { ikon: 'xabar', rang: 'yashil', l: 'Bot xabarlari', qiymat: String((S.xabarlar || []).length), onclick: () => go('more', 'xabar') }] },
+      { ikon: 'xabar', rang: 'yashil', l: 'Bot xabarlari', qiymat: String((S.xabarlar || []).length), onclick: () => go('more', 'xabar') },
+      ctx.server ? { ikon: 'mijoz', rang: 'kok', l: 'Mijoz boti', izoh: 'So\'ralgan dorilar, retsept rasmlari, bo\'limlar', onclick: () => go('more', 'mijozBot') } : null] },
     { nom: 'Ilova', qatorlar: [
       { ikon: 'sozlama', rang: 'kul', l: 'Sozlamalar', izoh: 'Filiallar, limitlar, kalitlar, zaxira', onclick: () => go('more', 'sozlama') },
       { ikon: 'korinish', rang: 'kul', l: 'Ko\'rinish', izoh: 'Eski ko\'rinish, harf o\'lchami', onclick: korinish },
