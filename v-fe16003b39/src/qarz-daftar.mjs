@@ -124,7 +124,9 @@ function pinKarta(ctx, bor, dir) {
     kartaSarlavha('PIN kod'),
     h('div', { class: bor ? 'muted' : '' }, bor ? 'PIN kod qo\'yilgan ✓ Kompyuterda qarz berganda, to\'lov qabul qilganda ismingizni bosib PIN\'ni terasiz.'
       : 'PIN kod qo\'yilmagan — kompyuterdagi «Qarz daftar»da qarz yoza olmaysiz. 4 xonali PIN qo\'ying va hech kimga aytmang.'),
-    h('button', { type: 'button', class: bor ? 's' : 'p', style: 'align-self:flex-start', onclick: () => pinOyna(ctx, bor, dir) }, bor ? 'PIN\'ni almashtirish' : 'PIN kod qo\'yish'));
+    // 22.12: web panelda PIN o'zgartirilmaydi (server ham qabul qilmaydi) — faqat Telegram'dagi ilovada.
+    globalThis.APTEKA_WEB ? h('div', { class: 'muted' }, 'PIN kod Telegram\'dagi ilovada ' + (bor ? 'almashtiriladi.' : 'qo\'yiladi.'))
+      : h('button', { type: 'button', class: bor ? 's' : 'p', style: 'align-self:flex-start', onclick: () => pinOyna(ctx, bor, dir) }, bor ? 'PIN\'ni almashtirish' : 'PIN kod qo\'yish'));
 }
 
 export function pinOyna(ctx, bor, dir) {

@@ -39,6 +39,7 @@ import { hisobKarta, qisqaSana } from './taminot-hisob.mjs';
 import { taDorilarKarta, tahlilTa, tahlilView } from './taminot-tahlil.mjs';
 import { reimbView } from './reimb.mjs';
 import { raqobatView } from './raqobat.mjs';
+import { webPanelOyna } from './web-panel.mjs';
 import { daftarView } from './qarz-daftar.mjs';
 
 // Sahifalar nomi (sarlavha va global qidiruv — 07.11 tun, `globalQidir`).
@@ -1510,6 +1511,7 @@ function xodimRoyxatView(m, ctx, x, fil) {
       } }, 'Saqlash'));
     }) }, 'Oylik'));
     if (faol && z.rol === 'sotuvchi') {
+      if (ctx.server && z.ulangan) tugmalar.push(h('button', { class: 's', onclick: () => webPanelOyna(ctx.retseptCtx(), z, false) }, 'Web panel: kod va telefonlar'));   // 22.12
       tugmalar.push(h('button', { class: 's', onclick: () => qoshimchaSheet(ctx, z, fil) }, z.qoshimchaFilial ? 'Ikkinchi ish joyini o\'zgartirish' : 'Ikkinchi ish joyi (2 smena)'));
       tugmalar.push(h('button', { class: 's', onclick: () => vaqtinchaSheet(ctx, z, fil) }, z.vaqtinchaFilial ? 'Filialini o\'zgartirish' : 'Vaqtincha boshqa filialga'));
       tugmalar.push(h('button', { class: 's', onclick: () => tasdiqlash(z.daraja === 2
