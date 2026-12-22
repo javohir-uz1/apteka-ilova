@@ -20,7 +20,8 @@ export const FUNKSIYALAR = [
   { k: 'm_kutish', guruh: 'mijoz', nom: 'Kelganda xabar berish', izoh: 'Bizda yo\'q dori kelsa — mijozga botda xabar' },
   { k: 'm_bolim', guruh: 'mijoz', nom: 'Bo\'limlar (botda)', izoh: 'Tibbiy buyumlar, o\'lchagichlar, bolalar uchun, gigiyena, vitaminlar' },
   { k: 'm_rasm', guruh: 'mijoz', nom: 'Retsept rasmi', izoh: 'Mijoz rasm yuboradi — farmatsevt javob yozadi' },
-  { k: 'm_ilova', guruh: 'mijoz', nom: 'Mijoz ilovasi', izoh: 'Botdagi «Dorixona» tugmasi — qidiruv, bo\'limlar, bron' }
+  { k: 'm_ilova', guruh: 'mijoz', nom: 'Mijoz ilovasi', izoh: 'Botdagi «Dorixona» tugmasi — qidiruv, bo\'limlar, bron' },
+  { k: 'm_dorilar', guruh: 'mijoz', nom: 'Dorilarim (ilovada)', izoh: 'Mijoz o\'z dorilarini qo\'shadi — ichish vaqti va tugash eslatmasi' }
 ];
 
 export const yoqiqmi = (S, k) => (((S && S.sozlama) || {}).funksiyalar || {})[k] !== false;

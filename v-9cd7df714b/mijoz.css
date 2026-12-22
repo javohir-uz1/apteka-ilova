@@ -89,3 +89,31 @@ a.tugma { text-decoration: none; }
   .xabar { animation: chiq .2s ease-out; }
   @keyframes chiq { from { opacity: 0; transform: translate(-50%, 8px); } to { opacity: 1; transform: translate(-50%, 0); } }
 }
+
+/* 21.12 kech: «💊 Dorilarim» — katta tanlov tugmalari (keksalarga), bugungi jadval, dori kartasi. */
+.odam { margin: 20px 2px 10px; font-size: 20px; }
+.jadval { margin-bottom: 12px; padding: 14px 16px; border-radius: var(--r); background: var(--accent-soft); color: var(--ink); }
+.jadval-sar { margin: 0 0 6px; font-weight: 700; color: var(--accent-txt); }
+.jadval-qator { padding: 6px 0; border-top: 1px solid var(--sep); }
+.jadval-qator:first-of-type { border-top: 0; }
+.jadval-qator b { display: block; font-size: 16px; }
+.jadval-qator span { overflow-wrap: anywhere; }
+.karta.dori.kam { box-shadow: inset 4px 0 0 var(--warn), var(--shadow); }
+.ogoh-matn { color: var(--warn); font-weight: 600; }
+.karta .belgi { margin: 8px 0 0; font-size: 15px; color: var(--muted); }
+.juft { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; }
+.tugma.kichik { min-height: 48px; font-size: 16px; }
+.yorliq { display: block; margin: 18px 2px 8px; font-weight: 700; }
+.chiplar { display: flex; flex-wrap: wrap; gap: 8px; }
+.chip { min-height: 52px; padding: 8px 16px; border: 2px solid var(--sep); border-radius: var(--r-btn); background: var(--card); color: var(--ink); font-size: 17px; font-weight: 600; cursor: pointer; }
+.chip[aria-pressed='true'] { border-color: var(--accent); background: var(--accent); color: var(--accent-ink); }
+.ilova input[type='text'] { width: 100%; min-height: 56px; margin-top: 8px; padding: 0 16px; border: 2px solid var(--sep); border-radius: var(--r-btn); background: var(--card); font-size: 19px; }
+.ilova .qidir input[type='text'] { margin-top: 0; }
+.ilova input[type='text']:focus { border-color: var(--accent); outline: none; }
+.ilova input.son { max-width: 180px; font-size: 22px; font-weight: 700; }
+.tanlangan { display: flex; align-items: center; gap: 10px; padding: 12px 14px; border-radius: var(--r-btn); background: var(--card); box-shadow: var(--shadow); }
+.tanlangan span { flex: 1; min-width: 0; font-weight: 700; overflow-wrap: anywhere; }
+.tanlangan .tugma { width: auto; }
+.yaxshi:empty { display: none; }
+.dona-qator { margin-top: 12px; box-shadow: none; border: 2px solid var(--sep); }
+.dona-qator span { font-weight: 600; }
