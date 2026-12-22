@@ -45,7 +45,8 @@
     korsatildi = true;
     tgTayyor();
     var tgBor = !!(window.Telegram && window.Telegram.WebApp);
-    var tafsil = M.tg + ': ' + (tgBor ? M.bor : M.yoq) + ' · ' + M.kod + ': ' + M.kelmadi
+    var web = /\/xodim\//.test(location.pathname);   // 22.12: web panelda Telegram skripti yo'q
+    var tafsil = (web ? '' : M.tg + ': ' + (tgBor ? M.bor : M.yoq) + ' · ') + M.kod + ': ' + M.kelmadi
       + (I.xatolar.length ? ' (' + I.xatolar.slice(0, 3).join(', ') + ')' : '') + ' · ' + Math.round((Date.now() - t0) / 1000) + ' s';
     while (app.firstChild) app.removeChild(app.firstChild);
     var k = document.createElement('div');

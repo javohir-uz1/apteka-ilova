@@ -4,6 +4,8 @@
 
 const HARF = { a: 'а', b: 'б', c: 'с', d: 'д', e: 'е', f: 'ф', g: 'г', h: 'ҳ', i: 'и', j: 'ж', k: 'к', l: 'л', m: 'м', n: 'н',
   o: 'о', p: 'п', q: 'қ', r: 'р', s: 'с', t: 'т', u: 'у', v: 'в', w: 'в', x: 'х', y: 'й', z: 'з' };
+// 22.12: chet so'z yoki nomdan keyingi qo'shimcha («Telegram'da», «Oson'ga») — kirillda belgisiz: Телеграмда.
+const QOSHIMCHA = /^(?:da|dan|dagi|ga|ni|ning|siz)$/;
 const UNLI = new Set(['a', 'e', 'i', 'o', 'u']);
 const TUTUQ = /['’‘ʻʼ`]/;
 const YO = { a: 'я', o: 'ё', u: 'ю', e: 'е' };
@@ -27,7 +29,7 @@ function soz(w) {
       if (c === 'c' && n === 'h') { r += 'ч'; i++; continue; }
       if (c === 'o' && t) { r += 'ў'; i++; continue; }
       if (c === 'g' && t) { r += 'ғ'; i++; continue; }
-      if (TUTUQ.test(c)) { r += 'ъ'; continue; }
+      if (TUTUQ.test(c)) { if (!QOSHIMCHA.test(k.slice(i + 1))) r += 'ъ'; continue; }
       if (c === 'e' && (i === 0 || UNLI.has(k[i - 1]))) { r += 'э'; continue; }
       r += HARF[c] || c;
     }

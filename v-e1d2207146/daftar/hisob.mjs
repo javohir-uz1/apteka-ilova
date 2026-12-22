@@ -118,17 +118,39 @@ export function berilganlar(qarzlar, dan = '') {
   }
   return r.filter((x) => x.kun >= dan).sort((a, b) => b.kun.localeCompare(a.kun) || b.ts - a.ts);
 }
+// ——— 22.12 (2): «To'lovlar», «Tarix», tartib ———
+// To'lovlar (bekor qilinmagan), yangisi tepada: qaysi mijoz, naqd/karta, kim qabul qildi.
+export function tolovlar(qarzlar, dan = '') {
+  const r = [];
+  for (const q of qarzlar) for (const t of q.tolovlar || []) if (!t.bekor) r.push({ q, id: t.id, ts: t.ts || 0, kun: t.kun || '', summa: Number(t.summa) || 0, usul: t.usul || '', xodimId: t.xodimId, matn: t.izoh || '' });
+  return r.filter((x) => x.kun >= dan).sort((a, b) => b.kun.localeCompare(a.kun) || b.ts - a.ts);
+}
+export const usulBoyicha = (r) => r.reduce((a, y) => { a[y.usul || 'yoq'] += y.summa; return a; }, { naqd: 0, karta: 0, yoq: 0 });
+// «Tarix»: hamma harakat yangisi tepada; har pul harakatidan keyin mijozning qarzi qancha bo'lgani — keyin.
+export function harakatlar(q) {
+  const orin = (e) => (e.tur === 'olingan' ? 0 : e.tur === 'bekor' ? 2 : 1);
+  let qarz = 0;
+  return tarix(q).sort((a, b) => orin(a) - orin(b) || (a.kun || '').localeCompare(b.kun || '') || a.ts - b.ts).map((e) => {
+    if (e.bekor || !['olingan', 'qoshimcha', 'tolov'].includes(e.tur)) return e;
+    qarz += (e.tur === 'tolov' ? -1 : 1) * (Number(e.summa) || 0);
+    return { ...e, keyin: Math.max(0, qarz) };
+  }).reverse();
+}
+// Ro'yxat tartibi: '' — bo'lim tartibi (eng ko'p kechikkan tepada), 'summa' — katta qarz tepada, 'ism' — alifbo.
+export const tartibla = (r, tur) => (tur === 'summa' ? [...r].sort((a, b) => b.qoldiq - a.qoldiq) : tur === 'ism' ? [...r].sort((a, b) => skelet(a.ism).localeCompare(skelet(b.ism))) : r);
+// Shu ASOSIY telefonli ochiq qarz — yangi qarz shuning ustiga qo'shiladi (egasi 22.12: bitta mijoz — bitta qarz). Qo'shimcha telefon
+// hisobga olinmaydi: u qarindoshniki bo'lishi mumkin. Bir nechta bo'lsa — oxirgi yozilgani.
+export function telAsosiy(qarzlar, tel) {
+  const t = String(tel || '').replace(/\D/g, '').slice(-9);
+  if (t.length !== 9) return null;
+  return qarzlar.filter((q) => OCHIQ.has(q.holat) && String(q.tel || '').replace(/\D/g, '').slice(-9) === t).sort((a, b) => (b.ts || 0) - (a.ts || 0))[0] || null;
+}
 // Kunlar bo'yicha guruh (yangisi tepada): [{ kun, summa, r: [...] }].
 export function kunBoyicha(yozuvlar) {
   const r = [];
   for (const y of yozuvlar) { let g = r.at(-1); if (!g || g.kun !== y.kun) { g = { kun: y.kun, summa: 0, r: [] }; r.push(g); } g.summa += y.summa; g.r.push(y); }
   return r;
 }
-// Mijozning hamma ochiq qarzi: shu qarz va shu telefondagi boshqalari.
-export const mijozQarzi = (qarzlar, q) => {
-  const tel = [q.tel, ...(q.tellar || [])].filter(Boolean);
-  return qarzlar.filter((x) => OCHIQ.has(x.holat) && (x.id === q.id || [x.tel, ...(x.tellar || [])].some((t) => t && tel.includes(t)))).reduce((a, x) => a + x.qoldiq, 0);
-};
 // '2026-12-28' → '28-dekabr, dushanba' (boshqa yil — yili bilan)
 export const kunSoz = (kun, bugun) => { const m = /^(\d{4})-(\d{2})-(\d{2})$/.exec(kun || ''); return m ? +m[3] + '-' + OY_NOM[+m[2] - 1] + (m[1] === (bugun || '').slice(0, 4) || !bugun ? '' : ' ' + m[1]) + ', ' + kunNom(kun) : ''; };
 export const qaytgan = (qarzlar, kun) => qarzlar.reduce((a, q) => a + (q.tolovlar || []).reduce((b, t) => b + (!t.bekor && t.kun === kun ? Number(t.summa) || 0 : 0), 0), 0);
@@ -272,7 +294,7 @@ export function izohMatn(i, bugun) {
 // Qarz tarixi — yangisi tepada: olingan, to'lovlar, qo'shimchalar, izohlar, bekor.
 export function tarix(q) {
   const r = [{ tur: 'olingan', ts: q.ts || 0, kun: q.olingan, summa: q.asl != null ? q.asl : q.summa, xodimId: q.xodimId, matn: q.izoh || '' }];
-  for (const t of q.tolovlar || []) r.push({ tur: 'tolov', id: t.id, ts: t.ts || 0, kun: t.kun, summa: t.summa, xodimId: t.xodimId, matn: t.izoh || '', foizSumma: t.foizSumma || 0, bekor: t.bekor || null, bekorSabab: t.bekorSabab || '' });
+  for (const t of q.tolovlar || []) r.push({ tur: 'tolov', usul: t.usul || '', id: t.id, ts: t.ts || 0, kun: t.kun, summa: t.summa, xodimId: t.xodimId, matn: t.izoh || '', foizSumma: t.foizSumma || 0, bekor: t.bekor || null, bekorSabab: t.bekorSabab || '' });
   for (const k of q.qoshimchalar || []) r.push({ tur: 'qoshimcha', id: k.id, ts: k.ts || 0, kun: k.kun || kunTs(k.ts), summa: k.summa, xodimId: k.xodimId, matn: k.izoh || '', bekor: k.bekor || null, bekorSabab: k.bekorSabab || '' });
   for (const i of q.izohlar || []) r.push({ tur: 'izoh', izohTur: i.tur, id: i.id, ts: i.ts || 0, kun: kunTs(i.ts), vada: i.vada || '', xodimId: i.xodimId, matn: i.matn || '' });
   if (q.bekor) r.push({ tur: 'bekor', ts: q.bekor, kun: kunTs(q.bekor), xodimId: q.bekorXodimId, matn: q.bekorSabab || '' });

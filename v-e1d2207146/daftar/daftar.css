@@ -352,11 +352,12 @@ html { scroll-padding-top: 90px; }
    ===================================================================================================================== */
 :root { --fon: #F4F7F6; --aurora: none; --bar: #fff; --matn: #14211C; --sust: #4F625A; --chiziq: #DDE5E2; --trek: #EEF2F1; --qizil: #B3141B; --soya-1: 0 1px 2px rgba(20, 33, 28, .05); }
 body::before { background: var(--fon); }
-.ilova { max-width: 1480px; gap: 16px; padding: 0 16px 16px; }
+.ilova { max-width: 1180px; gap: 16px; padding: 0 16px 16px; }
 .quti { background: var(--oq); border: 1px solid var(--chiziq); border-radius: 14px; box-shadow: var(--soya-1); }
 .tepa { margin: 0 -16px; padding: 14px 16px; display: grid; grid-template-columns: auto minmax(0, 1fr) auto; gap: 12px 24px; align-items: center; background: var(--bar); border-bottom: 1px solid var(--chiziq);
   -webkit-backdrop-filter: none; backdrop-filter: none; }
 .tepa h1 { color: var(--urgu); font-size: 28px; }
+@media (min-width: 1181px) { .tepa { box-shadow: 0 0 0 100vmax var(--bar); clip-path: inset(0 -100vmax -1px); } }
 .tepa .qidiruv { justify-self: center; max-width: 620px; min-height: 48px; background-color: var(--fon); border-color: #8FA39B; }
 .tepa .qidiruv:focus { background-color: var(--oq); }
 .oddiy { width: 48px; height: 48px; border-radius: 11px; border: 1.5px solid #8FA39B; background: var(--oq); box-shadow: none; }
@@ -366,8 +367,7 @@ body::before { background: var(--fon); }
   display: inline-flex; align-items: center; justify-content: center; gap: 8px; }
 .ikkilamchi:hover, .amal:hover { background: var(--urgu-och); color: var(--urgu-bos); }
 /* Bo'limlar — tagi chizilgan, sonlari bilan */
-.bolim-qator { display: flex; flex-wrap: wrap; align-items: flex-end; justify-content: space-between; gap: 8px 20px; border-bottom: 1px solid var(--chiziq); }
-.bolimlar { display: flex; gap: 22px; overflow-x: auto; scrollbar-width: none; min-width: 0; padding: 0 2px; }
+.bolimlar { display: flex; justify-content: space-between; gap: 4px; padding: 0 2px; border-bottom: 1px solid var(--chiziq); }
 .bolimlar::-webkit-scrollbar { display: none; }
 .bolim { flex: none; border: 0; border-bottom: 3px solid transparent; background: none; color: var(--sust); min-height: 50px; padding: 0 2px; font-size: 16px; font-weight: 500; white-space: nowrap;
   display: inline-flex; align-items: center; gap: 8px; }
@@ -377,28 +377,16 @@ body::before { background: var(--fon); }
 .bolim.faol { color: var(--urgu); font-weight: 650; border-bottom-color: var(--urgu); }
 .bolim.faol .son { background: rgba(11, 122, 107, .14); color: var(--urgu-bos); }
 .bolim:focus-visible { outline-offset: -3px; }
-.filtrlar { display: flex; flex-wrap: wrap; gap: 10px; padding-bottom: 8px; }
+.filtrlar { display: flex; flex-wrap: wrap; gap: 10px; }
 .filtr { min-height: 44px; max-width: 230px; border: 1.5px solid #8FA39B; border-radius: 10px; background: var(--oq); color: var(--matn); padding: 0 12px; font-size: 15px; font-weight: 500; }
 .filtr.faol { border-color: var(--urgu); background: var(--urgu-och); color: var(--urgu-bos); font-weight: 650; }
 .mazmun { display: flex; flex-direction: column; gap: 16px; }
 /* Bosh ekran: chapda ro'yxat, o'ngda oxirgi berilganlar */
 .ikki-qism { display: grid; grid-template-columns: minmax(0, 1fr); gap: 16px; align-items: start; }
 .royxat, .berilgan { overflow: hidden; }
-.qator-qut { display: grid; grid-template-columns: minmax(0, 1fr) auto; align-items: center; border-top: 1px solid var(--chiziq); padding-right: 14px; scroll-margin-top: 120px; }
-.royxat > .qator-qut:first-child { border-top: 0; }
-.qator { display: grid; grid-template-columns: minmax(0, 1fr) auto; column-gap: 14px; align-items: center; width: 100%; min-height: 72px; padding: 10px 14px; border: 0; background: none; text-align: left; }
-.qator-qut:hover { background: #F7FAF9; }
-.qator:active:not(:disabled), .b-qator:active:not(:disabled), .oxirgi-qarz:active:not(:disabled) { transform: none; }
-.qator:focus-visible, .b-qator:focus-visible { outline-offset: -3px; }
-.mijoz { display: flex; flex-direction: column; gap: 2px; min-width: 0; }
-.mijoz b { font-size: 16.5px; font-weight: 600; overflow-wrap: anywhere; white-space: normal; }
-.mijoz small { font-size: 14px; color: var(--sust); font-variant-numeric: tabular-nums; }
-.keng, .sarlavha-qator { display: none; }
-.pul { display: flex; flex-direction: column; align-items: flex-end; white-space: nowrap; }
-.pul b { font-size: 17px; font-weight: 650; font-variant-numeric: tabular-nums; }
-.h-bekor .pul b { text-decoration: line-through; color: var(--sust); }
-.qilindi { background: #FAFBFB; }
-.qilindi .mijoz b, .qilindi .pul b { color: var(--sust); }
+.b-qator.qilindi { background: #FAFBFB; }
+.qilindi .b-ism, .qilindi .b-pul { color: var(--sust); }
+.h-bekor .b-pul { text-decoration: line-through; color: var(--sust); }
 .ajratgich { padding: 10px 14px; border-top: 1px solid var(--chiziq); background: var(--trek); color: var(--sust); font-size: 14px; font-weight: 600; }
 .yoritilgan { background: var(--urgu-och); box-shadow: inset 4px 0 0 var(--urgu); }
 .jami { display: flex; justify-content: space-between; gap: 12px; padding: 14px; border-top: 1px solid var(--chiziq); color: var(--sust); }
@@ -409,20 +397,14 @@ body::before { background: var(--fon); }
 .oxirgi-qarz:hover { background: var(--trek); }
 .oxirgi-qarz b { font-size: 16.5px; font-variant-numeric: tabular-nums; }
 .oxirgi-qarz small { color: var(--sust); font-size: 14px; }
-.xulosa { margin-top: 10px; background: var(--trek); border-radius: 11px; padding: 12px 14px; display: grid; gap: 9px; }
-.xulosa > div { display: flex; justify-content: space-between; gap: 12px; }
-.xulosa b { font-variant-numeric: tabular-nums; white-space: nowrap; }
-.xulosa .jamisi { border-top: 1px solid var(--chiziq); padding-top: 9px; }
 /* Yangi berilgan */
 .mazmun .chip { background: var(--oq); border: 1.5px solid #8FA39B; border-radius: 10px; font-size: 15px; }
 .mazmun .chip.faol { background: var(--urgu); border-color: var(--urgu); color: #fff; }
 /* Kunlar bo'yicha: ism va summa — birinchi qatorda, qolgani pastda kichikroq */
-.b-tepa { display: flex; justify-content: space-between; align-items: baseline; gap: 12px; padding: 13px 16px; color: var(--sust); }
-.b-tepa b { color: var(--urgu); font-size: 20px; white-space: nowrap; font-variant-numeric: tabular-nums; }
 .b-kun { display: flex; justify-content: space-between; gap: 12px; padding: 9px 16px; background: var(--trek); color: var(--sust); font-size: 14.5px; font-weight: 600; font-variant-numeric: tabular-nums; }
 .b-qator { display: grid; grid-template-columns: minmax(0, 1fr) auto; gap: 2px 12px; width: 100%; text-align: left; border: 0; border-top: 1px solid var(--chiziq); background: none; padding: 12px 16px; font-variant-numeric: tabular-nums; }
-.b-kun + .b-qator { border-top: 0; }
-.b-qator:hover { background: #F7FAF9; }
+.b-kun + .b-qator, .b-qator:first-child { border-top: 0; }
+button.b-qator:hover { background: #F7FAF9; }
 .b-ism { font-size: 17px; font-weight: 650; overflow-wrap: anywhere; }
 .b-pul { font-size: 18px; font-weight: 700; text-align: right; white-space: nowrap; }
 .b-kim, .b-jami, .b-muddat { font-size: 14.5px; color: var(--sust); overflow-wrap: anywhere; }
@@ -436,7 +418,7 @@ html { scrollbar-gutter: stable; }
 html:has(.fon) { overflow: hidden; }   /* orqadagi sahifa aylanmaydi — ikkita aylantirish chizig'i chiqmasin */
 /* align-items: flex-start — tor oynada varaq pastga yopishtirilardi va sahifaning tepasi («Orqaga») ko'rinmay qolardi (22.12) */
 .fon.sahifa-fon { align-items: flex-start; padding: 0; background: var(--fon); overflow-y: auto; }
-.oyna.sahifa { max-width: 1480px; min-height: 100%; max-height: none; border-radius: 0; box-shadow: none; background: var(--fon); padding: 18px 16px 28px; gap: 16px; overflow: visible; }
+.oyna.sahifa { max-width: 760px; min-height: 100%; max-height: none; border-radius: 0; box-shadow: none; background: var(--fon); padding: 18px 16px 28px; gap: 16px; overflow: visible; }
 .oyna.sahifa::before { display: none; }
 /* «Orqaga» — pastga tushganda ham tepada turadi */
 .oyna.sahifa { padding-top: 0; }
@@ -450,17 +432,52 @@ html:has(.fon) { overflow: hidden; }   /* orqadagi sahifa aylanmaydi — ikkita 
   .oyna:not(.sahifa) { padding-top: 0; }
   .oyna:not(.sahifa) > .oyna-tepa { position: sticky; top: 0; z-index: 3; background: var(--oq); margin: 0 -18px; padding: 12px 18px 8px; }
 }
-.sahifa-nom { display: flex; flex-wrap: wrap; align-items: center; gap: 8px 20px; }
-.oyna.sahifa h2 { font-size: 28px; }
-.sahifa-tel { font-size: 21px; font-variant-numeric: tabular-nums; }
-.mijoz-sahifa { display: grid; grid-template-columns: minmax(0, 1fr); gap: 16px; align-items: start; }
-.mijoz-sahifa > .quti { padding: 20px; display: flex; flex-direction: column; gap: 10px; min-width: 0; }
-.mijoz-sahifa .yorliq { color: var(--sust); font-weight: 500; }
-.katta-son { font-size: 38px; line-height: 1.1; font-weight: 750; letter-spacing: -.02em; font-variant-numeric: tabular-nums; }
-.chap .hl { font-size: 16.5px; }
-.chap .juftlar { background: none; border-radius: 0; padding: 0; border-top: 1px solid var(--chiziq); margin-top: 6px; }
-.chap .juft { align-items: baseline; }
-.chap .juft > span:last-child { font-weight: 600; text-align: right; overflow-wrap: anywhere; }
+.sahifa-nom { display: flex; flex-wrap: wrap; align-items: baseline; justify-content: space-between; gap: 2px 20px; }
+.oyna.sahifa h2 { font-size: 26px; overflow-wrap: anywhere; }
+.sahifa-tel { font-size: 18px; font-variant-numeric: tabular-nums; }
+.mijoz-sahifa { display: flex; flex-direction: column; gap: 14px; }
+.yorliq { font-weight: 600; margin-bottom: 7px; }
+.katta-son { font-size: 34px; line-height: 1.15; font-weight: 750; letter-spacing: -.02em; font-variant-numeric: tabular-nums; overflow-wrap: anywhere; }
+/* Hisob qutisi: katta raqam, tagida bo'laklari */
+.hisob { overflow: hidden; }
+.hisob small { color: var(--sust); font-size: 15px; }
+.hisob-bosh { padding: 14px 16px 13px; }
+.hisob-bosh .hl { font-size: 16px; margin-top: 2px; }
+.hisob-qism { display: flex; border-top: 1px solid var(--chiziq); }
+.hisob-qism > div { flex: 1; padding: 9px 12px 10px 16px; min-width: 0; }
+.hisob-qism > div + div { border-left: 1px solid var(--chiziq); }
+.hisob-qism small { display: block; font-size: 14px; }
+.hisob-qism b { font-size: 17px; font-variant-numeric: tabular-nums; }
+.bosh-tepa { display: grid; gap: 12px; }
+.ikki-amal { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; }
+.ikki-amal > button { min-height: 54px; font-size: 17px; font-weight: 650; padding: 0 8px; }
+.usul-tanlov > button { min-height: 50px; }
+.usul-tanlov > .faol { background: var(--urgu); color: #fff; }
+.davr-qator, .boshqa-tepa { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 10px; }
+.boshqa-tepa .havola { display: inline-flex; align-items: center; gap: 10px; font-size: 19px; padding-left: 0; }
+.b-izoh { grid-column: 1 / -1; font-size: 14.5px; color: var(--sust); overflow-wrap: anywhere; }
+.b-kim.hl { font-weight: 600; }
+.h-otgan .b-kim.hl, .h-otgan .hisob-bosh .hl { color: var(--qizil); }
+.h-bugun .b-kim.hl { color: var(--yashil); }
+.b-jami.yashil { color: var(--yashil); font-weight: 600; }
+.usul { font-style: normal; font-weight: 600; font-size: 14px; border-radius: 6px; padding: 1px 7px; background: var(--trek); color: var(--matn); white-space: nowrap; }
+.usul.karta { background: #E4ECFA; color: #1F4B99; }
+.usul.yoq { color: var(--sust); }
+/* «Tarix» tugmasi va ro'yxati */
+.tarix-tugma { display: flex; align-items: center; gap: 14px; width: 100%; text-align: left; padding: 13px 16px; border: 1.5px solid var(--urgu); color: var(--urgu); }
+.tarix-tugma:hover { background: var(--urgu-och); }
+.tarix-tugma > span { flex: 1; min-width: 0; display: flex; flex-direction: column; }
+.tarix-tugma b { font-size: 18px; }
+.tarix-tugma small { color: var(--sust); font-size: 15px; }
+.tarix-tugma .ikon { width: 24px; height: 24px; }
+.yana-qarz { border: 0; text-align: left; width: 100%; font-weight: 600; }
+.t-qator.izohli .b-ism { font-size: 15.5px; font-weight: 500; }
+.t-qator.bekor .b-ism, .t-qator.bekor .b-pul { text-decoration: line-through; color: var(--sust); }
+.t-qator .t-bekor { grid-column: 1 / -1; justify-self: start; min-height: 32px; padding: 0; font-size: 14px; font-weight: 500; color: var(--sust); text-decoration: underline; text-underline-offset: 3px; }
+.batafsil { padding: 0 16px; background: var(--oq); border-radius: 14px; }
+.batafsil .juft { align-items: baseline; }
+.batafsil .juft > span:last-child { font-weight: 600; text-align: right; overflow-wrap: anywhere; }
+.tanla { max-height: 56vh; overflow-y: auto; }
 .teng { display: grid; grid-template-columns: repeat(auto-fit, minmax(150px, 1fr)); gap: 10px; }
 .teng > button { min-height: 50px; font-size: 16px; padding: 0 10px; }
 .teng.tez { grid-template-columns: repeat(4, minmax(0, 1fr)); }
@@ -468,30 +485,18 @@ html:has(.fon) { overflow: hidden; }   /* orqadagi sahifa aylanmaydi — ikkita 
 .xavf-joy { justify-content: flex-start; gap: 4px 14px; border-top: 1px solid var(--chiziq); padding-top: 8px; }
 .xavf-joy .havola { color: var(--sust); font-weight: 500; }
 .xavf-joy .havola.qizil { color: var(--qizil); margin-left: auto; }
-.oyna.sahifa h3 { margin: 0 0 6px; font-size: 19px; color: var(--matn); text-transform: none; letter-spacing: 0; font-weight: 650; }
-.oyna.sahifa .tarix { background: none; border-radius: 0; overflow: visible; }
-.oyna.sahifa .t-qator { position: relative; grid-template-columns: minmax(0, 1fr) auto; gap: 3px 14px; padding: 0 0 20px 26px; border: 0; }
-.oyna.sahifa .t-qator::before { content: ""; position: absolute; left: 3px; top: 6px; width: 10px; height: 10px; border-radius: 50%; background: var(--urgu); }
-.oyna.sahifa .t-qator::after { content: ""; position: absolute; left: 7px; top: 18px; bottom: -6px; width: 1.5px; background: #B9C8C2; }
-.oyna.sahifa .t-qator:last-child::after { display: none; }
-.t-qator .t-sana { grid-column: 1 / -1; font-size: 14px; }
-.t-qator .t-nom { font-size: 16px; font-weight: 500; overflow-wrap: anywhere; }
-.t-qator .t-kim { font-size: 14px; }
-.oyna.sahifa .t-qator .havola { min-height: 32px; justify-self: end; font-size: 14px; }
-.t-qator.bekor::before { background: #9AAAA3 !important; }
-.tor { display: inline; }
 
 @media (max-width: 759px) {
   .tepa { grid-template-columns: minmax(0, 1fr) auto; gap: 10px 12px; padding: 10px 16px; }
   .tepa h1 { font-size: 22px; white-space: nowrap; }
   .tepa .qidiruv { grid-column: 1 / -1; grid-row: 2; max-width: none; }
-  .tugma-matn, .amal-matn { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }
+  .tugma-matn { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }
   .tepa .asosiy, .oddiy { width: 44px; min-width: 44px; height: 44px; min-height: 44px; padding: 0; }
-  .amal { width: 46px; padding: 0; }
   .filtrlar { width: 100%; }
-  .filtr { flex: 1 1 130px; }
-  .bolimlar { gap: 18px; }
+  .filtr { flex: 1 1 130px; min-width: 0; }
+  .bolim { gap: 6px; }
   .katta-son { font-size: 31px; }
+  .yon { display: none; }
   .oyna.sahifa h2 { font-size: 23px; }
   .teng.tez { grid-template-columns: 1fr 1fr; }
 }
@@ -499,17 +504,12 @@ html:has(.fon) { overflow: hidden; }   /* orqadagi sahifa aylanmaydi — ikkita 
   .ilova, .oyna.sahifa { padding-left: 28px; padding-right: 28px; }
   .orqaga { margin: 0 -28px; padding: 0 28px; }
   .tepa { margin: 0 -28px; padding: 16px 28px; }
-  .tor { display: none !important; }
-  .keng { display: block; min-width: 0; overflow-wrap: anywhere; }
-  .qator, .sarlavha-qator { grid-template-columns: minmax(0, 1.5fr) minmax(0, 1fr) minmax(0, 1fr) 110px; padding: 10px 14px 10px 20px; }
-  .sarlavha-qator { display: grid; column-gap: 14px; margin-right: 150px; color: var(--sust); font-size: 14.5px; font-weight: 500; text-transform: none; letter-spacing: 0; }
-  .sarlavha-qator span:last-child { text-align: right; }
-  .qator-qut { grid-template-columns: minmax(0, 1fr) 136px; }
-  .amal { width: 136px; padding: 0 8px; }
-  .jami, .ajratgich { padding-left: 20px; padding-right: 20px; }
-  .b-tepa, .b-kun, .b-qator { padding-left: 20px; padding-right: 20px; }
+  .bolimlar { justify-content: flex-start; gap: 30px; }
+  .bosh-tepa { grid-template-columns: minmax(0, 1.4fr) minmax(0, 1fr); align-items: stretch; }
+  .bosh-tepa .ikki-amal { grid-template-columns: 1fr; }
+  .bosh-tepa .ikki-amal > button { min-height: 0; }
 }
-@media (min-width: 900px) { .mijoz-sahifa { grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); } }
+@media (max-width: 1079px) { .yon { display: none; } }
 @media (min-width: 1080px) { .ikki-qism { grid-template-columns: minmax(0, 1fr) 340px; } }
 @media (prefers-reduced-motion: no-preference) {
   .mazmun.kirish { animation: kir .3s var(--chiq) both; }

@@ -3,14 +3,14 @@
 // Matnlar birinchi marta ochgan, o'rgatilmagan odam uchun yozilgan (audit 24.10): har ekranda — keyingi qadam nima.
 import * as A from './amallar.mjs';
 import * as H from './hisob.mjs';
-import { API_URL } from './config.mjs';
-import { yukla, saqla, tozala, serverga, rasmOl, faylOl, firmaPraysYukla, filialSuratYukla, reimbYukla, yuklashManzil } from './store.mjs';
+import { API_URL, APTEKA } from './config.mjs';
+import { yukla, saqla, tozala, serverga, rasmOl, faylOl, firmaPraysYukla, filialSuratYukla, reimbYukla, webChiqish, yuklashManzil } from './store.mjs';
 import { retseptBosh, retseptIchida, retseptOrqaga, retseptRuxsat, retseptView } from './retsept.mjs';
 import { renderPunkt } from './punkt.mjs';
 import { serverSorovi, sinovdaBajar } from './ishlar.mjs';
 import { bandBolsaQayta, kutayotganKuzat, kutayotganMatn, kutayotganTashlangan, qoidaXatosi, sorovchi, urinishMatni } from './sorov.mjs';
 import { qarzXabari } from './xabar.mjs';
-import { guruhXato, h, holatniEsla, holatniTikla, input, ishQator, kartaSarlavha, kunNomi, mavzu, nav, ochiladi, otishdami, oynalarYopilganda, oyKey, orqagaQoy, pills, qaytaOchOynaga, qaytaOchXatomi, sahifaOtish, sana, sheet, svg, tasdiqlash, tgKechiktir, tgOrqagaUlash, toast, unut, vaqt, xatoJoyla, yordam, yozuvTugma } from './ui.mjs';
+import { guruhXato, h, holatniEsla, holatniTikla, input, ishQator, kartaSarlavha, kunNomi, mavzu, nav, ochiladi, otishdami, oynalarYopilganda, oyKey, orqagaQoy, pills, qaytaOchOynaga, qaytaOchXatomi, sahifaOtish, sana, sheet, svg, tasdiqlash, tgKechiktir, tgOrqagaUlash, webOrqagaUlash, toast, unut, vaqt, xatoJoyla, yordam, yozuvTugma } from './ui.mjs';
 import { KIRILL, kirillDom, kirillKuzat, kirillYut, yozuvKirillmi } from './kirill.mjs';
 import { renderDirektor } from './direktor.mjs';
 import { renderTaminotchi } from './taminotchi.mjs';
@@ -31,9 +31,13 @@ import { ikon } from './ikon.mjs';
 import { qrKerak, qrOyna, tasdiqHolati, tolovOyna, topshirKarta } from './qarz-mijoz.mjs';
 import { tanishuvAvto, tanishuvOch } from './tanishuv.mjs';
 import { daftarView } from './qarz-daftar.mjs';
+import { ekrandanmi, ekrangaQosh, ornatishTaklifi, qulfUlash, seansYop, webPanelOyna } from './web-panel.mjs';
 
 // Telegram skripti brauzerda ham WebApp obyektini yaratadi — haqiqiy Telegram'da initData bo'sh bo'lmaydi.
 const tg = window.Telegram && window.Telegram.WebApp && window.Telegram.WebApp.initData ? window.Telegram.WebApp : null;
+// 22.12: xodimlarning web paneli (/xodim/, xodim/xodim.mjs) — Telegram'siz, kirish shu telefon kaliti bilan.
+const web = !tg && globalThis.APTEKA_WEB ? globalThis.APTEKA_WEB : null;
+const kirish = () => (web ? web.kirish : tg.initData);
 if (tg) {
   tg.ready(); tg.expand();
   // Pastga surilganda ilova yopilib qolmasin (sahifa ichida aylantirish ishlayveradi). Telegram 7.7+.
@@ -63,7 +67,7 @@ const root = document.getElementById('app');
 
 // Serverga yuboruvchi (sorov.mjs): C1 kalit — xatodan keyin aynan shu so'rov qayta yuborilsa o'sha kalit (server ikki marta
 // yozmaydi); kech kelgan eski holat yangisining ustidan yozilmaydi. Oyna yopilib sahifa ko'ringach — eski kalitlar unutiladi.
-const sorov = sorovchi({ serverga, initData: () => tg.initData, korinadimi: () => !document.querySelector('.sheet-bg:not(.yopilmoqda)') });
+const sorov = sorovchi({ serverga, initData: kirish, korinadimi: () => !document.querySelector('.sheet-bg:not(.yopilmoqda)') });
 oynalarYopilganda(() => sorov.korildi());
 // 07.11: internet kutayotgan yozuvlar (sorov.mjs oflayn navbat) — tepada kichik belgi; son o'zgarsa faqat shu belgi yangilanadi.
 function navbatBelgi() {
@@ -99,8 +103,20 @@ const FORMA = { smenaOchish: 'ochish-', punktBemor: 'punkt-', defekturaYoz: 'def
 // Natija: muvaffaqiyatda — server natijasi (bo'sh bo'lsa true), takrorda — TAKROR (sorov.mjs), xatoda — null.
 // 401 (audit 09.11): Telegram kirish ma'lumoti eskirgan — amal ham, qidiruv ham endi o'tmaydi: tepada «Ilova eskirdi» va
 // «Ilovani yopish» (avval faqat xabar chiqib, xodim qayta-qayta bosardi).
+// Web panel kirishi yopilgan (direktor uzgan, muddati tugagan) — kirish sahifasiga; internet kutayotgan yozuvlar telefonda qoladi.
+// Direktorda PIN muddati tugagan (e.pin) — kirish saqlanadi, sahifa PIN so'raydi.
+function webTugadi(e) { eskirdi = true; if (!e.pin) seansYop(e.message); location.reload(); }
+function webChiqishSor() {
+  const n = kutayotganMatn();
+  tasdiqlash('Bu telefonda paneldan chiqilsinmi? Qayta kirish uchun yangi kod kerak bo\'ladi.' + (n ? ' Diqqat: ' + n + '.' : '')).then(async (ha) => {
+    if (!ha) return;
+    if (!(await webChiqish(kirish()))) { toast('Chiqib bo\'lmadi — internetni tekshirib, qayta bosing', 'xato'); return; }
+    seansYop(); location.reload();
+  });
+}
 function eskirdiTekshir(e) {
   if (!SERVER || !e || e.status !== 401 || eskirdi) return;
+  if (web) { webTugadi(e); return; }
   eskirdi = true; eskirgan = 'Ilova eskirdi — yopib, Telegram\'dan qayta oching';
   rerender({ fon: true });
 }
@@ -192,6 +208,7 @@ async function serverdanYukla(avto = 0) {
     if (!r) { clearTimeout(sekinT); return; }   // eski javob — undan keyingisi allaqachon qo'llangan
     S = r.holat; xato = null; eskirgan = null; eskirdi = false;
   } catch (e) {
+    if (web && e.status === 401) { clearTimeout(sekinT); webTugadi(e); return; }
     if (e.status === 400 && start && /ro'yxatda yo'q/.test(e.message)) {
       try {
         const r = await sorov.yubor('taklif_qabul', [start]);
@@ -331,6 +348,7 @@ function orqaga() {
   if (tab === 'inventar' && inventarOrqaga()) { render(true); return; }
   tab = qaytishTab; render(true);
 }
+if (web) webOrqagaUlash();
 tgOrqagaUlash();   // audit 06.11: markaziy — oyna, direktor/oddiy ichki sahifa, xodim Retsept/Bilimdon (ui.mjs orqagaQoy)
 // Bosh sahifadagi oylik — bosilgandagina ko'rinadi (audit 05.11: kassa oldida mijoz yoki hamkasb ko'rib qolmasin).
 let oylikKorin = false;
@@ -407,6 +425,7 @@ function boshView(m, x) {
 function menView(m, x) {
   oylikView(m, x);
   m.append(h('div', { class: 'card list' }, !fy('x_oyin') ? null : ishQator({ icon: 'oyin', rang: 'warn', sarlavha: 'Bilimdon', izoh: 'O\'yin va mashqlar — dorilarni yaxshiroq bilish uchun', onclick: () => { oyinBosh(); qaytishTab = 'men'; tab = 'oyin'; render(true); } }),
+    ...webQatorlar(x).map((q) => ishQator({ icon: 'more', rang: '', sarlavha: q.l, izoh: q.izoh, onclick: q.onclick })),
     // 07.11: eski ko'rinishdan yangisiga qaytish (Telegram ⋮ → Sozlamalar ham shu oynani ochadi).
     ishQator({ icon: 'more', rang: '', sarlavha: 'Ko\'rinish', izoh: 'Yangi ko\'rinishga qaytish, harf o\'lchami', onclick: () => xKorinish() })));
 }
@@ -736,6 +755,14 @@ function xBosh(m, x) {
   if (nk) m.append(nk);
 }
 
+// 22.12: Telegram'dagi ilovada — «Telefon ekraniga chiqarish» (web panel kodi); web panelda — ekranga qo'shish (hali qo'yilmagan
+// bo'lsa) va chiqish.
+function webQatorlar(x) {
+  if (!SERVER || APTEKA) return [];
+  if (!web) return [{ ikon: 'skan', rang: 'yashil', l: 'Telefon ekraniga chiqarish', izoh: 'Telegram\'siz ochiladigan panel', onclick: () => webPanelOyna(retseptCtx(x), x, true) }];
+  return [ekrandanmi() ? null : { ikon: 'skan', rang: 'yashil', l: 'Telefon ekraniga qo\'shish', izoh: 'Alohida ilovadek ochiladi', onclick: () => ekrangaQosh() },
+    { ikon: 'men', rang: 'kul', l: 'Paneldan chiqish', izoh: 'Shu telefonda', onclick: webChiqishSor }].filter(Boolean);
+}
 // Men (yangi): qarzlarim, oyligim (davomat bilan), Bilimdon, ko'rinish.
 function xMen(m, x) {
   const mine = S.qarzlar.filter((q) => q.xodimId === x.id && (q.holat === 'ochiq' || q.holat === 'ruxsat'));
@@ -749,32 +776,33 @@ function xMen(m, x) {
       fy('x_oyin') ? { ikon: 'oyin', rang: 'binafsha', l: 'Bilimdon', izoh: 'O\'yin va mashqlar — dorilarni yaxshiroq bilish uchun', onclick: () => { oyinBosh(); xOch('oyin'); } } : null].filter(Boolean) },
     { nom: 'Ilova', qatorlar: [
       { ikon: 'korinish', rang: 'kul', l: 'Ko\'rinish', izoh: 'Eski ko\'rinish, harf o\'lchami', onclick: () => xKorinish() },
-      { ikon: 'xabar', rang: 'yashil', l: 'Qanday ishlatiladi?', izoh: '3 ta qisqa ekran — asosiy joylar', onclick: () => tanishuvOch('xodim', { fy }) }] }]));
+      { ikon: 'xabar', rang: 'yashil', l: 'Qanday ishlatiladi?', izoh: '3 ta qisqa ekran — asosiy joylar', onclick: () => tanishuvOch('xodim', { fy }) },
+      ...webQatorlar(x)] }]));
 }
 
 // Prays-listdan qidirish (faqat o'qish — holat yangilanmaydi). Audit 09.11: xato endi yutilmaydi (avval [] — ekranda «Topilmadi»,
 // xodim mijozga «yo'q» derdi): server band (503) — o'zi qayta; boshqa xato — chaqiruvchiga (bolimlar.mjs «Qidirib bo'lmadi»).
 async function qidir(soz) {
   if (!SERVER) return A.praysQidir(soz);
-  try { return (await bandBolsaQayta(() => serverga('prays_qidir', [soz], tg.initData))).natija || []; } catch (e) { eskirdiTekshir(e); throw e; }
+  try { return (await bandBolsaQayta(() => serverga('prays_qidir', [soz], kirish()))).natija || []; } catch (e) { eskirdiTekshir(e); throw e; }
 }
 const chiqish = () => { kim = null; sessionStorage.removeItem('apteka-kim'); render(true); };
 // Faqat o'qiydigan so'rov (holat o'zgarmaydi): retseptlar ro'yxati.
 async function oqi(nom, ...args) {
   if (!SERVER) return sinovdaBajar(nom, S, (S.xodimlar || []).find((z) => z.id === kim) || { id: kim }, args);
   const [api, a] = serverSorovi(nom, args);
-  try { return (await bandBolsaQayta(() => serverga(api, a, tg.initData))).natija; } catch (e) { eskirdiTekshir(e); throw e; }   // server band (503) — o'zi qayta
+  try { return (await bandBolsaQayta(() => serverga(api, a, kirish()))).natija; } catch (e) { eskirdiTekshir(e); throw e; }   // server band (503) — o'zi qayta
 }
-const rasmniOl = (id) => (SERVER ? rasmOl(id, tg.initData) : Promise.resolve(null));
+const rasmniOl = (id) => (SERVER ? rasmOl(id, kirish()) : Promise.resolve(null));
 // yuklashManzil (07.11 tun) — telefonga yuklash havolasi (store.mjs; sinov rejimida yo'q).
 // rerender — aqlli: foydalanuvchi bosishi ichida darhol, fondan (javob keldi, taymer) — jamlab, bosish/yozish tugagach (pastda).
 const retseptCtx = (x) => ({ S, x, amal, amalX, amalFon, oqi, toast, rasmOl: rasmniOl, rerender, server: SERVER, tg,
   yuklashManzil: SERVER ? yuklashManzil : null });
 // Firma prayslari (30.10): faylni olish va saqlash — server band (503) bo'lsa o'zi qayta.
 // 08.11: surat — filial surati (filial-mijoz.mjs).
-const firmaCtx = SERVER ? { fayl: (id) => bandBolsaQayta(() => faylOl(id, tg.initData)), yukla: (b) => bandBolsaQayta(() => firmaPraysYukla(b, tg.initData)),
-  surat: (b) => bandBolsaQayta(() => filialSuratYukla(b, tg.initData)),
-  reimb: (b) => bandBolsaQayta(() => reimbYukla(b, tg.initData)) } : null;   // 13.11: DMED fayli (reimbursatsiya puli)
+const firmaCtx = SERVER ? { fayl: (id) => bandBolsaQayta(() => faylOl(id, kirish())), yukla: (b) => bandBolsaQayta(() => firmaPraysYukla(b, kirish())),
+  surat: (b) => bandBolsaQayta(() => filialSuratYukla(b, kirish())),
+  reimb: (b) => bandBolsaQayta(() => reimbYukla(b, kirish())) } : null;   // 13.11: DMED fayli (reimbursatsiya puli)
 
 // Ekranni chizish. tepaga (true yoki { tepaga }) — boshqa bo'limga o'tildi: sahifa boshidan.
 // Aks holda (yangi holat keldi, amaldan keyin) — aylantirish joyi, sahifadagi maydonlarga yozilgan qiymatlar va fokus saqlanadi.
@@ -812,7 +840,7 @@ function render(o) {
     root.textContent = '';
     root.append(h('div', { class: 'card warn', role: 'alert', style: 'margin:16px' }, kartaSarlavha('Ekran ochilmadi'),
       h('div', {}, 'Ilovada xatolik bo\'ldi. «Qayta urinish»ni bosing; takrorlansa — ilovani yopib qayta oching va direktorga ayting.'),
-      h('button', { class: 'p', onclick: () => { render(true); if (SERVER && tg) serverdanYukla(); } }, 'Qayta urinish')));
+      h('button', { class: 'p', onclick: () => { render(true); if (SERVER && (tg || web)) serverdanYukla(); } }, 'Qayta urinish')));
     return;
   } finally { tgKechiktir(false); }
   try { eskirganBelgi(); } catch (e) { /* belgisiz */ }
@@ -937,7 +965,7 @@ function panelChiz() {
   const x = kim && H.ishdagi(S.xodimlar.find((z) => z.id === kim), S);   // vaqtincha boshqa filialda bo'lsa — o'sha filial
   if (!x) return renderKirish();
   if (x.rol === 'direktor') {
-    return renderDirektor(root, { S, x, amal, amalX, toast, qidir, rerender, server: SERVER, logout: SERVER ? null : chiqish, retseptCtx: () => retseptCtx(x), firma: firmaCtx });
+    return renderDirektor(root, { S, x, amal, amalX, toast, qidir, rerender, server: SERVER, logout: SERVER ? null : chiqish, retseptCtx: () => retseptCtx(x), firma: firmaCtx, webQatorlar: webQatorlar(x) });
   }
   // 07.11: yangi ko'rinish standart; «Eski ko'rinish» (shu telefonda) — avvalgi panel o'zgarishsiz.
   sozlamaTugmasi(() => xKorinish());
@@ -955,12 +983,12 @@ const yopishTugma = (cls) => h('button', { class: cls, onclick: () => { try { if
 function renderServerKutish() {
   root.append(h('header', { class: 'top' }, h('div', { class: 't' }, h('h1', {}, 'Apteka'))));
   const m = h('main', {});
-  if (!tg && telegramdanOchilgan()) {
+  if (!tg && !web && telegramdanOchilgan()) {
     // Audit 06.11: Telegram ichida ochilgan, lekin Telegram skripti (vendor/telegram-web-app.js) kelmadi — internet.
     m.append(h('div', { class: 'card warn', role: 'alert' }, kartaSarlavha('Ilova yuklanmadi'),
       h('div', {}, 'Internet sekin yoki uzilgan — ilovaning bir fayli kelmadi. «Qayta urinish»ni bosing.'),
       h('button', { class: 'p', onclick: () => location.reload() }, 'Qayta urinish')));
-  } else if (!tg) {
+  } else if (!tg && !web) {
     m.append(h('div', { class: 'card' }, kartaSarlavha('Ilovani Telegram ichida oching'),
       h('div', { class: 'muted' }, 'Botdagi "Ochish" tugmasi yoki direktor yuborgan havola orqali.')));
   } else if (raqamKutish) {
@@ -986,8 +1014,10 @@ window.addEventListener('unhandledrejection', (ev) => { console.error('ushlanmag
 window.addEventListener('error', (ev) => { if (ev && ev.error) toast('Kutilmagan xato — ilovani yopib qayta oching', 'xato'); });
 
 render();
-if (SERVER && tg) {
+if (SERVER && (tg || web)) {
   serverdanYukla();
+  if (web) ornatishTaklifi(root);
+  if (web && web.rol === 'direktor') qulfUlash();
   // Ilovaga qaytganda — yangi holat (boshqa xodim smenani yopgan bo'lishi mumkin). Yozilgan qiymatlar saqlanadi; audit 09.11:
   // chizish fonda — maydonga yozilayotgan bo'lsa, yozib bo'lgach (focusout) chiziladi.
   document.addEventListener('visibilitychange', () => { if (document.visibilityState === 'visible' && S && !band) serverdanYukla(); });

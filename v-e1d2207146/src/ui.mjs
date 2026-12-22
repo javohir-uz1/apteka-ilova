@@ -166,7 +166,10 @@ export function ilovaniYopish() {
 export const qaytaOchEl = (matn = QAYTA_OCH_MATN) => h('div', { class: 'msg warn qayta-och', role: 'alert' }, h('span', {}, matn),
   h('button', { type: 'button', class: 's', onclick: ilovaniYopish }, 'Ilovani yopish'));
 // Oyna / sahifa boshida: kirish eski bo'lsa — ogohlantirish, aks holda null.
-export const qaytaOchOldin = (now = Date.now()) => (kirishEskimi(now) ? qaytaOchEl() : null);
+// 22.12: web panelda bu amallar umuman bajarilmaydi (server rad etadi) — oldindan aytiladi.
+export const qaytaOchOldin = (now = Date.now()) => (globalThis.APTEKA_WEB
+  ? h('div', { class: 'msg info' }, 'Xodim qo\'shish, bo\'shatish, havola, telefon va kalitlar — faqat Telegram\'dagi ilovada (xavfsizlik uchun).')
+  : kirishEskimi(now) ? qaytaOchEl() : null);
 // Server rad etganda ochiq oynaning tepasiga (sarlavha ostiga) — yozilganlar joyida qoladi; bir marta.
 export function qaytaOchOynaga(matn) {
   const o = oynalar[oynalar.length - 1];
@@ -195,7 +198,7 @@ function orqagaYangila() {
   if (tgKechik) return;
   asosiyQolla();   // 07.11 tun: Telegram asosiy tugmasi faqat o'z oynasi eng ustida bo'lsa ko'rinadi
   const tg = tgOl();
-  if (!tg) return;
+  if (!tg) { webOrqaYangila(); return; }
   try {
     const kor = !!(oynalar.length || panelOrqaga);
     if (tg.BackButton && kor !== tgOrqaKor) { tgOrqaKor = kor; if (kor) tg.BackButton.show(); else tg.BackButton.hide(); }
@@ -214,6 +217,19 @@ export function orqagaBos() {
   if (o) { (o.sorabYop || o.close)(); return true; }
   if (panelOrqaga) { panelOrqaga(); return true; }
   return false;
+}
+// 22.12: web panel (telefon ekranidagi ilova) — telefonning «orqaga» tugmasi/surishi ilovani yopib qo'ymasin: ichki sahifa yoki oyna
+// ochiq bo'lsa tarixga bitta qorovul yozuv qo'yiladi; «orqaga» uni oladi va bizning orqagaBos ishlaydi.
+let webOrqa = false, qorovul = false;
+function webOrqaYangila() {
+  if (!webOrqa || qorovul || !(oynalar.length || panelOrqaga)) return;
+  try { window.history.pushState({ orqa: 1 }, ''); qorovul = true; } catch (e) { /* qo'llamasa — oddiy */ }
+}
+export function webOrqagaUlash() {
+  if (webOrqa) return;
+  webOrqa = true;
+  qorovul = !!(window.history.state && window.history.state.orqa);
+  window.addEventListener('popstate', () => { qorovul = false; if (orqagaBos()) setTimeout(webOrqaYangila, 0); });
 }
 let orqagaUlangan = false;
 export function tgOrqagaUlash() {
