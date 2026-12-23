@@ -186,6 +186,8 @@ export function idIzi(id) {
 }
 export function kimIzi(initData) {
   try {
+    const w = /^web:([^:]+):/.exec(initData || '');   // 22.12: web panel — xodim id'si
+    if (w) return idIzi(w[1]);
     const u = new URLSearchParams(initData || '').get('user');
     const id = u && JSON.parse(u).id;
     if (!id) return '';

@@ -2899,3 +2899,22 @@ button.bb-saqla-qr { align-self: center; min-height: 44px; font-size: 15px; font
 .bb-holat { text-align: center; font-weight: 600; color: var(--muted); }
 .bb-holat.bb-ulandi { color: var(--kirim); }
 button.bb-qr-tugma { width: 100%; min-height: 52px; border-radius: 14px; font-size: 17px; font-weight: 700; }
+
+/* ---- Xodimlar web paneli (22.12): kirish sahifasi, kod oynasi, «ekranga qo'ying» taklifi ---- */
+.web-belgi { border-radius: 12px; flex: none; }
+.web-forma { display: flex; flex-direction: column; gap: 10px; }
+.web-forma label { font-weight: 600; }
+.web-forma .web-kod-maydon { font-size: 30px; font-weight: 700; letter-spacing: .08em; text-align: center; min-height: 64px; font-variant-numeric: tabular-nums; width: 100%; border: 1.5px solid var(--field-line); border-radius: var(--r-ctl); background: var(--solid); color: var(--ink); font-family: inherit; }
+.web-forma .web-kod-maydon::placeholder { color: var(--chev); opacity: 1; }
+.web-forma .web-kod-maydon[aria-invalid] { border-color: var(--red); }
+.card > h2:has(+ .web-qadam) { font-size: 19px; }
+.web-xato { color: var(--red); font-weight: 600; }
+.web-xato:empty, .web-kod-joy:empty { display: none; }
+.web-qadam { margin: 10px 0; padding-left: 22px; display: flex; flex-direction: column; gap: 8px; }
+.web-kod-joy { display: flex; flex-direction: column; gap: 10px; }
+.web-kod { font-size: 38px; font-weight: 700; letter-spacing: .06em; text-align: center; font-variant-numeric: tabular-nums; padding-top: 8px; color: var(--accent); }
+.web-kod-i { text-align: center; }
+.web-manzil span { overflow-wrap: anywhere; font-size: 15px; }
+.web-taklif { max-width: 528px; margin: max(10px, env(safe-area-inset-top)) auto 0; width: calc(100% - 32px); display: flex; align-items: center; gap: 8px; padding: 8px 6px 8px 14px; border-radius: 16px; background: var(--soft); color: var(--ink); font-size: 15px; line-height: 1.3; }
+.web-taklif span { flex: 1; min-width: 0; }
+.web-taklif .web-x { width: 44px; min-width: 44px; min-height: 44px; padding: 0; border: 0; background: none; color: var(--muted); font-size: 22px; box-shadow: none; }

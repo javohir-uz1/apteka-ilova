@@ -108,6 +108,10 @@ export const ISHLAR = {
   daftarKorish: [(S, men) => A.daftarKorish(S, men), () => ['daftar_korish', []]],
   daftarPinQoy: [(S, men, yangi, eski) => A.daftarPinQoy(S, men, yangi, eski), (yangi, eski) => ['daftar_pin_qoy', [String(yangi || ''), String(eski || '')]]],
   daftarPinTozala: [(S, men, id) => A.daftarPinTozala(S, men, id), (id) => ['daftar_pin_tozala', [id]]],
+  // 22.12: xodimning web paneli (web-panel.mjs) — kod, ulangan telefonlar, uzish.
+  webKodYarat: [() => { throw new Error('Sinov rejimida kod yo\'q'); }, (id) => ['web_kod_yarat', [id]]],
+  webQurilmalar: [() => [], (id) => ['web_qurilmalar', [id]]],
+  webQurilmaUz: [() => ({ ok: true }), (id) => ['web_qurilma_uz', [id]]],
   daftarFoizQoy: [(S, men, id, f) => A.daftarFoizQoy(S, men, id, f), (id, f) => ['daftar_foiz_qoy', [String(id || ''), Number(f) || 0]]],
   daftarLimitQoy: [(S, men, f, l) => A.daftarLimitQoy(S, men, f, l), (f, l) => ['daftar_limit_qoy', [String(f || ''), Number(l) || 0]]],
   taTaklifYarat: [(S, men, t) => A.taTaklifYarat(S, t), (t) => ['ta_taklif_yarat', [t]]],

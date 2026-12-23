@@ -39,6 +39,7 @@ import { hisobKarta, qisqaSana } from './taminot-hisob.mjs';
 import { taDorilarKarta, tahlilTa, tahlilView } from './taminot-tahlil.mjs';
 import { reimbView } from './reimb.mjs';
 import { raqobatView } from './raqobat.mjs';
+import { webPanelOyna } from './web-panel.mjs';
 import { daftarView } from './qarz-daftar.mjs';
 
 // Sahifalar nomi (sarlavha va global qidiruv — 07.11 tun, `globalQidir`).
@@ -598,7 +599,8 @@ export function renderDirektor(root, ctx) {
       { nom: 'Boshqa', qatorlar: [q('sozlama', 'Sozlamalar', 'Filiallar, xodimlar, limitlar'),
         { l: 'Oddiy rejim', n: '4 ta katta tugma, kam narsa', onclick: () => { rejimQoy(x.id, true); ctx.rerender(true); } },
         // 07.11: eski ko'rinishdan yangisiga qaytish (Telegram ⋮ → Sozlamalar ham shu oynani ochadi).
-        { l: 'Ko\'rinish', n: 'Yangi ko\'rinishga qaytish, harf o\'lchami', onclick: korinish }] }
+        { l: 'Ko\'rinish', n: 'Yangi ko\'rinishga qaytish, harf o\'lchami', onclick: korinish },
+        ...(ctx.webQatorlar || []).map((q) => ({ l: q.l, n: q.izoh, onclick: q.onclick }))] }
     ], { plitka: true }));
   }
 
@@ -1302,6 +1304,7 @@ function xodimlarBolim(m, ctx, go, korinish) {
     { nom: 'Ilova', qatorlar: [
       { ikon: 'sozlama', rang: 'kul', l: 'Sozlamalar', izoh: 'Filiallar, limitlar, kalitlar, zaxira', onclick: () => go('more', 'sozlama') },
       { ikon: 'korinish', rang: 'kul', l: 'Ko\'rinish', izoh: 'Eski ko\'rinish, harf o\'lchami', onclick: korinish },
+      ...(ctx.webQatorlar || []),   // 22.12: web panel — kod olish / ekranga qo'shish, chiqish
       { ikon: 'xabar', rang: 'yashil', l: 'Qanday ishlatiladi?', izoh: '3 ta qisqa ekran — asosiy joylar', onclick: () => tanishuvOch('direktor') },
       { ikon: 'oddiy', rang: 'kul', l: 'Oddiy rejim', izoh: '4 ta katta tugma, kam narsa', onclick: () => { rejimQoy(x.id, true); ctx.rerender(true); } }] }]));
 }
@@ -1510,6 +1513,7 @@ function xodimRoyxatView(m, ctx, x, fil) {
       } }, 'Saqlash'));
     }) }, 'Oylik'));
     if (faol && z.rol === 'sotuvchi') {
+      if (ctx.server && z.ulangan) tugmalar.push(h('button', { class: 's', onclick: () => webPanelOyna(ctx.retseptCtx(), z, false) }, 'Web panel: kod va telefonlar'));   // 22.12
       tugmalar.push(h('button', { class: 's', onclick: () => qoshimchaSheet(ctx, z, fil) }, z.qoshimchaFilial ? 'Ikkinchi ish joyini o\'zgartirish' : 'Ikkinchi ish joyi (2 smena)'));
       tugmalar.push(h('button', { class: 's', onclick: () => vaqtinchaSheet(ctx, z, fil) }, z.vaqtinchaFilial ? 'Filialini o\'zgartirish' : 'Vaqtincha boshqa filialga'));
       tugmalar.push(h('button', { class: 's', onclick: () => tasdiqlash(z.daraja === 2

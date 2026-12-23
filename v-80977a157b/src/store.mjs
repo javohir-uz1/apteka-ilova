@@ -40,11 +40,13 @@ const yuborFetch = (url, init, signal) => fetch(url, signal ? { ...init, signal 
 // Tanani o'qish: uzilsa (vaqt tugadi, «Load failed») — boshqa yo'l; JSON buzuq bo'lsa (Wi-Fi kirish sahifasi) — null, javob
 // keldi deb hisoblanadi (serverga xabar beradi: «tushunarsiz»).
 const tanaOqi = async (fn) => { try { return await fn(); } catch (e) { if (e && e.name === 'SyntaxError') return null; throw ulanmadi(e); } };
-const sarlavha = (initData) => ({ 'content-type': 'application/json', 'x-telegram-init-data': initData });
+// 22.12: web panel (web-panel.mjs) initData o'rnida 'web:<xodim id>:<kalit>' beradi — server uni X-Web-Kalit sarlavhasidan taniydi.
+const sarlavha = (initData) => ({ 'content-type': 'application/json',
+  ...(/^web:/.test(initData || '') ? { 'x-web-kalit': initData.split(':')[2] } : { 'x-telegram-init-data': initData }) });
 // Server kalitni (C1) e'tiborsiz qoldiradigan, lekin fayl yuboradigan yoki havola yaratadigan amallar (api.mjs OQISH/KALITSIZ):
 // zaxira yo'ldan qayta yuborilsa — direktorga ikkinchi fayl yoki «yangi bemor yo'q» xatosi (audit 06.11). Faqat bitta yo'l.
 export const BIR_YOL = new Set(['narx_yorliq', 'dorilar_excel', 'reimb_excel', 'taminot_excel', 'ta_excel', 'fayl_havola', 'punkt_excel', 'punkt_royxat_excel', 'zaxira', 'bot_ulash', 'taklif_yarat',
-  'ta_taklif_yarat', 'punkt_taklif', 'prays_kalit_yarat', 'kengaytma_kalit_yarat', 'daftar_kalit_yarat']);
+  'ta_taklif_yarat', 'punkt_taklif', 'prays_kalit_yarat', 'kengaytma_kalit_yarat', 'daftar_kalit_yarat', 'web_kod_yarat']);
 // 07.11 tun: telefonga yuklash manzili (Telegram downloadFile) — server bergan yo'l ('yuklash/<token>') hozir birinchi turgan,
 // ya'ni havola so'rovi o'tgan yo'lga (Supabase yoki Cloudflare o'tkazgichi — worker/index.js) qo'shiladi. To'liq https manzil.
 export function yuklashManzil(yolMatn) {
@@ -129,6 +131,30 @@ export async function reimbYukla(body, initData) {
   } catch (e) { throw Object.assign(new Error('Internet yo\'q — fayl saqlanmadi'), { tarmoq: true }); }
   if (!res.ok) throw Object.assign(new Error(b.xato || 'Fayl saqlanmadi'), { status: res.status });
   return b.natija;
+}
+
+// 22.12: web panelga kirish — bir martalik kod → { token, id, ism }; chiqish — shu telefon kaliti serverda yopiladi.
+export async function webKirish(kod, qurilma) {
+  let res, b = null;
+  try {
+    [res, b] = await yol.yubor(async (y, signal, ulandi) => {
+      const r = await yuborFetch(y + '/web_kirish', { method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify({ kod, qurilma }) }, signal);
+      ulandi();
+      return [r, await tanaOqi(() => r.json())];
+    });
+  } catch (e) { throw new Error('Internet yo\'q yoki server javob bermadi — qayta urinib ko\'ring'); }
+  if (!res.ok || !b || !b.natija || !b.natija.token) throw new Error((b && b.xato) || 'Server javobi tushunarsiz — qayta urinib ko\'ring');
+  return b.natija;
+}
+export async function webChiqish(kirish) {
+  try {
+    const r = await yol.yubor(async (y, signal, ulandi) => {
+      const j = await yuborFetch(y + '/web_chiqish', { method: 'POST', headers: sarlavha(kirish), body: '{}' }, signal);
+      ulandi();
+      return j;
+    });
+    return r.ok || r.status === 401;   // 401 — allaqachon yopilgan
+  } catch (e) { return false; }
 }
 
 // Serverga so'rov: { natija, holat, takror? } qaytaradi yoki foydalanuvchiga ko'rsatiladigan xato tashlaydi.
