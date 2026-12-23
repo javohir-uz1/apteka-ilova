@@ -17,14 +17,16 @@ if (location.hash) history.replaceState(history.state, '', location.pathname + l
 const korsat = (v) => { const d = String(v).replace(/\D/g, '').slice(0, 8); return d.length > 4 ? d.slice(0, 4) + ' ' + d.slice(4) : d; };
 const yozuv = (el) => { const k = yozuvKirillmi(); document.documentElement.classList.toggle(KIRILL, k); if (k) kirillDom(el); };
 
+const sarlavha = (izoh, qayta) => h('header', { class: 'top yh' },
+  h('img', { class: 'web-belgi', src: new URL('./ikon-192.png', import.meta.url).href, alt: '', width: '44', height: '44' }),
+  h('div', { class: 't' }, h('h1', {}, 'Apteka'), h('span', {}, izoh)), yozuvTugma(qayta));
+
 function kirishSahifa() {
   const eski = root.querySelector('#web-kod');
   if (eski) kod = eski.value;
   document.documentElement.classList.add('yangi-qobiq');
   const m = h('main', {});
-  root.replaceChildren(h('header', { class: 'top yh' },
-    h('img', { class: 'web-belgi', src: new URL('./ikon-192.png', import.meta.url).href, alt: '', width: '44', height: '44' }),
-    h('div', { class: 't' }, h('h1', {}, 'Apteka'), h('span', {}, 'Xodimlar paneli')), yozuvTugma(kirishSahifa)), m);
+  root.replaceChildren(sarlavha('Xodimlar va direktor paneli', kirishSahifa), m);
   if (xabar) m.append(h('div', { class: 'msg warn', role: 'status' }, xabar));
   // iPhone: ekrandagi ilovaning xotirasi Safari'nikidan alohida — brauzerda kirilsa, ekrandan ochganda yana kod so'raladi.
   if (iosmi() && !ekrandanmi() && !brauzerda) {
@@ -58,6 +60,7 @@ function kirishSahifa() {
   m.append(f, h('div', { class: 'card' }, h('h2', {}, 'Kodni qayerdan olaman?'),
     h('ol', { class: 'web-qadam' }, h('li', {}, 'Telegram\'da apteka botini oching va «Ochish»ni bosing.'),
       h('li', {}, 'Boshqa → Men va sozlamalar → ', h('b', {}, 'Telefon ekraniga chiqarish'), '.'), h('li', {}, '«Kod olish»ni bosing.')),
+    h('div', { class: 'muted' }, 'Direktor: Xodimlar → Telefon ekraniga chiqarish.'),
     h('div', { class: 'muted' }, 'Telegram ochilmasa — kodni direktordan so\'rang.')));
   if (!ekrandanmi()) m.append(h('button', { type: 'button', class: 's', onclick: () => ekrangaQosh() }, 'Telefon ekraniga qo\'shish'));
   yozuv(root);

@@ -9,7 +9,7 @@ import { oddiyRejimmi, rejimQoy, renderOddiy } from './oddiy.mjs';
 import { yozuvKirillmi, yozuvQoy } from './kirill.mjs';
 import { doira, RANGLAR } from './diagramma.mjs';
 import { BOT_USERNAME, UY_PULI } from './config.mjs';
-import { DEF_HOLAT, amalToast, aslNomEl, defBuyurtma, defYozOch, defKerakka, defQoldiqEl, defQoldiqXatoEl, defQoldiqYukla, defekturaYozKarta, keldiTasdiq, kelganKarta, nomTuzatOyna, praysQidiruv, yozganEl, yozganlar } from './bolimlar.mjs';
+import { DEF_HOLAT, amalToast, aslNomEl, defBuyurtma, defYozOch, defKerakka, defQaytaEl, defQoldiqEl, defQoldiqXatoEl, defQoldiqYukla, defekturaYozKarta, keldiTasdiq, kelganKarta, nomTuzatOyna, praysQidiruv, yozganEl, yozganlar } from './bolimlar.mjs';
 import { shtrixDirektor } from './shtrix.mjs';
 import { punktlarView, retseptBosh, retseptIchida, retseptOrqaga, retseptView } from './retsept.mjs';
 import { sanashXabari } from './xabar.mjs';
@@ -599,7 +599,8 @@ export function renderDirektor(root, ctx) {
       { nom: 'Boshqa', qatorlar: [q('sozlama', 'Sozlamalar', 'Filiallar, xodimlar, limitlar'),
         { l: 'Oddiy rejim', n: '4 ta katta tugma, kam narsa', onclick: () => { rejimQoy(x.id, true); ctx.rerender(true); } },
         // 07.11: eski ko'rinishdan yangisiga qaytish (Telegram ⋮ → Sozlamalar ham shu oynani ochadi).
-        { l: 'Ko\'rinish', n: 'Yangi ko\'rinishga qaytish, harf o\'lchami', onclick: korinish }] }
+        { l: 'Ko\'rinish', n: 'Yangi ko\'rinishga qaytish, harf o\'lchami', onclick: korinish },
+        ...(ctx.webQatorlar || []).map((q) => ({ l: q.l, n: q.izoh, onclick: q.onclick }))] }
     ], { plitka: true }));
   }
 
@@ -1303,6 +1304,7 @@ function xodimlarBolim(m, ctx, go, korinish) {
     { nom: 'Ilova', qatorlar: [
       { ikon: 'sozlama', rang: 'kul', l: 'Sozlamalar', izoh: 'Filiallar, limitlar, kalitlar, zaxira', onclick: () => go('more', 'sozlama') },
       { ikon: 'korinish', rang: 'kul', l: 'Ko\'rinish', izoh: 'Eski ko\'rinish, harf o\'lchami', onclick: korinish },
+      ...(ctx.webQatorlar || []),   // 22.12: web panel — kod olish / ekranga qo'shish, chiqish
       { ikon: 'xabar', rang: 'yashil', l: 'Qanday ishlatiladi?', izoh: '3 ta qisqa ekran — asosiy joylar', onclick: () => tanishuvOch('direktor') },
       { ikon: 'oddiy', rang: 'kul', l: 'Oddiy rejim', izoh: '4 ta katta tugma, kam narsa', onclick: () => { rejimQoy(x.id, true); ctx.rerender(true); } }] }]));
 }
@@ -2637,6 +2639,7 @@ function defQator(ctx, fil, d, narx) {
   return h('div', { class: 'item def-k def-' + d.holat, 'data-rk': d.nom },   // data-rk — ro'yxat harakati kaliti (ui.royxatHarakat)
     h('div', { class: 'def-bosh' }, h('b', { class: 'def-nom', 'data-asl': '' }, d.nom), h('span', { class: 'def-holat def-h-' + d.holat }, l)),
     h('div', { class: 'muted def-meta' }, meta),
+    defQaytaEl(d),   // 23.12: buyurtma berilgan dori yana yozilgan — ikki marta buyurtma bo'lmasin
     aslNomEl(d),   // 09.11: to'g'irlangan bo'lsa — xodim yozgani
     d.holat !== 'keldi' && ctx.server ? defQoldiqEl(ctx.retseptCtx(), d, fil, (t) => nomTuzatOyna(ctx, d, t)) : null,   // bizdagi qoldiq
     narx && ctx.server && firmaOchiq() ? defNarxQator(d.nom) : null,

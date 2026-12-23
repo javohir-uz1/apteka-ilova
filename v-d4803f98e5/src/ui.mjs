@@ -166,7 +166,10 @@ export function ilovaniYopish() {
 export const qaytaOchEl = (matn = QAYTA_OCH_MATN) => h('div', { class: 'msg warn qayta-och', role: 'alert' }, h('span', {}, matn),
   h('button', { type: 'button', class: 's', onclick: ilovaniYopish }, 'Ilovani yopish'));
 // Oyna / sahifa boshida: kirish eski bo'lsa — ogohlantirish, aks holda null.
-export const qaytaOchOldin = (now = Date.now()) => (kirishEskimi(now) ? qaytaOchEl() : null);
+// 22.12: web panelda bu amallar umuman bajarilmaydi (server rad etadi) — oldindan aytiladi.
+export const qaytaOchOldin = (now = Date.now()) => (globalThis.APTEKA_WEB
+  ? h('div', { class: 'msg info' }, 'Xodim qo\'shish, bo\'shatish, havola, telefon va kalitlar — faqat Telegram\'dagi ilovada (xavfsizlik uchun).')
+  : kirishEskimi(now) ? qaytaOchEl() : null);
 // Server rad etganda ochiq oynaning tepasiga (sarlavha ostiga) — yozilganlar joyida qoladi; bir marta.
 export function qaytaOchOynaga(matn) {
   const o = oynalar[oynalar.length - 1];

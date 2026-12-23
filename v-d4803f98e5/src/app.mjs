@@ -104,7 +104,7 @@ const FORMA = { smenaOchish: 'ochish-', punktBemor: 'punkt-', defekturaYoz: 'def
 // 401 (audit 09.11): Telegram kirish ma'lumoti eskirgan — amal ham, qidiruv ham endi o'tmaydi: tepada «Ilova eskirdi» va
 // «Ilovani yopish» (avval faqat xabar chiqib, xodim qayta-qayta bosardi).
 // Web panel kirishi yopilgan (direktor uzgan, muddati tugagan) — kirish sahifasiga; internet kutayotgan yozuvlar telefonda qoladi.
-function webTugadi(sabab) { eskirdi = true; seansYop(sabab); location.reload(); }
+function webTugadi(e) { eskirdi = true; seansYop(e.message); location.reload(); }
 function webChiqishSor() {
   const n = kutayotganMatn();
   tasdiqlash('Bu telefonda paneldan chiqilsinmi? Qayta kirish uchun yangi kod kerak bo\'ladi.' + (n ? ' Diqqat: ' + n + '.' : '')).then(async (ha) => {
@@ -115,7 +115,7 @@ function webChiqishSor() {
 }
 function eskirdiTekshir(e) {
   if (!SERVER || !e || e.status !== 401 || eskirdi) return;
-  if (web) { webTugadi(e.message); return; }
+  if (web) { webTugadi(e); return; }
   eskirdi = true; eskirgan = 'Ilova eskirdi — yopib, Telegram\'dan qayta oching';
   rerender({ fon: true });
 }
@@ -207,7 +207,7 @@ async function serverdanYukla(avto = 0) {
     if (!r) { clearTimeout(sekinT); return; }   // eski javob — undan keyingisi allaqachon qo'llangan
     S = r.holat; xato = null; eskirgan = null; eskirdi = false;
   } catch (e) {
-    if (web && e.status === 401) { clearTimeout(sekinT); webTugadi(e.message); return; }
+    if (web && e.status === 401) { clearTimeout(sekinT); webTugadi(e); return; }
     if (e.status === 400 && start && /ro'yxatda yo'q/.test(e.message)) {
       try {
         const r = await sorov.yubor('taklif_qabul', [start]);
@@ -964,7 +964,7 @@ function panelChiz() {
   const x = kim && H.ishdagi(S.xodimlar.find((z) => z.id === kim), S);   // vaqtincha boshqa filialda bo'lsa — o'sha filial
   if (!x) return renderKirish();
   if (x.rol === 'direktor') {
-    return renderDirektor(root, { S, x, amal, amalX, toast, qidir, rerender, server: SERVER, logout: SERVER ? null : chiqish, retseptCtx: () => retseptCtx(x), firma: firmaCtx });
+    return renderDirektor(root, { S, x, amal, amalX, toast, qidir, rerender, server: SERVER, logout: SERVER ? null : chiqish, retseptCtx: () => retseptCtx(x), firma: firmaCtx, webQatorlar: webQatorlar(x) });
   }
   // 07.11: yangi ko'rinish standart; «Eski ko'rinish» (shu telefonda) — avvalgi panel o'zgarishsiz.
   sozlamaTugmasi(() => xKorinish());

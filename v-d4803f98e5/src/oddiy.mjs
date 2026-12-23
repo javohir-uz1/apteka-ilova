@@ -195,6 +195,7 @@ export function renderOddiy(root, ctx) {
         (v) => { sozlamaQoy(x.id, { ...soz, katta: v === 'katta' }); ctx.rerender(true); }, 'Harf kattaligi')));
     const ekran = ctx.ekranTugmasi ? ctx.ekranTugmasi() : null;
     if (ekran) m.append(ekran);
+    (ctx.webQatorlar || []).forEach((q) => m.append(h('button', { type: 'button', class: 's', onclick: q.onclick }, q.l)));   // 22.12: web panel
     m.append(h('button', { type: 'button', class: 'link o-toliq', onclick: () => { rejimQoy(x.id, false); ctx.rerender(true); } }, 'To\'liq rejimga o\'tish'));
   }
 

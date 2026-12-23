@@ -6,7 +6,7 @@ import { h, kartaSarlavha, nusxaOl, qaytaOchOldin, sana, sheet, tasdiqlash } fro
 import { CF_API } from './config.mjs';
 
 export const WEB_MANZIL = CF_API.replace(/\/api$/, '/xodim/');
-const XOTIRA = 'apteka-web';        // { token, id }
+const XOTIRA = 'apteka-web';        // { token, id, rol }
 const XABAR = 'apteka-web-xabar';   // kirish sahifasida bir marta ko'rsatiladigan sabab
 
 const webda = () => !!globalThis.APTEKA_WEB;
@@ -18,7 +18,7 @@ export function seansOl() {
   } catch (e) { /* buzilgan — qayta kiriladi */ }
   return null;
 }
-export function seansQoy(r) { localStorage.setItem(XOTIRA, JSON.stringify({ token: r.token, id: r.id })); }
+export function seansQoy(r) { localStorage.setItem(XOTIRA, JSON.stringify({ token: r.token, id: r.id, rol: r.rol })); }
 export function seansYop(sabab) {
   try { localStorage.removeItem(XOTIRA); if (sabab) sessionStorage.setItem(XABAR, sabab); } catch (e) { /* yopiq xotira */ }
 }
@@ -107,6 +107,7 @@ export function webPanelOyna(ctx, z, ozi) {
     }).catch((e) => telJoy.replaceChildren(kartaSarlavha('Ulangan telefonlar'), h('div', { class: 'msg warn' }, (e && e.message) || 'Olinmadi')));
     box.append(...[qaytaOchOldin(),
       h('div', { class: 'muted' }, ozi ? 'Panel telefon ekranida alohida ilova bo\'lib turadi, Telegram\'ni ochish shart emas. Kod bir marta kiritiladi.'
+          + (z.rol === 'direktor' ? ' Kodni hech kimga bermang.' : '')
         : ['Xodim shu kodni o\'z telefonida bir marta kiritadi. Kodni faqat o\'ziga bering — u bilan ', h('span', { 'data-asl': '' }, z.ism), ' nomidan kiriladi.']),
       h('div', { class: 'line web-manzil' }, h('span', { 'data-asl': '' }, WEB_MANZIL.replace('https://', '')),
         h('button', { type: 'button', class: 'sm', onclick: () => nusxaOl(WEB_MANZIL, ctx.toast) }, 'Nusxa')),

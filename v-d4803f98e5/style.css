@@ -2918,3 +2918,7 @@ button.bb-qr-tugma { width: 100%; min-height: 52px; border-radius: 14px; font-si
 .web-taklif { max-width: 528px; margin: max(10px, env(safe-area-inset-top)) auto 0; width: calc(100% - 32px); display: flex; align-items: center; gap: 8px; padding: 8px 6px 8px 14px; border-radius: 16px; background: var(--soft); color: var(--ink); font-size: 15px; line-height: 1.3; }
 .web-taklif span { flex: 1; min-width: 0; }
 .web-taklif .web-x { width: 44px; min-width: 44px; min-height: 44px; padding: 0; border: 0; background: none; color: var(--muted); font-size: 22px; box-shadow: none; }
+
+/* 23.12: defektura — «oldin yozilgan» ogohlantirishi (yozishni to'xtatmaydi) va qayta yozilgan buyurtma */
+.def-ogoh { font-size: 15px; overflow-wrap: anywhere; }
+.def-qayta { color: var(--warn); font-weight: 600; font-size: 15px; }
