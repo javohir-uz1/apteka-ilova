@@ -146,19 +146,6 @@ export async function webKirish(kod, qurilma) {
   if (!res.ok || !b || !b.natija || !b.natija.token) throw new Error((b && b.xato) || 'Server javobi tushunarsiz — qayta urinib ko\'ring');
   return b.natija;
 }
-// 22.12: direktor PIN'i (shu telefonniki) → vaqtinchalik «ochiq» kalit. Xato: e.yopildi — telefon uzilgan (401), yangi kod kerak.
-export async function webPin(kirish, pin) {
-  let res, b = null;
-  try {
-    [res, b] = await yol.yubor(async (y, signal, ulandi) => {
-      const r = await yuborFetch(y + '/web_pin', { method: 'POST', headers: sarlavha(kirish), body: JSON.stringify({ pin }) }, signal);
-      ulandi();
-      return [r, await tanaOqi(() => r.json())];
-    });
-  } catch (e) { throw new Error('Internet yo\'q yoki server javob bermadi — qayta urinib ko\'ring'); }
-  if (res.ok && b && b.natija && b.natija.ochiq) return b.natija.ochiq;
-  throw Object.assign(new Error((b && b.xato) || 'Server javobi tushunarsiz — qayta urinib ko\'ring'), { yopildi: res.status === 401 });
-}
 export async function webChiqish(kirish) {
   try {
     const r = await yol.yubor(async (y, signal, ulandi) => {
@@ -199,7 +186,6 @@ export async function serverga(amal, args, initData, kalit) {
   if (!res.ok) {
     const e = new Error(body.xato || (res.status >= 500 ? 'Server javob bermadi — biroz kutib, qayta urinib ko\'ring' : 'Server xatosi (' + res.status + ')'));
     e.status = res.status;
-    if (body && body.pin) e.pin = body.pin;   // 22.12: direktor web paneli qulflangan — PIN kerak
     if (body && body.qaytaOch === true) e.qaytaOch = true;   // audit 11.11: «ilovani qayta oching» (yangi kirish talab)
     throw e;
   }

@@ -9,7 +9,7 @@ import { oddiyRejimmi, rejimQoy, renderOddiy } from './oddiy.mjs';
 import { yozuvKirillmi, yozuvQoy } from './kirill.mjs';
 import { doira, RANGLAR } from './diagramma.mjs';
 import { BOT_USERNAME, UY_PULI } from './config.mjs';
-import { DEF_HOLAT, amalToast, aslNomEl, defBuyurtma, defYozOch, defKerakka, defQoldiqEl, defQoldiqXatoEl, defQoldiqYukla, defekturaYozKarta, keldiTasdiq, kelganKarta, nomTuzatOyna, praysQidiruv, yozganEl, yozganlar } from './bolimlar.mjs';
+import { DEF_HOLAT, amalToast, aslNomEl, defBuyurtma, defYozOch, defKerakka, defQaytaEl, defQoldiqEl, defQoldiqXatoEl, defQoldiqYukla, defekturaYozKarta, keldiTasdiq, kelganKarta, nomTuzatOyna, praysQidiruv, yozganEl, yozganlar } from './bolimlar.mjs';
 import { shtrixDirektor } from './shtrix.mjs';
 import { punktlarView, retseptBosh, retseptIchida, retseptOrqaga, retseptView } from './retsept.mjs';
 import { sanashXabari } from './xabar.mjs';
@@ -2639,6 +2639,7 @@ function defQator(ctx, fil, d, narx) {
   return h('div', { class: 'item def-k def-' + d.holat, 'data-rk': d.nom },   // data-rk — ro'yxat harakati kaliti (ui.royxatHarakat)
     h('div', { class: 'def-bosh' }, h('b', { class: 'def-nom', 'data-asl': '' }, d.nom), h('span', { class: 'def-holat def-h-' + d.holat }, l)),
     h('div', { class: 'muted def-meta' }, meta),
+    defQaytaEl(d),   // 23.12: buyurtma berilgan dori yana yozilgan — ikki marta buyurtma bo'lmasin
     aslNomEl(d),   // 09.11: to'g'irlangan bo'lsa — xodim yozgani
     d.holat !== 'keldi' && ctx.server ? defQoldiqEl(ctx.retseptCtx(), d, fil, (t) => nomTuzatOyna(ctx, d, t)) : null,   // bizdagi qoldiq
     narx && ctx.server && firmaOchiq() ? defNarxQator(d.nom) : null,

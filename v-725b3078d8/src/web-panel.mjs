@@ -6,7 +6,7 @@ import { h, kartaSarlavha, nusxaOl, qaytaOchOldin, sana, sheet, tasdiqlash } fro
 import { CF_API } from './config.mjs';
 
 export const WEB_MANZIL = CF_API.replace(/\/api$/, '/xodim/');
-const XOTIRA = 'apteka-web';        // { token, id, rol, pinYoq? }
+const XOTIRA = 'apteka-web';        // { token, id, rol }
 const XABAR = 'apteka-web-xabar';   // kirish sahifasida bir marta ko'rsatiladigan sabab
 
 const webda = () => !!globalThis.APTEKA_WEB;
@@ -18,36 +18,12 @@ export function seansOl() {
   } catch (e) { /* buzilgan — qayta kiriladi */ }
   return null;
 }
-export function seansQoy(r) { localStorage.setItem(XOTIRA, JSON.stringify({ token: r.token, id: r.id, rol: r.rol, ...(r.rol === 'direktor' ? { pinYoq: true } : {}) })); }
-// Direktor PIN qo'ydi — keyingi ochilishda so'raladi (yangi PIN emas).
-export function seansPinBor() {
-  try { const s = JSON.parse(localStorage.getItem(XOTIRA)); delete s.pinYoq; localStorage.setItem(XOTIRA, JSON.stringify(s)); } catch (e) { /* bo'sh */ }
-}
+export function seansQoy(r) { localStorage.setItem(XOTIRA, JSON.stringify({ token: r.token, id: r.id, rol: r.rol })); }
 export function seansYop(sabab) {
   try { localStorage.removeItem(XOTIRA); if (sabab) sessionStorage.setItem(XABAR, sabab); } catch (e) { /* yopiq xotira */ }
 }
 export function seansXabari() {
   try { const m = sessionStorage.getItem(XABAR); sessionStorage.removeItem(XABAR); return m; } catch (e) { return null; }
-}
-
-// ---- Direktor: qulf ----
-// PIN'dan keyingi «ochiq» kalit faqat sahifa xotirasida: sahifa qayta ochilsa — yana PIN. 5 daqiqa tegilmasa — sahifa qayta yuklanadi
-// (xotira va ekrandagi raqamlar butunlay o'chadi). Fonda turganda taymer uxlaydi — qaytganda vaqt bo'yicha tekshiriladi.
-export const QULF_MS = 5 * 60e3;
-export function qulfUlash({ now = () => Date.now(), qulfla = () => location.reload() } = {}) {
-  let oxirgi = now(), boldi = false;
-  const tekshir = () => {
-    if (boldi || now() - oxirgi < QULF_MS) return false;
-    boldi = true;
-    document.documentElement.style.visibility = 'hidden';   // qayta yuklanguncha raqamlar ko'rinmasin
-    qulfla();
-    return true;
-  };
-  const tegdi = () => { if (!tekshir()) oxirgi = now(); };
-  for (const t of ['pointerdown', 'keydown', 'input', 'wheel']) document.addEventListener(t, tegdi, { capture: true, passive: true });
-  document.addEventListener('visibilitychange', () => { if (document.visibilityState === 'visible') tekshir(); }, true);
-  setInterval(tekshir, 15000);
-  return { tekshir };
 }
 
 // ---- Ekranga qo'shish ----
@@ -131,7 +107,7 @@ export function webPanelOyna(ctx, z, ozi) {
     }).catch((e) => telJoy.replaceChildren(kartaSarlavha('Ulangan telefonlar'), h('div', { class: 'msg warn' }, (e && e.message) || 'Olinmadi')));
     box.append(...[qaytaOchOldin(),
       h('div', { class: 'muted' }, ozi ? 'Panel telefon ekranida alohida ilova bo\'lib turadi, Telegram\'ni ochish shart emas. Kod bir marta kiritiladi.'
-          + (z.rol === 'direktor' ? ' Keyin shu telefon uchun PIN qo\'yasiz — panel har ochilganda so\'raladi. Kodni hech kimga bermang.' : '')
+          + (z.rol === 'direktor' ? ' Kodni hech kimga bermang.' : '')
         : ['Xodim shu kodni o\'z telefonida bir marta kiritadi. Kodni faqat o\'ziga bering — u bilan ', h('span', { 'data-asl': '' }, z.ism), ' nomidan kiriladi.']),
       h('div', { class: 'line web-manzil' }, h('span', { 'data-asl': '' }, WEB_MANZIL.replace('https://', '')),
         h('button', { type: 'button', class: 'sm', onclick: () => nusxaOl(WEB_MANZIL, ctx.toast) }, 'Nusxa')),

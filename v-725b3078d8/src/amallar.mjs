@@ -848,8 +848,9 @@ export function defekturaYoz(s, xodimId, nom, izoh) {
   const n = H.defNom(nom);
   if (n.length < 2 || n.length > 200) throw new Error('Dori nomini yozing');
   s.defektura = s.defektura || [];
-  const bor = s.defektura.find((d) => d.filialId === x.filialId && (d.holat === 'yangi' || d.holat === 'buyurtma') && d.nom.toLowerCase() === n.toLowerCase());
-  if (bor) throw new Error('Bu dori ro\'yxatda bor' + (bor.holat === 'buyurtma' ? ' — buyurtma berilgan' : ''));
+  // 23.12: ro'yxatda bo'lsa ham yoziladi; faqat o'zi yozgan ochiq yozuv ikki nusxa bo'lmaydi (SQL bilan bir xil).
+  const bor = s.defektura.find((d) => d.filialId === x.filialId && d.xodimId === xodimId && d.holat === 'yangi' && d.nom.toLowerCase() === n.toLowerCase());
+  if (bor) { const iz = String(izoh || '').trim(); if (iz) bor.izoh = iz; return bor.id; }
   const d = { id: yangiId('d'), nom: n, izoh: String(izoh || '').trim(), xodimId, filialId: x.filialId, ts: Date.now(), holat: 'yangi' };
   s.defektura.push(d);
   return d.id;
