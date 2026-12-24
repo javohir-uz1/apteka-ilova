@@ -192,7 +192,7 @@ function limitKarta(ctx, d) {
       h('span', {}, f.nom, h('small', { class: 'muted', style: 'display:block' }, f.limit ? 'ochiq ' + D.som(o) + ' / ' + D.som(f.limit) + ' so\'m' : 'ochiq ' + D.som(o) + ' so\'m · limit yo\'q')),
       h('button', { type: 'button', class: 'link', onclick: () => limitOyna(ctx, f, o) }, f.limit ? 'O\'zgartirish' : 'Limit qo\'yish')));
   }
-  c.append(h('div', { class: 'muted' }, 'Filialning ochiq qarzlari jami limitdan oshsa, sotuvchi kompyuterda yangi qarz yoza olmaydi — ortig\'ini direktor o\'z PIN\'i bilan yozadi. Eski qog\'oz daftardan kiritilgan qarzlar hisobga kirmaydi.'));
+  c.append(h('div', { class: 'muted' }, 'Filialning ochiq qarzlari jami limitdan oshsa, sotuvchi kompyuterda yangi qarz yoza olmaydi — ortig\'ini direktor o\'z PIN\'i bilan yozadi. Eski qog\'oz daftardan ko\'chirilgan summa hisobga kirmaydi, lekin uning ustiga yangi qo\'shilgani — kiradi.'));
   return c;
 }
 

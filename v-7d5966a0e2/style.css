@@ -2922,3 +2922,31 @@ button.bb-qr-tugma { width: 100%; min-height: 52px; border-radius: 14px; font-si
 /* 23.12: defektura — «oldin yozilgan» ogohlantirishi (yozishni to'xtatmaydi) va qayta yozilgan buyurtma */
 .def-ogoh { font-size: 15px; overflow-wrap: anywhere; }
 .def-qayta { color: var(--warn); font-weight: 600; font-size: 15px; }
+
+/* 23.12: defektura — ketma-ket tez yozish (daftardagidek): yozilganlar ro'yxati maydon ostida */
+.def-tez-s { font-size: 16px; color: var(--kirim); }
+.def-tez { display: flex; flex-direction: column; }
+.def-tez:empty { display: none; }
+.def-tez-q { display: flex; align-items: center; gap: 10px; min-height: 48px; border-top: 1px solid var(--sep); padding: 4px 0; }
+.def-tez-b { flex: none; width: 22px; text-align: center; font-weight: 700; color: var(--kirim); }
+.def-tez-q[data-holat="ketdi"] .def-tez-b { color: var(--muted); }
+.def-tez-q[data-holat="kut"] .def-tez-b { color: var(--warn); }
+.def-tez-q[data-holat="xato"] .def-tez-b { color: var(--red); }
+.def-tez-m { flex: 1; min-width: 0; overflow-wrap: anywhere; line-height: 1.3; }
+.def-tez-m b { font-weight: 600; }
+.def-tez-p { font-size: 14px; color: var(--muted); display: flex; flex-wrap: wrap; align-items: center; gap: 6px; }
+.def-tez-p:empty { display: none; }
+.def-tez-p > * { margin: 0; }
+.def-tez-q .def-tez-t { min-height: 44px; height: auto; padding: 8px 12px; border: 0; border-radius: 14px; background: var(--soft); color: var(--accent); font-size: 14px; font-weight: 600; text-align: left; box-shadow: none; }
+.def-tez-q .def-tez-i { flex: none; width: auto; min-height: 44px; padding: 0 4px; font-size: 14px; }
+.def-tez-q .def-tez-x { flex: none; width: 44px; min-width: 44px; min-height: 44px; padding: 0; border: 0; background: none; box-shadow: none; color: var(--muted); font-size: 22px; }
+.def-tez-iz { display: flex; gap: 8px; width: 100%; }
+.def-tez-iz input { flex: 1; min-width: 0; }
+.def-tez-iz button { flex: none; width: auto; }
+.def-tez-kir { flex-direction: row; flex-wrap: wrap; align-items: stretch; }
+.def-tez-kir label.f { flex: 1 0 100%; }
+.def-tez-kir .skan-tugma { flex: none; width: auto; min-height: 50px; align-self: stretch; }
+.def-tez-kir .p { flex: 1; width: auto; min-height: 50px; }
+.def-yoz .list button { width: 100%; min-width: 0; }
+.def-yoz .list button > span { min-width: 0; overflow-wrap: anywhere; }
+.def-yoz .list button > .muted { white-space: normal !important; text-align: right; flex: 0 0 38%; }

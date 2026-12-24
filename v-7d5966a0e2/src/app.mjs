@@ -14,7 +14,7 @@ import { guruhXato, h, holatniEsla, holatniTikla, input, ishQator, kartaSarlavha
 import { KIRILL, kirillDom, kirillKuzat, kirillYut, yozuvKirillmi } from './kirill.mjs';
 import { renderDirektor } from './direktor.mjs';
 import { renderTaminotchi } from './taminotchi.mjs';
-import { defYozQator, defekturaXodim, kelganKarta, praysQidiruv } from './bolimlar.mjs';
+import { defKutganYubor, defYozQator, defekturaXodim, kelganKarta, praysQidiruv } from './bolimlar.mjs';
 import { shtrixBormi, shtrixKarta, shtrixRoyxatOyna } from './shtrix.mjs';
 import { muddatiOtganKarta, muddatiOyna, muddatiXulosa, muddatiYuklanganmi, osonQidiruv } from './oson-qoldiq.mjs';
 import { narxXodimKarta } from './nazorat.mjs';
@@ -78,13 +78,17 @@ function navbatBelgi() {
   el.textContent = '⏳ ' + t + ' — internet kelganda o\'zi yuboriladi';
 }
 // Audit 07.11: navbatdagi yozuvni server rad etsa / eskirsa — jim yo'qolmasin: bir marta xabar.
+// 24.12: oxirgi ko'rsatilgani telefonda saqlanadi — ilova yopiq turganda eskirgan yozuvlar ham keyingi ochilishda aytiladi.
+const TASH_KALIT = 'apteka-tashlangan-korildi';
 let tashOxirgi = null;
 function tashlanganTekshir() {
-  const t = kutayotganTashlangan();
+  const boshi = Date.now();
+  const t = kutayotganTashlangan();   // eskirganlarni shu yerning o'zida tashlaydi (vaqti — hozir)
   const oxirgi = t.reduce((a, z) => Math.max(a, z.vaqt || 0), 0);
-  if (tashOxirgi === null) { tashOxirgi = oxirgi; return; }
+  if (tashOxirgi === null) { let v = null; try { v = localStorage.getItem(TASH_KALIT); } catch (e) { /* yopiq xotira */ } tashOxirgi = v === null ? boshi - 1 : Number(v) || 0; }
   const yangi = t.filter((z) => (z.vaqt || 0) > tashOxirgi);
   tashOxirgi = Math.max(tashOxirgi, oxirgi);
+  if (t.length) try { localStorage.setItem(TASH_KALIT, String(tashOxirgi)); } catch (e) { /* yopiq xotira */ }
   if (yangi.length) setTimeout(() => toast(yangi.length + ' ta yozuv serverga yetmadi va saqlanmadi — ekranni yangilab, qaytadan kiriting', 'xato'), 0);
 }
 try { tashlanganTekshir(); kutayotganKuzat(() => { navbatBelgi(); tashlanganTekshir(); }); } catch (e) { /* xotira yo'q — belgisiz */ }
@@ -199,6 +203,7 @@ async function amalFon(nom, ...args) {
 
 // Server rejimi: holatni olish. Ro'yxatda yo'q odam taklif havolasi bilan kirgan bo'lsa — avval ulanadi.
 // Ilovaga qaytganda ham chaqiriladi: kech kelgan javob undan keyin kelgan holat ustidan yozilmaydi.
+let defKutgan = false;
 async function serverdanYukla(avto = 0) {
   const start = tg && tg.initDataUnsafe && tg.initDataUnsafe.start_param;
   const sekinT = !S ? setTimeout(() => { if (!S && !xato) { sekin = true; rerender({ fon: true }); } }, 8000) : 0;
@@ -234,6 +239,7 @@ async function serverdanYukla(avto = 0) {
   }
   clearTimeout(sekinT); sekin = false;
   if (S) { kim = S.men.id; xatoTafsil = ''; }
+  if (S && !defKutgan) { defKutgan = true; defKutganYubor({ S, amalFon, toast }).catch(() => { /* keyingi ochilishda */ }); }   // 23.12
   // Audit 09.11: fon chizishi — ilovaga qaytganda (visibilitychange) yozayotgan maydon almashtirilmaydi, bosish yo'qolmaydi.
   rerender({ fon: true });
 }
@@ -603,7 +609,7 @@ let kutishTaymer = 0;   // pastki qism kutishi — bitta taymer (har chizishda y
 // Sinov uchun: Bosh kutish holatini tiklash (birinchi chizilish va taymer).
 export function boshUnut() { boshBirinchi = 0; clearTimeout(kutishTaymer); kutishTaymer = 0; }
 // Defektura yozish/ro'yxat konteksti (xodim): Bosh'dagi «Defekturaga yozish» oynasi va Dorilar · Kam qoldi.
-const defCtx = (x) => ({ S, amal, amalX, toast, qidir, oson: { ...retseptCtx(x), qidiruvYoq: !fy('x_qidiruv') } });
+const defCtx = (x) => ({ S, amal, amalX, amalFon, toast, qidir, oson: { ...retseptCtx(x), qidiruvYoq: !fy('x_qidiruv') } });
 function xBosh(m, x) {
   const ctx = retseptCtx(x);
   const qayta = () => { if (tab === 'bosh') rerender(); };
@@ -964,7 +970,7 @@ function panelChiz() {
   const x = kim && H.ishdagi(S.xodimlar.find((z) => z.id === kim), S);   // vaqtincha boshqa filialda bo'lsa — o'sha filial
   if (!x) return renderKirish();
   if (x.rol === 'direktor') {
-    return renderDirektor(root, { S, x, amal, amalX, toast, qidir, rerender, server: SERVER, logout: SERVER ? null : chiqish, retseptCtx: () => retseptCtx(x), firma: firmaCtx, webQatorlar: webQatorlar(x) });
+    return renderDirektor(root, { S, x, amal, amalX, amalFon, toast, qidir, rerender, server: SERVER, logout: SERVER ? null : chiqish, retseptCtx: () => retseptCtx(x), firma: firmaCtx, webQatorlar: webQatorlar(x) });
   }
   // 07.11: yangi ko'rinish standart; «Eski ko'rinish» (shu telefonda) — avvalgi panel o'zgarishsiz.
   sozlamaTugmasi(() => xKorinish());
