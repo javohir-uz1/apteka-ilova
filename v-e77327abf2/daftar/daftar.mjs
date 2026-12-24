@@ -1,7 +1,7 @@
 // Qarz daftar (10.12) — aptekadagi kompyuter ekranidagi dastur. Egasi: «qarz daftar kompyuter ekranida chiqishi kerak —
 // undirilmagan, muddati o'tgan; daftardagi qarzlarni o'zim kiritaman»; «exe qilamiz, hamma ko'radi».
 // Egasi qarorlari (10.12): qarz faqat shu yerda yoziladi va bekor qilinadi (telefonda — faqat ko'rish); «kim berdi» — xodim
-// PIN'i (4 raqam, Mini App'da o'zi qo'yadi); telefon majburiy (eski qog'oz daftar qarzida — yo'q, faqat direktor kiritadi);
+// PIN'i (4 raqam, Mini App'da o'zi qo'yadi); telefon ixtiyoriy (24.12: yozilmasa — bergan xodim javob beradi va qatorda ko'rinadi);
 // 1 kundan keyin xodim bekor/tahrir qila olmaydi — faqat direktor; yangi qarzga QR — mijoz skaner qilsa bot xabar yuboradi;
 // izohlar (ko'tarmadi, va'da — yangi muddat, pulsiz keldi); ustiga qo'shish — istalgan xodim o'z PIN'i bilan (15.12); foiz — direktor Mini App panelida qo'yadi (14.12),
 // to'lovni qabul qilgan xodimga. Hamyonlarga va kunlik daftarga yozmaydi. Yozuv o'chirilmaydi — bekor qilinadi.
@@ -18,7 +18,7 @@ const K = { kalit: 'daftar.kalit', xodim: 'daftar.xodim', filial: 'daftar.filial
   chek: 'daftar.chek' };   // 12.12: pul topshirish chekini chiqaradimi (asosiy filial id; bo'sh — chiqarmaydi). Filial tanlanmaydi (egasi)
 const CHEK_DAVR = 30000;   // zaxira: kutib turadigan so'rov zanjiri uzilsa (yoki eski Edge) — shu oraliqda qayta so'raladi
 const CHEK_KUT = 25;       // 16.12: server chekni shuncha soniyagacha kutib turadi (chek paydo bo'lsa ~1 s da qaytadi)
-export const VERSIYA = 'v14';   // sahifa versiyasi = sw.js KESH oxiri (test tekshiradi)
+export const VERSIYA = 'v15';   // sahifa versiyasi = sw.js KESH oxiri (test tekshiradi)
 const EXE = 'http://127.0.0.1:47219';   // QarzDaftar.exe 1.5 chek xizmati (faqat shu kompyuter ichida)
 
 export function ishgaTushir({ fetchFn = (...a) => fetch(...a), saqla = window.localStorage, ildiz = document.getElementById('ilova'), soat = () => Date.now(),
@@ -263,9 +263,11 @@ export function ishgaTushir({ fetchFn = (...a) => fetch(...a), saqla = window.lo
     return h('button', { class: 'b-qator qator h-' + q.holat + (qilindi ? ' qilindi' : '') + (S.yorit === q.id ? ' yoritilgan' : ''), type: 'button', 'data-k': 'q-' + q.id, onclick: () => tafsilotOyna(q.id) },
       h('b', { class: 'b-ism' }, q.ism, q.foiz ? h('span', { class: 'foiz-belgi', title: 'Undirgan xodimga foiz' }, q.foiz + '%') : null),
       h('b', { class: 'b-pul' }, D.som(q.holat === 'bekor' ? q.summa : q.qoldiq)),
-      h('span', { class: 'b-kim hl' }, D.holatKor(q)), h('span', { class: 'b-jami' }, tel ? D.telKor(tel).replace('+998 ', '') : 'telefoni yo\'q'),
+      h('span', { class: 'b-kim hl' }, D.holatKor(q)), h('span', { class: 'b-jami' }, tel ? D.telKor(tel).replace('+998 ', '') : telsizMatn(q)),
       iz ? h('span', { class: 'b-izoh oxirgi' }, D.izohMatn(iz, bugun())) : null);
   }
+  // 24.12 (egasi): telefonsiz qarzda telefon o'rnida — bergan xodim (u javob beradi). Eski daftar qarzini direktor kiritgan — u bergan emas.
+  const telsizMatn = (q) => (q.eski ? 'telefoni yo\'q' : kimNom(q.xodimId, q.kompyuter) + ' bergan');
   const filtrBor = () => !!(S.filial || S.kim);
 
   // «Boshqa»: qolgan ro'yxatlar — bittadan qator, soni va summasi bilan.
@@ -556,6 +558,7 @@ export function ishgaTushir({ fetchFn = (...a) => fetch(...a), saqla = window.lo
   function qarzOyna(q, { eski: eskiRejim = false } = {}) {
     const b = bugun();
     const eskimi = () => (q ? !!q.eski : eskiRejim);
+    const telShart = !!(q && q.tel && !q.eski);   // 24.12: telefon ixtiyoriy; yozilgani tahrirda o'chirilmaydi, faqat almashtiriladi
     const ism = h('input', { type: 'text', maxlength: 80, autocomplete: 'off', autofocus: true, value: q ? q.ism : '', placeholder: 'Masalan: Karimova Dilnoza' });
     const tel = h('input', { type: 'tel', autocomplete: 'off', value: q && q.tel ? q.tel.slice(4) : '', placeholder: '90 123 45 67' });
     // 15.12: qo'shimcha telefonlar (3 tagacha) — mijozning boshqa raqami yoki qarindoshiniki; qidiruvda ham topiladi.
@@ -599,6 +602,14 @@ export function ishgaTushir({ fetchFn = (...a) => fetch(...a), saqla = window.lo
           h('button', { class: 'havola', type: 'button', onclick: () => qoshOyna(x) }, 'Ustiga qo\'shish')]).flat());
         return;
       }
+      // Telefonsiz: shu ismli ochiq qarz — ustiga qo'shish taklifi (ismdosh bo'lishi mumkin, shuning uchun o'zi tanlaydi).
+      const ismli = eskiRejim || tel.value.replace(/\D/g, '') ? [] : D.ismOchiq(S.qarzlar, ism.value).slice(0, 3);
+      if (ismli.length) {
+        ogoh.hidden = false;
+        ogoh.append('Shu ismda ochiq qarz bor: ', ...ismli.map((x, i) => [i ? ', ' : '', h('b', {}, x.ism), ' — ' + D.som(x.qoldiq) + ' so\'m (' + D.holatMatn(x) + ') ',
+          h('button', { class: 'havola', type: 'button', onclick: () => qoshOyna(x) }, 'Ustiga qo\'shish')]).flat(), ' Boshqa odam bo\'lsa — davom eting.');
+        return;
+      }
       const o = D.otganBormi(S.qarzlar, ism.value, tel.value);
       if (o.length) { ogoh.hidden = false; ogoh.textContent = '⚠ Bu mijozning muddati o\'tgan qarzi bor: ' + o.map((x) => D.som(x.qoldiq) + ' so\'m (' + D.holatMatn(x) + ')').join(', '); return; }
       const u = D.telUlangan(S.qarzlar, tel.value);
@@ -612,12 +623,14 @@ export function ishgaTushir({ fetchFn = (...a) => fetch(...a), saqla = window.lo
       [ism, tel, summa, muddat, olingan, filial].forEach((x) => x.removeAttribute('aria-invalid'));
       const xato = (el, m) => { el.setAttribute('aria-invalid', 'true'); el.focus(); return new Error(m); };
       if (ism.value.trim().length < 2) throw xato(ism, 'Ism-familiyani yozing');
-      if (!eskimi() && tel.value.replace(/\D/g, '').length < 9) throw xato(tel, 'Telefon raqamini yozing (9 raqam) — mijozga eslatma va xabar uchun');
+      const telN = tel.value.replace(/\D/g, '').length;
+      if (telN ? telN < 9 : telShart) throw xato(tel, telN ? 'Telefon — 9 raqam (bilmasangiz, bo\'sh qoldiring)' : 'Telefonni o\'chirib bo\'lmaydi — yangisini yozing');
       for (const i of tellar) {
         i.removeAttribute('aria-invalid');
         const n = i.value.replace(/\D/g, '').length;
         if (n && n < 9) throw xato(i, 'Qo\'shimcha telefon — 9 raqam (keragi bo\'lmasa ✕ bilan olib tashlang)');
       }
+      if (!eskimi() && !telN && tellar.some((i) => i.value.replace(/\D/g, ''))) throw xato(tel, 'Raqamni shu yerga yozing — qo\'shimchasi ikkinchi raqam uchun');
       if (!s) throw xato(summa, 'Summani yozing');
       if (!eskimi() && !muddat.value) throw xato(muddat, 'Qaytarish kunini tanlang — masalan «+7 kun» tugmasini bosing');
       if (eskimi() && !olingan.value) throw xato(olingan, 'Olingan kunni tanlang');
@@ -644,6 +657,7 @@ export function ishgaTushir({ fetchFn = (...a) => fetch(...a), saqla = window.lo
       if (lOgoh && !direktorlar.includes(k.xodimId)) throw new Error(lOgoh.replace('⚠ ', '') + ' Ismlardan «Direktor»ni tanlang.');
       const telR = m.tel.replace(/\D/g, '');
       if (tq.kerak([['Mijoz', m.ism + (telR ? ' · ' + D.telKor('+998' + telR.slice(-9)) : '')],
+        telR || eskimi() ? null : ['Telefon', 'yozilmagan — ' + (xodimNom()[q ? q.xodimId : k.xodimId] || 'bergan xodim') + ' javob beradi'],
         m.tellar.length ? ['Qo\'shimcha tel.', m.tellar.map((t) => D.telKor('+998' + t.replace(/\D/g, '').slice(-9))).join(', ')] : null, ['Qarz', somKor(m.summa)],
         eskimi() ? ['Olingan', sanaNom(m.olingan)] : null,
         ['Qaytaradi', m.muddat ? sanaNom(m.muddat) + (eskimi() ? '' : ' (' + (D.kunSon(m.muddat) - D.kunSon(b)) + ' kundan keyin)') : '—'],
@@ -707,7 +721,8 @@ export function ishgaTushir({ fetchFn = (...a) => fetch(...a), saqla = window.lo
     const forma = h('form', { class: 'forma', novalidate: true },
       !q && eskiRejim ? h('div', { class: 'belgi-qator' }, 'Eski qog\'oz daftardan — faqat direktor. Telefon ixtiyoriy, o\'tgan sana bilan.') : null,
       maydon('Ism-familiya *', ism), ogoh,
-      h('div', { class: 'ikki' }, h('label', { class: 'maydon' }, h('span', {}, eskimi() ? 'Telefon' : 'Telefon *'), h('div', { class: 'tel' }, h('span', {}, '+998'), tel)),
+      h('div', { class: 'ikki' }, h('label', { class: 'maydon' }, h('span', {}, telShart ? 'Telefon *' : 'Telefon (ixtiyoriy)'), h('div', { class: 'tel' }, h('span', {}, '+998'), tel),
+        eskimi() || telShart ? null : h('small', { class: 'kichik' }, 'Yozilmasa — bergan xodim javob beradi')),
         maydon(!eskimi() && limitBor() ? 'Filial *' : 'Filial', filial, limitJoy)),
       h('div', { class: 'maydon tellar-qut' }, tellarJoy, telQosh),
       maydon('Qancha qarz? (so\'m) *', summa.qut, summa.soz),
@@ -835,7 +850,7 @@ export function ishgaTushir({ fetchFn = (...a) => fetch(...a), saqla = window.lo
     };
     o = oyna((topQarz(id) || {}).ism || 'Qarz', ichi, { yangila: () => true, sahifa: true, ozi: () => tafsilotOyna(id), tepaQosh: () => {
       const q = topQarz(id);
-      if (!q || !q.tel) return [h('span', { class: 'kichik' }, 'telefoni yo\'q')];
+      if (!q || !q.tel) return [h('span', { class: 'kichik' }, 'telefoni yo\'q' + (q && !q.eski ? ', ' + telsizMatn(q) : ''))];
       const m = D.telKor(q.tel).replace('+998 ', '');
       return [h('button', { class: 'havola sahifa-tel', type: 'button', title: 'Raqamdan nusxa olish',
         onclick: () => { Promise.resolve(win.navigator.clipboard && win.navigator.clipboard.writeText(D.telKor(q.tel))).then(() => bildir('Raqam nusxa olindi: ' + m), () => bildir(m)); } }, m)];
@@ -874,7 +889,7 @@ export function ishgaTushir({ fetchFn = (...a) => fetch(...a), saqla = window.lo
     const tanla = (q) => { o.ozi = () => tolovTanla(i.value); tolovOyna(q); };
     const chizR = () => { const r = topildi();
       joy.replaceChildren(...(r.length ? r.slice(0, 30).map((q) => h('button', { class: 'b-qator qator h-' + q.holat, type: 'button', onclick: () => tanla(q) }, h('b', { class: 'b-ism' }, q.ism), h('b', { class: 'b-pul' }, D.som(q.qoldiq)),
-        h('span', { class: 'b-kim hl' }, D.holatKor(q)), h('span', { class: 'b-jami' }, q.tel ? D.telKor(q.tel).replace('+998 ', '') : 'telefoni yo\'q'))) : [boshMatn(i.value.trim() ? 'Topilmadi.' : 'Mijozni qidiring.', 'Ismini yoki telefonining oxirgi 4 raqamini yozing.')]),
+        h('span', { class: 'b-kim hl' }, D.holatKor(q)), h('span', { class: 'b-jami' }, q.tel ? D.telKor(q.tel).replace('+998 ', '') : telsizMatn(q)))) : [boshMatn(i.value.trim() ? 'Topilmadi.' : 'Mijozni qidiring.', 'Ismini yoki telefonining oxirgi 4 raqamini yozing.')]),
       ...(r.length > 30 ? [h('div', { class: 'jami' }, 'Yana ' + (r.length - 30) + ' ta bor — aniqroq yozing')] : [])); };
     i.addEventListener('input', chizR);
     i.addEventListener('keydown', (e) => { if (e.key === 'Enter') { e.preventDefault(); const r = topildi(); if (i.value.trim() && r.length === 1) tanla(r[0]); } });

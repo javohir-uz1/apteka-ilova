@@ -165,7 +165,7 @@ button:disabled { opacity: .5; cursor: not-allowed; }
 .kulrang { min-height: 40px; border-radius: 11px; padding: 0 14px; border: 0; background: var(--trek); color: var(--matn); font-weight: 500; font-size: 14px; }
 .kulrang:hover { background: rgba(118, 118, 128, .2); }
 .xavf-joy { display: flex; justify-content: space-between; align-items: center; gap: 12px; flex-wrap: wrap; margin-top: 8px; padding-top: 14px; border-top: .5px solid var(--chiziq); }
-.bildirish { position: fixed; left: 50%; bottom: 20px; transform: translateX(-50%); z-index: 20; display: flex; align-items: center; gap: 10px;
+.bildirish { position: fixed; left: 50%; width: max-content; bottom: 20px; transform: translateX(-50%); z-index: 20; display: flex; align-items: center; gap: 10px;
   max-width: calc(100% - 24px); background: #1C1C1E; color: #fff; border-radius: 14px; padding: 8px 8px 8px 16px; box-shadow: var(--soya-2); font-size: 14.5px; }
 .bildirish span { flex: 1; min-width: 0; }
 .bildirish .havola { color: #7FD6C7; min-height: 40px; padding: 0 8px; }

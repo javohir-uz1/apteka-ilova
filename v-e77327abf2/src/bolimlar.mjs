@@ -1,6 +1,6 @@
 // Xodim va direktor uchun umumiy bo'limlar: prays-list qidiruvi va defektura (kam qolgan dorilar).
 import * as H from './hisob.mjs';
-import { h, input, kartaSarlavha, ochiqEsla, sana, sheet, tasdiqlash, vaqt, xatoJoyla } from './ui.mjs';
+import { h, input, kartaSarlavha, ochiqEsla, sana, sheet, tasdiqlash, vaqt } from './ui.mjs';
 import { osonEskimi, osonKarta, osonVaqtEl } from './oson-qoldiq.mjs';
 import { mijozQism } from './mijoz.mjs';
 import { skanerTugma } from './shtrix-skan.mjs';
@@ -31,13 +31,13 @@ const PRAYS_KESH = new Map();
 const PRAYS_KESH_MS = 10 * 60e3;
 // Qidiruv maydoni: yozgan sari (biroz kutib) prays-listdan topadi. tanlansa(nom) berilsa — natijani bosish mumkin.
 // k — sahifadagi maydon kaliti (ekran qayta chizilganda yozilgani saqlanadi).
-// qoshimcha(soz) → [{nom, izoh}] — praysdan oldin ko'rsatiladigan nomlar (masalan defekturada allaqachon bor dori);
+// qoshimcha(soz) → [{nom, izoh}] — praysdan oldin ko'rsatiladigan nomlar (ixtiyoriy);
 // topilmasa(soz) → element — hech narsa topilmaganda (masalan "Praysda yo'q — o'zim yozaman" tugmasi).
-export function praysMaydon(ctx, { yorliq = 'Dori nomi', tanlansa = null, cheklov = 30, k = null, qoshimcha = null, topilmasa = null, misol = 'trombo 150' } = {}) {
+export function praysMaydon(ctx, { yorliq = 'Dori nomi', tanlansa = null, cheklov = 30, k = null, qoshimcha = null, topilmasa = null, misol = 'trombo 150', klav = null } = {}) {
   const f = input(yorliq, { inputmode: 'search', placeholder: 'Masalan: ' + misol, autocomplete: 'off', k });
   const natija = h('div', { class: 'list' });
   let navbat = 0, taymer = null;
-  const tugma = (nom, ong) => h('button', { type: 'button', class: 's', style: 'justify-content:space-between;text-align:left;height:auto;padding:10px 12px',
+  const tugma = (nom, ong) => h('button', { type: 'button', class: 's', 'data-klav': klav, style: 'justify-content:space-between;text-align:left;height:auto;padding:10px 12px',   // klav 'qoldir' — bosilgach klaviatura ochiq qoladi (ui.mjs)
     onclick: () => { f.qiymat(nom); natija.textContent = ''; tanlansa(nom); } }, h('span', { 'data-asl': '' }, nom), h('span', { class: 'muted', style: 'white-space:nowrap' }, ong));
   // 06.11: server xatoni kechirib qidiradi (prays + Oson katalogi): narx va Oson'dagi qoldiq; aniq topilmasa — «shunga o'xshash».
   const izoh = (q) => (q.tax ? '≈ ' : '') + [q.narx ? H.som(q.narx) : '', q.soni == null ? '' : Number(q.soni) > 0 ? 'bizda bor' : 'tugagan'].filter(Boolean).join(' · ');   // ≈ — taxminiy moslik
@@ -174,75 +174,184 @@ function yanaRoyxat(konteyner, items, qator, kalit) {
   return konteyner;
 }
 
+// 23.12 (egasi: «oldindan bor deb ko'rsatayabdi, shuni olib tashla — shunchaki ogohlantirib qo'ysa bo'ldi»): ro'yxatdagi dori taklif
+// qilinmaydi va yozishni to'xtatmaydi — faqat ogohlantirish: qaysi dori, qaysi filialda, holati.
+function defBorMatn(S, g, soz) {
+  if (String(soz || '').trim().length < 3) return null;
+  const mos = g.filter((d) => H.qidiruvMos(soz, d.nom));
+  if (!mos.length) return null;
+  const fil = (id) => ((S.filiallar || []).find((f) => f.id === id) || {}).nom || id;
+  return ['⚠ Oldin yozilgan: ', ...mos.slice(0, 2).flatMap((d, i) => [i ? '; ' : null, h('b', { 'data-asl': '' }, d.nom), ' — ',
+    h('span', { 'data-asl': '' }, d.filiallar.map(fil).join(', ')), d.holat === 'buyurtma' ? ' · buyurtma berilgan' + (d.holatTs ? ' ' + sana(d.holatTs) : '') : ' · kerak']),
+    mos.length > 2 ? ' va yana ' + (mos.length - 2) + ' ta' : null, '. Baribir yozsangiz bo\'ladi.'].filter(Boolean);
+}
+// Buyurtma berilgan dori yana yozilgan bo'lsa (guruh «Kerak»ka qaytadi) — ikki marta buyurtma qilinmasin.
+export function defQaytaMatn(d) {
+  if (d.holat !== 'yangi') return null;
+  const b = (d.yozuvlar || []).filter((z) => z.holat === 'buyurtma');
+  return b.length ? '⚠ Buyurtma berilgan edi ' + sana(Math.max(...b.map((z) => z.holatTs || z.ts || 0))) + ' — yana yozildi' : null;
+}
+export const defQaytaEl = (d) => { const t = defQaytaMatn(d); return t ? h('div', { class: 'def-qayta' }, t) : null; };
+// Yozilgan, lekin serverga hali yetmagan nomlar shu telefonda turadi: xodim bir nechtasini tez yozib ilovani darhol yopsa ham
+// yo'qolmaydi — keyingi ochilishda yuboriladi (12 soatgacha, faqat o'sha xodim nomidan). Aslida yetib borgan bo'lsa — server
+// o'zining ochiq yozuvini qaytaradi, ikki nusxa bo'lmaydi (20261223040000_defektura_takror).
+const DEF_KUT = 'apteka-defektura-kut';
+const kutOl = () => { try { const l = JSON.parse(localStorage.getItem(DEF_KUT) || '[]'); return Array.isArray(l) ? l.filter((z) => z && typeof z.nom === 'string') : []; } catch (e) { return []; } };
+const kutQoy = (l) => { try { if (l.length) localStorage.setItem(DEF_KUT, JSON.stringify(l.slice(-100))); else localStorage.removeItem(DEF_KUT); } catch (e) { /* yopiq xotira */ } };
+const kutKim = (S) => (S && S.men && S.men.id) || '';
+const kutQosh = (S, nom) => kutQoy([...kutOl(), { nom, m: kutKim(S), t: Date.now() }]);
+const kutOlib = (S, nom) => { const l = kutOl(), m = kutKim(S), i = l.findIndex((z) => z.nom === nom && z.m === m); if (i >= 0) { l.splice(i, 1); kutQoy(l); } };
+// app.mjs: birinchi holat kelgach, bir marta.
+export async function defKutganYubor(ctx) {
+  const m = kutKim(ctx.S), chegara = Date.now() - 12 * 3600e3;
+  kutQoy(kutOl().filter((z) => z.t > chegara));
+  const l = kutOl().filter((z) => z.m === m);
+  let n = 0;
+  for (const z of l) { const r = await ctx.amalFon('defekturaYoz', z.nom, ''); kutOlib(ctx.S, z.nom); if (r != null) n++; }
+  if (n) ctx.toast('Oldingi safar yozilgan ' + n + ' ta dori yuborildi ✓');
+  return n;
+}
+// «Shumi?» uchun: nomning undoshlari (birinchi 3 tasi) bir xil bo'lsa — o'xshash (trambapol ~ Тромбопол; bint ≁ Бисопролол).
+const suyak = (s) => H.qidiruvKalit(String(s || '').replace(/\d+/g, ' ')).replace(/[^a-z]|[aeiouy]/g, '').slice(0, 3);
+export const oxshashNom = (a, b) => { const x = suyak(a), y = suyak(b); return x.length >= 2 && x === y; };
 // Xodim: kam qolgan dorini yozadi; hamma filiallar ro'yxatini ko'radi (boshqa xodimlar yozganini ham).
-// Prays yuklangan bo'lsa — dori ro'yxatdan tanlanadi (bitta dori har xil nom bilan yozilmasin): praysdan yoki
-// defekturada allaqachon bor nomdan. Praysda umuman yo'q dori — "Ro'yxatda yo'q" tugmasi yoki «Qo'shish», tasdiq bilan.
-let defTanlangan = null;
-// Defekturaga yozish formasi — xodim sahifasida (karta) va direktor Defekturasida («+ Dori yozish» oynasi, 08.11:
-// "Defektura direktor ham yoza olishi kerak"). Server defektura_yoz — yozgan odamning (samarali) filialiga.
+// 23.12 (egasi: «hodimlar yana eski daftarga yozishni boshlabdi — ideal qilib ber, yozish muammo tug'dirmasin»): daftardagidek ketma-ket
+// yozish. Nom + Enter (yoki taklifni bir bosish) — darhol ro'yxatda, maydon bo'shaydi, oyna ochiq qoladi. Hech narsa so'ralmaydi va
+// kutilmaydi: server fonda (amalFon), internet yo'q bo'lsa — navbatda (sorov.mjs OFLAYN). Nom bazadagiga o'xshasa — «Shumi?» yozilgandan
+// KEYIN, ixtiyoriy (avval «Shu dorimi?» oynasi yozishni to'xtatardi — 06.11). Nomni direktor ham keyin to'g'irlaydi.
 export function defekturaYozKarta(ctx, o = {}) {
   const { S } = ctx;
   const praysBor = !!(S.prays && S.prays.soni);
   const g = H.defekturaGuruh((S.defektura || []).filter((d) => d.holat !== 'keldi'));
-  const izoh = input('Izoh (ixtiyoriy)', { inputmode: 'text', placeholder: 'Masalan: mijoz so\'radi', k: 'def-izoh' });
-  const yoz = (nom) => ctx.amalX(xatoJoyla([[q.f, /dori|nom|ro'yxatda/i]]), 'defekturaYoz', nom, izoh.i.value)
-    .then((ok) => { if (ok) { defTanlangan = null; ctx.toast('Ro\'yxatga qo\'shildi ✓'); if (o.yozildi) o.yozildi(); } });
-  const q = praysMaydon(ctx, {
-    yorliq: 'Qaysi dori kam qoldi?', cheklov: 6, k: 'def-nom', misol: 'парацетамол',
-    tanlansa: (nom) => { defTanlangan = H.defNom(nom); q.f.xato(''); },
-    qoshimcha: (soz) => g.filter((d) => H.qidiruvMos(soz, d.nom)).slice(0, 3).map((d) => ({ nom: d.nom, izoh: 'ro\'yxatda bor' })),
-    topilmasa: praysBor ? (soz) => h('button', { type: 'button', class: 'link', onclick: () => {
-      const v = H.defNom(soz);
-      if (v.length < 2) return;
-      tasdiqlash('«' + v + '» — prays-listda yo\'q dori sifatida yozilsinmi? Nomini to\'liq va dozasi bilan yozganingizni tekshiring.').then((ha) => ha && yoz(v));
-    } }, 'Ro\'yxatda yo\'q — «' + H.defNom(soz) + '» deb yozish') : null
-  });
-  const card = h('div', { class: 'card' + (o.oynada ? ' def-yoz' : '') }, o.oynada ? null : kartaSarlavha('Defektura — kam qolgan dori'),
-    h('div', { class: 'muted' }, praysBor ? 'Nomini yoza boshlang: ro\'yxatda bo\'lsa — tanlang (hamma bir xil nom bilan yozsin). Aptekada yo\'q dori bo\'lsa — to\'liq yozib «Qo\'shish»ni bosing. Son kerak emas.'
-      : 'Nomini to\'liq yozing (dozasi bilan). Son kerak emas.' + (o.oynada ? '' : ' Direktor buyurtma beradi.')),
-    q.el, q.natija, izoh.el,
-    h('button', { class: 'p', onclick: () => {
-      const v = H.defNom(q.f.i.value);
-      if (v.length < 2) { q.f.xato('Dori nomini yozing'); q.f.i.focus(); return; }
-      // 06.11 (foydalanuvchi: "biror dorini yozsa bazadan qarab «shumi?» deb so'rashi kerak — bizda bor yoki oldin bo'lgan
-      // dorilardan bo'lishi kerak"): ro'yxatdan tanlanmagan bo'lsa — bazadan (prays, Oson katalogi, defektura) eng yaqinlari
-      // ko'rsatiladi; hech biri bo'lmasa — o'zi yozgani, tasdiq bilan (aptekada umuman bo'lmagan dori ham yoziladi — 28.10).
-      if (v !== defTanlangan) { shumi(v); return; }
-      yoz(v);
-    } }, 'Qo\'shish'));
-  let shumiKetyapti = false;
-  function shumi(v) {
-    if (shumiKetyapti) return;   // qayta audit: «Qo'shish» ikki marta bosilsa — bitta oyna
-    shumiKetyapti = true;
-    const ozimcha = () => tasdiqlash('«' + v + '» — bazada (bizda bor va oldin bo\'lgan dorilar orasida) topilmadi. Shu nom bilan yozilsinmi? Nomini to\'liq va dozasi bilan yozganingizni tekshiring.')
-      .then((ha) => ha && yoz(v));
-    const ruyxatda = g.filter((d) => H.qidiruvMos(v, d.nom)).slice(0, 2).map((d) => ({ nom: d.nom, izoh: 'defekturada bor' }));
-    // Audit 09.11: qidiruv xatosi (internet, server band) — «bazada topilmadi» deb so'ralmaydi (tanilmagan nom yozilib ketardi):
-    // xabar, forma o'zgarmaydi; xodim qayta «Qo'shish»ni bosadi.
-    Promise.resolve().then(() => (ctx.qidir ? ctx.qidir(v) : [])).then((r) => {
-      shumiKetyapti = false;
-      const bor = new Set(ruyxatda.map((z) => H.qidiruvKalit(z.nom)));
-      const t = [...ruyxatda, ...(r || []).filter((z) => !bor.has(H.qidiruvKalit(z.nom))).slice(0, 4 - ruyxatda.length)
-        .map((z) => ({ nom: z.nom, izoh: [z.narx ? H.som(z.narx) : '', z.soni == null ? '' : Number(z.soni) > 0 ? 'bizda bor' : 'oldin bo\'lgan'].filter(Boolean).join(' · ') }))];
-      if (!t.length) { ozimcha(); return; }
-      sheet('Shu dorimi?', (box, close) => {
-        box.append(h('div', { class: 'muted' }, 'Siz «' + v + '» deb yozdingiz. Bazada shunga o\'xshash dorilar bor — to\'g\'risini tanlang:'));
-        t.forEach((z) => box.append(h('button', { type: 'button', class: 's shumi-t', onclick: () => {
-          close(); const n = H.defNom(z.nom); q.f.qiymat(n); defTanlangan = n; yoz(n);
-        } }, h('span', { 'data-asl': '' }, z.nom), z.izoh ? h('span', { class: 'muted' }, z.izoh) : null)));
-        box.append(h('button', { type: 'button', class: 'link', onclick: () => { close(); ozimcha(); } }, 'Hech biri emas — «' + v + '» deb yozish'));
-      }, { fokus: false });
-    }, () => {
-      shumiKetyapti = false;
-      if (ctx.toast) ctx.toast('Bazadan tekshirib bo\'lmadi — internetni tekshirib, «Qo\'shish»ni qayta bosing', 'xato');
+  const bir = (a, b) => H.defNom(a).toLowerCase() === H.defNom(b).toLowerCase();
+  const oldingi = new Set((S.defektura || []).map((d) => d.id));   // bor yozuvlar (shu oynada yozilganlari ham qo'shiladi)
+  const yubor = ctx.amalFon || (ctx.oson && ctx.oson.amalFon) || ctx.amal;
+  const uuid = (r) => (typeof r === 'string' && r ? r : null);   // takror / navbatda — id yo'q
+  let navbat = Promise.resolve();   // tartib bilan: daftardagi ketma-ketlik saqlansin
+  const ketma = (fn) => { const p = navbat.then(fn); navbat = p.catch(() => {}); return p; };
+
+  const q = praysMaydon(ctx, { yorliq: 'Dori nomi', cheklov: 4, k: 'def-nom', misol: 'парацетамол', klav: 'qoldir', tanlansa: (nom) => { qosh(nom, true); } });
+  const maydon = q.f.i;
+  maydon.setAttribute('enterkeyhint', 'send');
+  maydon.setAttribute('spellcheck', 'false');
+  const ogoh = h('div', { class: 'msg warn def-ogoh', role: 'status', hidden: true });
+  const ogohYangila = () => { const t = defBorMatn(S, g, maydon.value); ogoh.hidden = !t; ogoh.replaceChildren(...(t || [])); };
+  maydon.addEventListener('input', ogohYangila);
+  ogohYangila();   // ekran qayta chizilganda — yozilgani turibdi
+  const sarl = h('h3', { class: 'def-tez-s', role: 'status', hidden: true });
+  const royxat = h('div', { class: 'def-tez' });
+  const tayyor = h('button', { type: 'button', class: 's', hidden: !o.oynada, onclick: () => { if (H.defNom(maydon.value).length >= 2) qosh(maydon.value); if (o.yop) o.yop(); } }, 'Tayyor');
+  const sanoq = () => { const n = royxat.children.length; sarl.hidden = !n; sarl.textContent = 'Yozildi: ' + n + ' ta'; };
+  const bosha = () => { maydon.value = ''; maydon.dispatchEvent(new window.Event('input')); maydon.focus(); };   // kutilayotgan qidiruv ham bekor
+
+  // Bitta yozilgan dori qatori: holati, «Shumi?» (ixtiyoriy), izoh, ×.
+  function qatorQil(nom, tanlangan) {
+    let id = null, holat = 'ketdi', takror = false;   // takror — o'zining eski yozuvi qaytdi
+    const belgi = h('span', { class: 'def-tez-b', 'aria-hidden': 'true' }, '…');
+    const nomEl = h('b', { 'data-asl': '' }, nom);
+    const past = h('div', { class: 'def-tez-p' });
+    const ochir = h('button', { type: 'button', class: 'def-tez-x', 'aria-label': 'O\'chirish: ' + nom, hidden: true }, '×');
+    const izohT = h('button', { type: 'button', class: 'link def-tez-i', hidden: true }, '+ izoh');
+    const el = h('div', { class: 'def-tez-q' }, belgi, h('div', { class: 'def-tez-m' }, nomEl, past), izohT, ochir);
+    const qoy = (yangi, matn) => {
+      holat = yangi; el.dataset.holat = yangi;
+      belgi.textContent = { ketdi: '…', ok: '✓', kut: '⏳', xato: '!' }[yangi];
+      ochir.hidden = !(yangi === 'ok' && id && !takror) && yangi !== 'xato';
+      izohT.hidden = !(yangi === 'ok' && id);
+      past.replaceChildren(...(matn ? [matn] : []));
+    };
+    const yoz = () => {
+      qoy('ketdi');
+      const yozNom = nom;
+      kutQosh(S, yozNom);
+      return ketma(() => yubor('defekturaYoz', yozNom, '')).then((r) => {
+        kutOlib(S, yozNom);
+        if (r == null) {
+          qoy('xato', h('button', { type: 'button', class: 'link', onclick: yoz }, 'Yozilmadi — qayta yuborish'));
+          if (!el.isConnected && ctx.toast) ctx.toast('«' + nom + '» yozilmadi — qaytadan yozing', 'xato');
+          return;
+        }
+        id = uuid(r); takror = !!id && oldingi.has(id);   // × eski yozuvni o'chirib yubormasin
+        if (id) oldingi.add(id);
+        if (r && r.navbatda) { qoy('kut', 'Internet kelganda o\'zi yuboriladi'); return; }
+        qoy('ok', takror ? 'Buni oldin ham yozgansiz' : null);
+        if (!tanlangan && id && !takror) shumi();
+      });
+    };
+    // Bazadagi o'xshash nomlar — yozilgandan keyin; bosilsa to'g'ri nom yoziladi, so'ng eskisi o'chadi (xato bo'lsa — hech biri yo'qolmaydi).
+    const shumi = () => Promise.resolve().then(() => (ctx.qidir ? ctx.qidir(nom) : [])).then((r) => {
+      const t = (r || []).filter((z) => z && z.nom);
+      if (holat !== 'ok' || !el.isConnected || !t.length || t.some((z) => bir(z.nom, nom)) || g.some((d) => bir(d.nom, nom))) return;
+      const yaqin = t.filter((z) => oxshashNom(nom, z.nom)).slice(0, 2);
+      if (!yaqin.length) return;
+      past.replaceChildren(h('span', { class: 'muted' }, 'Shumi? (ixtiyoriy)'), ...yaqin.map((z) => h('button', { type: 'button', class: 'def-tez-t', 'data-asl': '', onclick: () => {
+        const yangi = H.defNom(z.nom), eskiId = id;
+        qoy('ketdi');
+        ketma(() => yubor('defekturaYoz', yangi, '')).then((r2) => {
+          const id2 = uuid(r2);
+          if (!id2) { qoy('ok', r2 == null ? 'Nom almashmadi — o\'zingiz yozgani qoldi' : null); return null; }
+          nom = yangi; nomEl.textContent = yangi; ochir.setAttribute('aria-label', 'O\'chirish: ' + yangi); id = id2; takror = oldingi.has(id2); oldingi.add(id2); qoy('ok');
+          return id2 === eskiId ? null : ketma(() => yubor('defekturaOchir', eskiId));
+        });
+      } }, z.nom)));
+    }).catch(() => { /* taklifsiz — dori baribir yozilgan */ });
+    ochir.addEventListener('click', () => {
+      if (holat === 'xato') { el.remove(); sanoq(); return; }
+      const o1 = id;
+      qoy('ketdi');
+      ketma(() => yubor('defekturaOchir', o1)).then((r) => { if (r == null) { qoy('ok'); return; } el.remove(); sanoq(); });
     });
+    izohT.addEventListener('click', () => {
+      const i = h('input', { type: 'text', maxlength: '200', placeholder: 'Masalan: mijoz so\'radi', 'aria-label': 'Izoh: ' + nom });
+      const saqla = () => {
+        const v = i.value.trim();
+        if (!v) { qoy('ok'); return; }
+        qoy('ketdi', v);
+        // Server: o'zining «Kerak»dagi yozuvi qaytadi va izohi yangilanadi (20261223040000_defektura_takror).
+        ketma(() => yubor('defekturaYoz', nom, v)).then((r) => { qoy('ok', r == null ? 'Izoh saqlanmadi' : v); });
+      };
+      i.addEventListener('keydown', (e) => { if (e.key === 'Enter') { e.preventDefault(); saqla(); maydon.focus(); } });
+      izohT.hidden = true;
+      past.replaceChildren(h('div', { class: 'def-tez-iz' }, i, h('button', { type: 'button', class: 'sm', onclick: () => { saqla(); maydon.focus(); } }, 'Saqlash')));
+      i.focus();
+    });
+    return { el, yoz };
   }
-  return card;
+  function qosh(matn, tanlangan) {
+    const nom = H.defNom(matn);
+    if (!nom && royxat.children.length) { maydon.focus(); return; }   // Enter ikki marta bosildi — xato emas
+    if (nom.length < 2) { q.f.xato('Dori nomini yozing'); maydon.focus(); return; }
+    if (nom.length > 200) { q.f.xato('Nom juda uzun'); maydon.focus(); return; }
+    const z = qatorQil(nom, tanlangan);
+    royxat.prepend(z.el);   // oxirgi yozilgani — tepada (klaviatura ochiqda ham ko'rinadi)
+    sanoq(); bosha(); z.yoz();
+  }
+  // Ko'p qatorli matn qo'yilsa (Telegram'dan, eslatmadan) — har qator alohida dori.
+  maydon.addEventListener('paste', (e) => {
+    const m = e.clipboardData && e.clipboardData.getData('text');
+    const l = String(m || '').split(/\r?\n/).map((s) => H.defNom(s.replace(/^\s*(?:\d{1,2}[.)]\s+|[-•*]\s+)/, ''))).filter((s) => s.length >= 2 && s.length <= 200);
+    if (l.length < 2) return;
+    e.preventDefault();
+    l.slice(0, 40).forEach((s) => qosh(s, l.length > 10));   // ko'p bo'lsa — «Shumi?» so'rovlarisiz (server chegarasi)
+    if (l.length > 40 && ctx.toast) ctx.toast('Birdaniga 40 tagacha — qolgan ' + (l.length - 40) + ' tasini alohida qo\'ying', 'xato');
+  });
+  const qoshT = h('button', { type: 'submit', class: 'p', 'data-klav': 'qoldir' }, 'Qo\'shish');
+  q.el.classList.add('def-tez-kir');
+  // Forma: Enter hamma klaviaturada (Android'da keydown 'Enter' har doim ham kelmaydi) — submit.
+  const forma = h('form', { novalidate: true, autocomplete: 'off' }, q.el);
+  forma.addEventListener('submit', (e) => { e.preventDefault(); qosh(maydon.value); });
+  q.el.append(qoshT);   // «Qutidan» bilan bir qatorda — klaviatura ochiqda takliflar ham ko'rinsin
+  // Bosganda klaviatura yopilib-ochilmasin: fokus maydonda qoladi.
+  [q.natija, qoshT].forEach((e) => e.addEventListener('mousedown', (x) => x.preventDefault()));
+  return h('div', { class: 'card' + (o.oynada ? ' def-yoz' : '') }, o.oynada ? null : kartaSarlavha('Defektura — kam qolgan dori'),
+    forma, ogoh, q.natija, sarl, royxat,
+    h('div', { class: 'muted' }, (praysBor ? 'Yozib «Qo\'shish»ni bosing yoki chiqqan nomni tanlang' : 'Yozib «Qo\'shish»ni bosing') + ' — darhol yoziladi, keyingisini yozavering. Klaviaturadagi 🎤 bilan aytsangiz ham bo\'ladi.'),
+    tayyor);
 }
 
-// «Defekturaga yozish» oynasi (xodim va direktor): prays/Oson'dan tanlash, «Shu dorimi?», ro'yxatda yo'q dori — tasdiq bilan.
+// «Defekturaga yozish» oynasi (xodim va direktor): ketma-ket yozish, «Tayyor» — yopish.
 export function defYozOch(ctx) {
-  sheet('Defekturaga yozish', (box, close) => box.append(defekturaYozKarta(ctx, { oynada: true, yozildi: close })));
+  sheet('Defekturaga yozish', (box, close) => box.append(defekturaYozKarta(ctx, { oynada: true, yop: close })));
 }
 // Direktor Bugun'dagi kabi yozish qatori: maydon ko'rinishidagi tugma + «+» — ikkalasi ham oynani ochadi.
 export function defYozQator(ctx, o = {}) {
@@ -267,6 +376,7 @@ export function defekturaXodim(m, ctx, x) {
     return h('div', { class: 'item' }, h('div', { class: 'line', style: 'border:0;padding:0' }, h('span', { 'data-asl': '' }, d.nom), h('span', { style: 'color:' + c + ';white-space:nowrap;font-weight:600' }, l)),
       h('div', { class: 'muted' }, d.filiallar.map(fil).join(', ') + (d.soni > 1 ? ' · ' + d.soni + ' marta yozilgan' : '')
         + (d.holat === 'buyurtma' && d.holatTs ? ' · buyurtma ' + sana(d.holatTs) : '') + (d.izohlar.length ? ' · ' + d.izohlar.join(' · ') : '')),
+      defQaytaEl(d),   // 23.12: buyurtma berilgan dori yana yozilgan
       yozganEl(S, d),   // 06.11: kim yozgan
       aslNomEl(d),   // 09.11: direktor nomini to'g'irlagan bo'lsa — xodim yozgani
       defQoldiqEl(ctx.oson, d, fil),   // 09.11 kech: bizdagi qoldiq (tanilmasa — taklif)

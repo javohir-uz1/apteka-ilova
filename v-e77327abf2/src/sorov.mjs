@@ -164,7 +164,8 @@ export function navbatchi() {
 // Kirmaydi: inventar_sana (natija — jami son; «Tugatish» saqlanishini kutadi; yopilgan sanashga keyin yozib bo'lmaydi),
 // partiya_narx_oson (natija — nechta yozildi; o'sha paytda narxsiz partiyalarga), narx_yorliq (fayl), oson_kerak_emas (amal()).
 export const OFLAYN = new Set(['oson_defekturaga', 'narx_belgila', 'partiya_narx', 'analog_bogla', 'analog_uzish', 'analog_emas',
-  'dori_mnn_rad', 'dori_mnn_qaytar']);
+  'dori_mnn_rad', 'dori_mnn_qaytar',
+  'defektura_yoz']);   // 23.12: ketma-ket yozish — internet uzilsa ham daftarga qaytilmasin (nom va qisqa izoh; o'zining takrori ikki nusxa bo'lmaydi)
 // Navbatga yozildi — "saqlandi" deb ko'rsatiladi (raqam/matn emas; r != null). Holat yo'q (keyingi yuklashda keladi).
 export const NAVBATDA = Object.freeze({ navbatda: true });
 export const NAVBAT_KALIT = 'apteka-navbat-oflayn';
