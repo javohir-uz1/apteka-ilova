@@ -5,6 +5,7 @@ import { osonEskimi, osonKarta, osonVaqtEl } from './oson-qoldiq.mjs';
 import { mijozQism } from './mijoz.mjs';
 import { skanerTugma } from './shtrix-skan.mjs';
 import { ikon } from './ikon.mjs';
+import { kutayotganKuzat, kutayotganTashlangan } from './sorov.mjs';
 
 export const DEF_HOLAT = { yangi: ['Kerak', 'var(--warn)'], buyurtma: ['Buyurtma berilgan', 'var(--info)'], keldi: ['Keldi ✓', 'var(--accent)'] };
 // Kim yozgan (06.11; foydalanuvchi: "defekturani qaysi xodim yozgani ham ko'rinib tursin"): guruhdagi yozuvlarning xodimlari,
@@ -204,10 +205,13 @@ const kutOlib = (S, nom) => { const l = kutOl(), m = kutKim(S), i = l.findIndex(
 // app.mjs: birinchi holat kelgach, bir marta.
 export async function defKutganYubor(ctx) {
   const m = kutKim(ctx.S), chegara = Date.now() - 12 * 3600e3;
+  // 24.12: eskirgani jim yo'qolmasin — nomlari aytiladi; yetmagani (internet, server) ro'yxatda qoladi, keyingi ochilishda yana.
+  const eski = kutOl().filter((z) => !(z.t > chegara) && z.m === m);
   kutQoy(kutOl().filter((z) => z.t > chegara));
+  if (eski.length) ctx.toast('Yuborilmay qolgan, qaytadan yozing: ' + eski.map((z) => z.nom).slice(0, 5).join(', ') + (eski.length > 5 ? ' va yana ' + (eski.length - 5) + ' ta' : ''), 'xato');
   const l = kutOl().filter((z) => z.m === m);
   let n = 0;
-  for (const z of l) { const r = await ctx.amalFon('defekturaYoz', z.nom, ''); kutOlib(ctx.S, z.nom); if (r != null) n++; }
+  for (const z of l) { const r = await ctx.amalFon('defekturaYoz', z.nom, ''); if (r == null) continue; kutOlib(ctx.S, z.nom); n++; }
   if (n) ctx.toast('Oldingi safar yozilgan ' + n + ' ta dori yuborildi ✓');
   return n;
 }
@@ -263,9 +267,9 @@ export function defekturaYozKarta(ctx, o = {}) {
     const yoz = () => {
       qoy('ketdi');
       const yozNom = nom;
-      kutQosh(S, yozNom);
+      kutOlib(S, yozNom); kutQosh(S, yozNom);
       return ketma(() => yubor('defekturaYoz', yozNom, '')).then((r) => {
-        kutOlib(S, yozNom);
+        if (r != null) kutOlib(S, yozNom);   // 24.12: yozilmagani ro'yxatda qoladi — ilova yopilsa ham keyin yuboriladi
         if (r == null) {
           qoy('xato', h('button', { type: 'button', class: 'link', onclick: yoz }, 'Yozilmadi — qayta yuborish'));
           if (!el.isConnected && ctx.toast) ctx.toast('«' + nom + '» yozilmadi — qaytadan yozing', 'xato');
@@ -273,7 +277,20 @@ export function defekturaYozKarta(ctx, o = {}) {
         }
         id = uuid(r); takror = !!id && oldingi.has(id);   // × eski yozuvni o'chirib yubormasin
         if (id) oldingi.add(id);
-        if (r && r.navbatda) { qoy('kut', 'Internet kelganda o\'zi yuboriladi'); return; }
+        if (r && r.navbatda) {
+          qoy('kut', 'Internet kelganda o\'zi yuboriladi');
+          // Navbat bo'shagach — «yuborildi» (24.12: ⏳ yuborilgandan keyin ham turib qolardi).
+          const boshi = Date.now();
+          const toxta = kutayotganKuzat((n) => {
+            if (n) return;
+            toxta();
+            if (holat !== 'kut') return;
+            // Server rad etgan bo'lsa — «yuborildi» deyilmaydi (ilova umumiy xabar ham beradi).
+            if (kutayotganTashlangan().some((z) => /defektura/i.test(z.api) && z.vaqt >= boshi)) qoy('xato', 'Yozilmadi — qaytadan yozing');
+            else qoy('ok', 'Yuborildi');
+          });
+          return;
+        }
         qoy('ok', takror ? 'Buni oldin ham yozgansiz' : null);
         if (!tanlangan && id && !takror) shumi();
       });
@@ -296,7 +313,7 @@ export function defekturaYozKarta(ctx, o = {}) {
       } }, z.nom)));
     }).catch(() => { /* taklifsiz — dori baribir yozilgan */ });
     ochir.addEventListener('click', () => {
-      if (holat === 'xato') { el.remove(); sanoq(); return; }
+      if (holat === 'xato') { kutOlib(S, nom); el.remove(); sanoq(); return; }
       const o1 = id;
       qoy('ketdi');
       ketma(() => yubor('defekturaOchir', o1)).then((r) => { if (r == null) { qoy('ok'); return; } el.remove(); sanoq(); });

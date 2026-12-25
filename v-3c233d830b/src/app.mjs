@@ -78,13 +78,17 @@ function navbatBelgi() {
   el.textContent = '⏳ ' + t + ' — internet kelganda o\'zi yuboriladi';
 }
 // Audit 07.11: navbatdagi yozuvni server rad etsa / eskirsa — jim yo'qolmasin: bir marta xabar.
+// 24.12: oxirgi ko'rsatilgani telefonda saqlanadi — ilova yopiq turganda eskirgan yozuvlar ham keyingi ochilishda aytiladi.
+const TASH_KALIT = 'apteka-tashlangan-korildi';
 let tashOxirgi = null;
 function tashlanganTekshir() {
-  const t = kutayotganTashlangan();
+  const boshi = Date.now();
+  const t = kutayotganTashlangan();   // eskirganlarni shu yerning o'zida tashlaydi (vaqti — hozir)
   const oxirgi = t.reduce((a, z) => Math.max(a, z.vaqt || 0), 0);
-  if (tashOxirgi === null) { tashOxirgi = oxirgi; return; }
+  if (tashOxirgi === null) { let v = null; try { v = localStorage.getItem(TASH_KALIT); } catch (e) { /* yopiq xotira */ } tashOxirgi = v === null ? boshi - 1 : Number(v) || 0; }
   const yangi = t.filter((z) => (z.vaqt || 0) > tashOxirgi);
   tashOxirgi = Math.max(tashOxirgi, oxirgi);
+  if (t.length) try { localStorage.setItem(TASH_KALIT, String(tashOxirgi)); } catch (e) { /* yopiq xotira */ }
   if (yangi.length) setTimeout(() => toast(yangi.length + ' ta yozuv serverga yetmadi va saqlanmadi — ekranni yangilab, qaytadan kiriting', 'xato'), 0);
 }
 try { tashlanganTekshir(); kutayotganKuzat(() => { navbatBelgi(); tashlanganTekshir(); }); } catch (e) { /* xotira yo'q — belgisiz */ }

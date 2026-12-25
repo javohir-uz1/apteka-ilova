@@ -5,6 +5,7 @@
 //            (majburiy).
 // Xabar «Oson xabarlari menga kelsin» direktoriga («✅ Kiritildi» tugmasi bilan); direktor «Kiritildi» → yozgan xodimga bot xabari.
 // Xodim: Bosh → katta tugma (chiqmadiOch). Direktor: Bosh → karta (faqat kiritilmagani bo'lsa) va oyna. Faqat serverda.
+import { kunKey } from './hisob.mjs';
 import { h, input, kartaSarlavha, nusxaOl, pills, sheet, tasdiqlash, vaqt, sana, faolmi, faolQaytganda } from './ui.mjs';
 import { skanerTugma } from './shtrix-skan.mjs';
 import { eanTogrimi } from './shtrix-kod.mjs';
@@ -42,7 +43,7 @@ export function muddatOqi(v) {
   return yil + '-' + String(oy).padStart(2, '0') + '-' + String(oxirgi).padStart(2, '0');
 }
 // Muddati o'tganmi (shu oy hali o'tmagan — yo'q).
-const otganmi = (d) => d < new Date().toISOString().slice(0, 7) + '-01';
+const otganmi = (d) => d < kunKey(Date.now()).slice(0, 7) + '-01';
 
 function yukla(ctx, chiz, majbur = false) {
   if (S.yuklanmoqda) return majbur ? S.yuklanmoqda.then(() => yukla(ctx, chiz, true)) : S.yuklanmoqda;

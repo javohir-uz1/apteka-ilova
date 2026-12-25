@@ -644,6 +644,7 @@ export function kunXulosa(s, kun, now = Date.now()) {
   const kutil = s.smenalar.filter((m) => m.qabul && m.qabul.holat === 'kutilmoqda').map((m) => fil(m.filialId) + ' ' + som(m.qabul.summa));
   const tk = s.smenalar.filter(tasdiqKutadi);
   const otgan = s.qarzlar.filter((q) => q.holat === 'ochiq' && muddatiOtgan(q, now));
+  const df = s.daftar || {};   // 24.12: qarzlar 12.12 dan Qarz daftarda — xulosada ikkalasi (SQL kun_xulosa bilan bir xil)
   const kassa = qoldiq(s, 'kassa');
   const uy = qoldiq(s, 'uy');
   const r = royxat(s), amalda = amaldaF(r);
@@ -685,7 +686,7 @@ export function kunXulosa(s, kun, now = Date.now()) {
       return g.size ? ['Xodimlarda qarz puli: ' + [...g].map(([id, n]) => ((s.xodimlar || []).find((x) => x.id === id) || {}).ism + ' ' + som(n)).join(', ')] : [];
     })(),
     kfMatn,
-    'Muddati o\'tgan qarzlar: ' + otgan.length + ' ta, ' + som(otgan.reduce((a, q) => a + qarzQoldiq(q), 0)),
+    'Muddati o\'tgan qarzlar: ' + (otgan.length + (df.otganSoni || 0)) + ' ta, ' + som(otgan.reduce((a, q) => a + qarzQoldiq(q), 0) + (df.otganSumma || 0)),
     'Ruxsat kutayotgan qarzlar: ' + s.qarzlar.filter((q) => q.holat === 'ruxsat').length
   ].join('\n');
 }

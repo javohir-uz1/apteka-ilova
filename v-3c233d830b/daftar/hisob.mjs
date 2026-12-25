@@ -88,11 +88,11 @@ export function boLim(qarzlar, tur) {
 // Dastur o'zi yozgan izoh (tahrir, telefon) — qo'ng'iroq emas.
 const OZI = /^(Tahrirlandi: |Qo'shimcha telefon qo'shildi: |Telefon qo'shildi: )/;
 export const qongiroqQilingan = (q, bugun) => (q.izohlar || []).some((i) => kunTs(i.ts) === bugun && !OZI.test(i.matn || ''));
-// Bugun qo'ng'iroq qilinadiganlar: telefoni bor; muddati o'tgan (90 kungacha), bugun yoki ertaga. Tartib: yangi kechikkan → bugun → ertaga;
+// Bugun qo'ng'iroq qilinadiganlar: telefoni bor yoki (24.12) telefonsiz yangi qarz — bergan xodim o'zi undiradi, ro'yxatdan tushib qolmasin; muddati o'tgan (90 kungacha), bugun yoki ertaga. Tartib: yangi kechikkan → bugun → ertaga;
 // bugun gaplashilgani — oxirida (qilindi: true). «Va'da» muddatni surgani uchun o'zi ro'yxatdan chiqadi.
 export function qongiroqlar(qarzlar, bugun) {
   const orin = (q) => (q.holat === 'otgan' ? 0 : q.holat === 'bugun' ? 1 : 2);
-  return qarzlar.filter((q) => telBor(q) && ((q.holat === 'otgan' && q.kun >= -ESKI_KUN) || q.holat === 'bugun' || (q.holat === 'hafta' && q.kun === 1)))
+  return qarzlar.filter((q) => (telBor(q) || !q.eski) && ((q.holat === 'otgan' && q.kun >= -ESKI_KUN) || q.holat === 'bugun' || (q.holat === 'hafta' && q.kun === 1)))
     .map((q) => ({ q, qilindi: qongiroqQilingan(q, bugun) }))
     .sort((a, b) => a.qilindi - b.qilindi || orin(a.q) - orin(b.q) || b.q.kun - a.q.kun || b.q.qoldiq - a.q.qoldiq);
 }
@@ -331,6 +331,12 @@ export function telUlangan(qarzlar, tel) {
   return (qarzlar || []).find((q) => q.ulangan && (q.tel || '').replace(/\D/g, '').slice(-9) === t) || null;
 }
 
+// Aynan shu ismli ochiq qarzlar (telefonsiz yozilayotganda).
+export function ismOchiq(qarzlar, ism) {
+  const i = skelet(ism);
+  return i.length < 3 ? [] : qarzlar.filter((q) => OCHIQ.has(q.holat) && skelet(q.ism) === i);
+}
+
 export function telOchiq(qarzlar, tel) {
   const t = String(tel || '').replace(/\D/g, '').slice(-9);
   if (t.length !== 9) return [];
@@ -339,7 +345,25 @@ export function telOchiq(qarzlar, tel) {
 }
 
 // Filial qarz limiti (11.12): filialning ochiq qarzlari jami — eski qog'oz daftar qarzlari va bekor qilinganlar kirmaydi (= SQL daftar_filial_ochiq).
+// 24.12: ustiga qo'shilgani — qaysi filialda berilgan bo'lsa o'shaniki (eski qarzning ustiga yozilgan yangi qismi ham kiradi; qoldiqdan oshmaydi).
 // istisno — tahrirlanayotgan qarz id.
+// 25.12: «Hozirgi qarzi»ni tahrirlash — farq oxirgi qo'shilganidan boshlab taqsimlanadi (SQL daftar_tahrir bilan bir xil). To'lovlar o'zgarmaydi.
+export function qoldiqTahrir(q, yangi) {
+  let d = yangi - q.qoldiq;
+  const qosh = (q.qoshimchalar || []).map((k) => ({ ...k }));
+  for (const k of qosh.slice().reverse()) {
+    if (!d) break;
+    if (k.bekor) continue;
+    if (k.summa + d > 0) { k.summa += d; d = 0; } else { d += k.summa; k.bekor = 1; k.bekorSabab = 'Qarz tahrirlandi'; }
+  }
+  return { ...q, asl: (Number(q.asl != null ? q.asl : q.summa) || 0) + d, summa: q.summa + yangi - q.qoldiq, qoldiq: yangi, qoshimchalar: qosh };
+}
 export const filialOchiq = (qarzlar, filialId, istisno = null) => (qarzlar || [])
-  .filter((q) => q.filialId === filialId && !q.eski && !q.bekor && q.id !== istisno)
-  .reduce((a, q) => a + (Number(q.qoldiq) || 0), 0);
+  .filter((q) => !q.bekor && q.id !== istisno)
+  .reduce((a, q) => {
+    const qosh = (q.qoshimchalar || []).filter((k) => !k.bekor);
+    const jami = (r) => r.reduce((n, k) => n + (Number(k.summa) || 0), 0);
+    const asosiy = Number(q.asl != null ? q.asl : q.summa != null ? q.summa : q.qoldiq) || 0;
+    const yangi = (!q.eski && q.filialId === filialId ? asosiy : 0) + jami(qosh.filter((k) => (k.filialId || q.filialId) === filialId));
+    return a + Math.min(yangi, Number(q.qoldiq) || 0);
+  }, 0);
